@@ -19,6 +19,7 @@ mod client;
 /// without it a unit struct so the rest of the app can name the type and get a
 /// descriptive error from `open`.
 #[cfg(not(feature = "ldap"))]
+#[derive(Debug)]
 pub struct LdapDirectory {
     _private: (),
 }
@@ -62,5 +63,37 @@ mod tests {
         // feature the real client must reject empty URL before any network I/O.
         let err = LdapDirectory::open("", "iorlov@vetka.example", false).unwrap_err();
         assert!(!err.is_empty());
+    }
+
+    /// Isolated-lab integration test. Runs ONLY when both `VETKA_LDAP_URL` and
+    /// `VETKA_LDAP_BIND` are set, pointing at a lab DC. Never points at a
+    /// corporate domain. Skips (never fails) when the lab is absent, so the
+    /// workspace stays green in environments without a DC (CI, this dev box).
+    #[cfg(feature = "ldap")]
+    #[test]
+    fn ldap_open_reads_rootdse_in_isolated_lab() {
+        use crate::app::ports::DirectoryReadPort;
+        let url = match std::env::var("VETKA_LDAP_URL") {
+            Ok(v) if !v.is_empty() => v,
+            _ => {
+                eprintln!("skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_URL not set");
+                return;
+            }
+        };
+        let bind = match std::env::var("VETKA_LDAP_BIND") {
+            Ok(v) if !v.is_empty() => v,
+            _ => {
+                eprintln!("skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_BIND not set");
+                return;
+            }
+        };
+        let dir = LdapDirectory::open(&url, &bind, url.starts_with("ldaps://"))
+            .expect("open must succeed against the lab DC");
+        let root = dir.root().expect("root must return RootDSE-shaped entry");
+        assert!(
+            root.name.contains("RootDSE") || root.name.is_empty(),
+            "root entry name should be RootDSE-shaped, got: {}",
+            root.name
+        );
     }
 }

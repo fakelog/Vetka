@@ -46,6 +46,7 @@ const ROOT_DSE_ATTRS: &[&str] = &[
 /// the GUI thread), so the underlying `LdapConn` is wrapped in `RefCell` for
 /// interior mutability. The session is not `Send`/`Sync` — it lives on the
 /// async worker thread, matching the existing single-background-thread contract.
+#[derive(Debug)]
 pub struct LdapDirectory {
     conn: RefCell<LdapConn>,
     url: String,

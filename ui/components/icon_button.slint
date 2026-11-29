@@ -1,0 +1,22 @@
+import { BackSVG } from "icons_fluent_outline/back_icon.slint";
+
+export component IconButton {
+    callback clicked;
+
+    in property <image> icon;
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    width: self.height;
+    
+    accessible-role: button;
+
+    content-layer := HorizontalLayout {
+        alignment: center;
+
+        icon-image := Image {
+            y: (parent.height - self.height) / 2;
+            BackSVG {}
+        }        
+    }
+}

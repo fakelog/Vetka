@@ -1,0 +1,203 @@
+import { Theme } from "design.slint";
+import { UiMenuItem, UiText, TextRole, ButtonVariant } from "primitives.slint";
+import { DirectoryUi, DirectoryKind, DirectoryRow } from "../directory.slint";
+
+component PopupSurface inherits Rectangle {
+    background: Theme.surface;
+    border-radius: Theme.radius-medium;
+    border-width: Theme.divider-width;
+    border-color: Theme.control-border;
+    VerticalLayout {
+        padding: Theme.space-2;
+        spacing: Theme.space-1;
+        @children
+    }
+}
+
+export component DomainContextMenuPopup inherits PopupWindow {
+    in property <length> menu-x;
+    in property <length> menu-y;
+    x: root.menu-x;
+    y: root.menu-y;
+    width: Theme.sidebar-wide-width + 2 * Theme.space-10;
+    height: 4 * (Theme.row-height + Theme.space-1) + Theme.space-3
+        + Theme.divider-width + Theme.space-1 + 3 * (Theme.secondary-line-height + Theme.space-1);
+    close-policy: close-on-click-outside;
+    forward-focus: controller;
+
+    PopupSurface {
+        controller := UiMenuItem {
+            label: "Сменить контроллер домена…";
+            icon: "database";
+            activated => { root.close(); DirectoryUi.open-connect-dc(); }
+        }
+        UiMenuItem {
+            label: "Сменить домен…";
+            icon: "domain";
+            activated => { root.close(); DirectoryUi.open-connect-domain(); }
+        }
+        UiMenuItem {
+            label: "Хозяева операций (FSMO)…";
+            activated => { root.close(); DirectoryUi.open-fsmo(); }
+        }
+        UiMenuItem {
+            label: "Повысить функциональный уровень…";
+            activated => { root.close(); DirectoryUi.open-raise-dfl(); }
+        }
+        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+        UiText { text: "Пользователи: " + DirectoryUi.total-users; role: TextRole.secondary; }
+        UiText { text: "Группы: " + DirectoryUi.total-groups; role: TextRole.secondary; }
+        UiText { text: "Компьютеры: " + DirectoryUi.total-computers; role: TextRole.secondary; }
+    }
+}
+
+export component CatalogContextMenuPopup inherits PopupWindow {
+    in property <length> menu-x;
+    in property <length> menu-y;
+    in property <bool> show-session-exit;
+    callback leave-session();
+
+    x: root.menu-x;
+    y: root.menu-y;
+    width: Theme.sidebar-wide-width + Theme.space-10;
+    height: (root.show-session-exit ? 5 : 4) * (Theme.row-height + Theme.space-1) + Theme.space-3;
+    close-policy: close-on-click-outside;
+    forward-focus: advanced;
+
+    PopupSurface {
+        advanced := UiMenuItem {
+            label: "Расширенные возможности";
+            icon: "tree";
+            selected: DirectoryUi.advanced-features;
+            activated => { root.close(); DirectoryUi.toggle-advanced-features(); }
+        }
+        UiMenuItem {
+            label: "Свойства контейнера";
+            icon: "edit";
+            enabled: DirectoryUi.current-key != "" && DirectoryUi.current-key != "saved_queries";
+            activated => { root.close(); DirectoryUi.open-properties(DirectoryUi.current-key); }
+        }
+        UiMenuItem {
+            label: "Делегирование управления…";
+            enabled: DirectoryUi.current-key != "" && DirectoryUi.current-key != "saved_queries";
+            activated => { root.close(); DirectoryUi.open-delegation(DirectoryUi.current-key); }
+        }
+        UiMenuItem {
+            label: "О программе Vetka";
+            icon: "brand";
+            activated => { root.close(); DirectoryUi.open-about(); }
+        }
+        if root.show-session-exit: UiMenuItem {
+            label: "Завершить сеанс";
+            icon: "logout";
+            activated => { root.leave-session(); }
+        }
+    }
+}
+
+export component RowContextMenuPopup inherits PopupWindow {
+    in property <DirectoryRow> target-row;
+    in property <bool> multiple: false;
+    in-out property <length> menu-x: 0px;
+    in-out property <length> menu-y: 0px;
+    private property <bool> user: root.target-row.object-kind == DirectoryKind.user;
+    private property <bool> account: root.user || root.target-row.object-kind == DirectoryKind.computer;
+    private property <int> items: root.multiple ? 2 : 5 + (root.user ? 1 : 0)
+        + (root.account ? 1 : 0) + (root.target-row.container ? 1 : 0);
+
+    x: root.menu-x;
+    y: root.menu-y;
+    close-policy: close-on-click-outside;
+    width: Theme.sidebar-wide-width + Theme.space-10 * 2;
+    height: root.items * (Theme.row-height + Theme.space-1) + Theme.space-3;
+    forward-focus: properties;
+    PopupSurface {
+        properties := UiMenuItem {
+            label: "Свойства";
+            icon: "edit";
+            activated => { root.close(); DirectoryUi.open-properties(root.target-row.key); }
+        }
+        if !root.multiple && root.target-row.container: UiMenuItem {
+            label: "Открыть";
+            icon: "folder-open";
+            activated => { root.close(); DirectoryUi.browse(root.target-row.key); }
+        }
+        if !root.multiple && root.user: UiMenuItem {
+            label: "Сбросить пароль…";
+            activated => { root.close(); DirectoryUi.open-reset-password(root.target-row.key); }
+        }
+        if !root.multiple && root.account: UiMenuItem {
+            label: "Включить / отключить учётную запись";
+            activated => { root.close(); DirectoryUi.toggle-enabled(root.target-row.key); }
+        }
+        if !root.multiple: UiMenuItem {
+            label: "Добавить в группу…";
+            icon: "users";
+            activated => { root.close(); DirectoryUi.add-to-group(root.target-row.key); }
+        }
+        if !root.multiple: UiMenuItem {
+            label: "Переместить…";
+            activated => { root.close(); DirectoryUi.open-move(root.target-row.key); }
+        }
+        if !root.multiple: UiMenuItem {
+            label: "Переименовать";
+            activated => { root.close(); DirectoryUi.open-rename(root.target-row.key); }
+        }
+        UiMenuItem {
+            label: "Удалить";
+            variant: ButtonVariant.danger;
+            activated => {
+                root.close();
+                if root.multiple { DirectoryUi.delete-selected(); }
+                else { DirectoryUi.open-delete(root.target-row.key); }
+            }
+        }
+    }
+}
+
+export component ContainerContextMenuPopup inherits PopupWindow {
+    in property <bool> creation-only: false;
+    in-out property <length> menu-x: 0px;
+    in-out property <length> menu-y: 0px;
+    x: root.menu-x;
+    y: root.menu-y;
+    close-policy: close-on-click-outside;
+    width: Theme.sidebar-wide-width + Theme.space-10;
+    height: (root.creation-only ? 4 : 7) * (Theme.row-height + Theme.space-1) + Theme.space-3;
+    forward-focus: first;
+    PopupSurface {
+        first := UiMenuItem {
+            label: "Создать пользователя";
+            icon: "user";
+            activated => { root.close(); DirectoryUi.open-new-wizard("user"); }
+        }
+        UiMenuItem {
+            label: "Создать группу";
+            icon: "users";
+            activated => { root.close(); DirectoryUi.open-new-wizard("group"); }
+        }
+        UiMenuItem {
+            label: "Создать подразделение";
+            icon: "folder";
+            activated => { root.close(); DirectoryUi.open-new-wizard("ou"); }
+        }
+        UiMenuItem {
+            label: "Создать компьютер";
+            icon: "monitor";
+            activated => { root.close(); DirectoryUi.open-new-wizard("computer"); }
+        }
+        if !root.creation-only: UiMenuItem {
+            label: "Обновить";
+            activated => { root.close(); DirectoryUi.refresh(); }
+        }
+        if !root.creation-only: UiMenuItem {
+            label: "Вставить";
+            activated => { root.close(); DirectoryUi.paste-selected(); }
+        }
+        if !root.creation-only: UiMenuItem {
+            label: "Свойства контейнера";
+            icon: "edit";
+            activated => { root.close(); DirectoryUi.open-properties(DirectoryUi.current-key); }
+        }
+    }
+}

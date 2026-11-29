@@ -1,0 +1,210 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant } from "../components/primitives.slint";
+import { LineEdit, CheckBox } from "std-widgets.slint";
+
+export component NewGroupDialog inherits Window {
+    title: "Новый объект - Группа";
+    preferred-width: 480px;
+    preferred-height: 440px;
+    min-width: 420px;
+    min-height: 400px;
+
+    in property <string> target_container_name: "OU=Groups,DC=vetka,DC=example";
+    in-out property <string> group_name: "";
+    in-out property <string> pre_win2000_name: "";
+    in-out property <string> description: "";
+
+    // Group Scope: 0 = DomainLocal, 1 = Global, 2 = Universal
+    in-out property <int> group_scope: 1;
+
+    // Group Type: 0 = Security, 1 = Distribution
+    in-out property <int> group_type: 0;
+
+    in-out property <string> error_message: "";
+
+    callback ok();
+    callback cancel();
+    callback name_changed();
+
+    WindowFrame {
+        heading: "Новая группа";
+        actions: [
+            { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "Создать", variant: ButtonVariant.primary, enabled: root.group_name != "", allow-during-busy: false },
+        ];
+        action(index) => {
+            if index == 0 { root.cancel(); }
+            if index == 1 { root.ok(); }
+        }
+
+        Text {
+            text: "Создание группы в: " + root.target_container_name;
+            font-size: Theme.secondary-size;
+            color: Theme.text-muted;
+            overflow: elide;
+        }
+
+        VerticalLayout {
+            spacing: Theme.space-1;
+            Text { text: "Имя группы:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; }
+            LineEdit {
+                text <=> root.group_name;
+                placeholder-text: "Имя группы (например: Бухгалтеры)";
+                edited => {
+                    root.name_changed();
+                }
+                accepted => { root.ok(); }
+            }
+        }
+
+        VerticalLayout {
+            spacing: Theme.space-1;
+            Text { text: "Имя группы (пред-Windows 2000):"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+            LineEdit {
+                text <=> root.pre_win2000_name;
+                placeholder-text: "Имя группы pre-2000";
+            }
+        }
+
+        VerticalLayout {
+            spacing: Theme.space-1;
+            Text { text: "Описание:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+            LineEdit {
+                text <=> root.description;
+                placeholder-text: "Назначение группы";
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.space-4;
+
+            // Scope box
+            Rectangle {
+                horizontal-stretch: 1;
+                border-width: Theme.divider-width;
+                border-color: Theme.divider;
+                border-radius: Theme.radius-small;
+                background: Theme.surface;
+
+                VerticalLayout {
+                    padding: Theme.space-2;
+                    spacing: Theme.space-2;
+                    Text { text: "Область действия группы"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                    TouchArea {
+                        height: Theme.icon-target-min;
+                        clicked => { root.group_scope = 0; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Rectangle {
+                                width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                                border-width: Theme.divider-width; border-color: root.group_scope == 0 ? Theme.accent : Theme.control-border;
+                                Rectangle {
+                                    visible: root.group_scope == 0;
+                                    width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                                }
+                            }
+                            Text { text: "В пределах домена"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                        }
+                    }
+
+                    TouchArea {
+                        height: Theme.icon-target-min;
+                        clicked => { root.group_scope = 1; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Rectangle {
+                                width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                                border-width: Theme.divider-width; border-color: root.group_scope == 1 ? Theme.accent : Theme.control-border;
+                                Rectangle {
+                                    visible: root.group_scope == 1;
+                                    width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                                }
+                            }
+                            Text { text: "Глобальная"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                        }
+                    }
+
+                    TouchArea {
+                        height: Theme.icon-target-min;
+                        clicked => { root.group_scope = 2; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Rectangle {
+                                width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                                border-width: Theme.divider-width; border-color: root.group_scope == 2 ? Theme.accent : Theme.control-border;
+                                Rectangle {
+                                    visible: root.group_scope == 2;
+                                    width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                                }
+                            }
+                            Text { text: "Универсальная"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+
+            // Type box
+            Rectangle {
+                horizontal-stretch: 1;
+                border-width: Theme.divider-width;
+                border-color: Theme.divider;
+                border-radius: Theme.radius-small;
+                background: Theme.surface;
+
+                VerticalLayout {
+                    padding: Theme.space-2;
+                    spacing: Theme.space-2;
+                    Text { text: "Тип группы"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                    TouchArea {
+                        height: Theme.icon-target-min;
+                        clicked => { root.group_type = 0; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Rectangle {
+                                width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                                border-width: Theme.divider-width; border-color: root.group_type == 0 ? Theme.accent : Theme.control-border;
+                                Rectangle {
+                                    visible: root.group_type == 0;
+                                    width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                                }
+                            }
+                            Text { text: "Безопасность"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                        }
+                    }
+
+                    TouchArea {
+                        height: Theme.icon-target-min;
+                        clicked => { root.group_type = 1; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Rectangle {
+                                width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                                border-width: Theme.divider-width; border-color: root.group_type == 1 ? Theme.accent : Theme.control-border;
+                                Rectangle {
+                                    visible: root.group_type == 1;
+                                    width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                                }
+                            }
+                            Text { text: "Распространение"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.error_message != "": Text {
+            text: root.error_message;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+    }
+}

@@ -1,0 +1,46 @@
+import { Theme } from "design.slint";
+import { UiButton, UiText, TextRole } from "primitives.slint";
+
+export enum ContentKind { idle, loading, ready, empty, error }
+
+export component ContentState inherits Rectangle {
+    in property <ContentKind> state: ContentKind.idle;
+    in property <string> title;
+    in property <string> detail;
+    in property <string> action-label;
+    out property <bool> action-available:
+        (root.state == ContentKind.empty || root.state == ContentKind.error || root.state == ContentKind.idle)
+        && root.action-label != "";
+    out property <string> displayed-title: root.state == ContentKind.ready ? ""
+        : root.title != "" ? root.title
+        : root.state == ContentKind.loading ? "Загрузка…"
+        : root.state == ContentKind.error ? "Не удалось загрузить"
+        : root.state == ContentKind.empty ? "Нет данных" : "";
+    callback action();
+
+    background: root.state == ContentKind.error ? Theme.error-bg : Theme.surface;
+
+    if root.state != ContentKind.ready: VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-2;
+        alignment: center;
+        cross-axis-alignment: center;
+        if root.displayed-title != "": UiText {
+            text: root.displayed-title;
+            role: TextRole.section;
+            color: root.state == ContentKind.error ? Theme.error-ink : Theme.text;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        if root.detail != "": UiText {
+            text: root.detail;
+            role: TextRole.secondary;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        if root.action-available: UiButton {
+            label: root.action-label;
+            activated => { root.action(); }
+        }
+    }
+}

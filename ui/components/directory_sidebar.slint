@@ -1,0 +1,258 @@
+import { ScrollView } from "std-widgets.slint";
+import { DirectoryUi, DirectoryRow } from "../directory.slint";
+import { Glyph, Theme } from "design.slint";
+import { ShellAction } from "shell_action.slint";
+import { DomainContextMenuPopup } from "context_menu.slint";
+
+component BranchRow inherits Rectangle {
+    in property <DirectoryRow> branch;
+    callback browsed();
+    callback open-domain-menu(length, length);
+    private property <bool> domain: branch.depth == 0 && branch.key != "saved_queries";
+    private property <bool> current: branch.key == DirectoryUi.current-key && DirectoryUi.query == "";
+    private property <bool> show-controller: root.domain && DirectoryUi.active-dc != "";
+    height: root.show-controller ? Theme.row-height + Theme.space-3 : Theme.row-height;
+    background: root.current ? Theme.sidebar-active : transparent;
+    border-radius: Theme.radius-small;
+    border-width: Theme.divider-width;
+    border-color: root.current ? Theme.sidebar-border : transparent;
+    animate background { duration: Theme.interaction-duration; }
+    animate border-color { duration: Theme.interaction-duration; }
+
+    function show-domain-menu() {
+        if root.domain {
+            root.open-domain-menu(root.absolute-position.x, root.absolute-position.y + root.height);
+        }
+    }
+
+    // Active selection indicator bar on left edge
+    Rectangle {
+        x: Theme.focus-gap;
+        y: Theme.space-1;
+        width: Theme.selection-indicator-width;
+        height: parent.height - Theme.space-2;
+        border-radius: Theme.radius-small;
+        background: Theme.sidebar-active-indicator;
+        visible: root.current;
+    }
+
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        padding-left: min(root.branch.depth, 6) * Theme.space-3 + Theme.space-1;
+        padding-right: Theme.space-1;
+        alignment: stretch;
+        spacing: Theme.focus-gap;
+
+        // Clear chevron toggle hit area
+        if root.branch.expandable: ShellAction {
+            width: Theme.icon-target-min;
+            height: Theme.icon-target-min;
+            border-radius: Theme.radius-small;
+            label: (root.branch.expanded ? "Свернуть " : "Развернуть ") + root.branch.name;
+            hover-color: Theme.sidebar-hover;
+            focus-color: Theme.sidebar-active-indicator;
+            activated => { DirectoryUi.toggle-branch(root.branch.key); }
+            context-menu => { root.show-domain-menu(); }
+            Glyph {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                size: Theme.icon-size-small;
+                ink: Theme.sidebar-text-muted;
+                name: root.branch.expanded ? "chevron-down" : "chevron-right";
+            }
+        }
+        if !root.branch.expandable: Rectangle { width: Theme.icon-target-min; }
+
+        // Container row content and activation
+        ShellAction {
+            height: root.show-controller ? root.height - Theme.space-1 : Theme.control-height-compact;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            border-radius: Theme.radius-small;
+            label: "Открыть " + root.branch.name + (root.show-controller ? ", контроллер " + DirectoryUi.active-dc : "");
+            hover-color: root.current ? Theme.sidebar-active : Theme.sidebar-hover;
+            focus-color: Theme.sidebar-active-indicator;
+            activated => { DirectoryUi.browse(root.branch.key); root.browsed(); }
+            context-menu => { root.show-domain-menu(); }
+            HorizontalLayout {
+                cross-axis-alignment: center;
+                spacing: root.domain ? Theme.space-1 : Theme.space-2;
+                padding-left: Theme.space-1;
+                padding-right: root.domain ? 0px : Theme.space-1;
+
+                // Container icon tinting: domain (blue), saved queries (amber), folder-open (emerald), folder (sage)
+                Glyph {
+                    name: root.branch.key == "saved_queries" ? "search" :
+                          root.branch.depth == 0 ? "domain" :
+                          (root.current || root.branch.expanded ? "folder-open" : "folder");
+                    ink: root.current ? Theme.focus-dark : Theme.sidebar-text-muted;
+                    size: Theme.icon-size-medium;
+                }
+
+                VerticalLayout {
+                    min-width: 0px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: root.branch.name;
+                        font-size: Theme.secondary-size;
+                        font-weight: root.current ? Theme.label-weight : Theme.body-weight;
+                        color: root.current ? Theme.sidebar-fg : Theme.sidebar-text-muted;
+                        overflow: elide;
+                    }
+                    if root.show-controller: Text {
+                        text: DirectoryUi.active-dc;
+                        font-size: Theme.secondary-size;
+                        color: Theme.sidebar-text-muted;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        if root.domain: ShellAction {
+            width: Theme.icon-target-min;
+            height: Theme.icon-target-min;
+            label: "Действия домена " + root.branch.name;
+            hover-color: Theme.sidebar-hover;
+            activated => { root.show-domain-menu(); }
+            context-menu => { root.show-domain-menu(); }
+            Text {
+                text: "…";
+                color: Theme.sidebar-fg;
+                font-size: Theme.body-size;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component DirectorySidebar inherits Rectangle {
+    callback leave-session();
+    callback browsed();
+    background: Theme.sidebar-bg;
+    private property <length> domain-menu-x;
+    private property <length> domain-menu-y;
+
+    domain-menu := DomainContextMenuPopup {
+        menu-x: root.domain-menu-x;
+        menu-y: min(root.domain-menu-y, max(0px, root.height - self.height));
+    }
+
+    VerticalLayout {
+        // App header / brand
+        Rectangle {
+            height: Theme.shell-toolbar-height;
+            HorizontalLayout {
+                cross-axis-alignment: center;
+                padding-left: Theme.space-4 + Theme.divider-width;
+                spacing: Theme.icon-size-small;
+                Rectangle {
+                    width: Theme.space-8;
+                    height: Theme.space-8;
+                    background: Theme.focus-dark;
+                    border-radius: Theme.space-2;
+                    Glyph {
+                        x: Theme.space-1;
+                        y: Theme.space-1;
+                        size: Theme.icon-target-min;
+                        name: "brand";
+                        ink: Theme.sidebar-bg;
+                    }
+                }
+                Text {
+                    text: "Vetka";
+                    color: Theme.sidebar-fg;
+                    font-size: Theme.section-size;
+                    font-weight: Theme.title-weight;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            Rectangle {
+                height: Theme.divider-width;
+                y: parent.height - self.height;
+                background: Theme.sidebar-border;
+            }
+        }
+
+        // Tree navigation section
+        VerticalLayout {
+            padding-left: Theme.space-2 + Theme.divider-width;
+            padding-right: Theme.space-2;
+            padding-top: Theme.space-3;
+            spacing: Theme.space-1;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                height: Theme.space-4;
+                padding-left: Theme.space-2;
+                Text {
+                    text: "ДЕРЕВО КАТАЛОГА";
+                    color: Theme.sidebar-text-muted;
+                    font-size: Theme.secondary-size;
+                    font-weight: Theme.title-weight;
+                    vertical-alignment: center;
+                }
+            }
+
+            scroll := ScrollView {
+                horizontal-scrollbar-policy: always-off;
+                content-width: scroll.visible-width;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: Theme.focus-gap;
+                    for branch in DirectoryUi.tree: BranchRow {
+                        visible: (branch.key != "system" && branch.key != "lost_and_found") || DirectoryUi.advanced-features;
+                        branch: branch;
+                        browsed => { root.browsed(); }
+                        open-domain-menu(x, y) => {
+                            root.domain-menu-x = x - root.absolute-position.x;
+                            root.domain-menu-y = y - root.absolute-position.y;
+                            domain-menu.show();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Footer / session control
+        Rectangle {
+            height: Theme.control-height + Theme.space-4;
+            Rectangle {
+                height: Theme.divider-width;
+                y: 0;
+                background: Theme.sidebar-border;
+            }
+            ShellAction {
+                x: Theme.space-2 + Theme.divider-width;
+                y: Theme.space-2;
+                width: parent.width - Theme.space-4;
+                height: Theme.control-height;
+                border-radius: Theme.radius-small;
+                label: "Завершить сеанс";
+                hover-color: Theme.sidebar-hover;
+                focus-color: Theme.sidebar-active-indicator;
+                activated => { root.leave-session(); }
+                HorizontalLayout {
+                    cross-axis-alignment: center;
+                    padding-left: Theme.secondary-size;
+                    spacing: Theme.space-2;
+                    Glyph {
+                        name: "logout";
+                        ink: Theme.sidebar-text-muted;
+                        size: Theme.space-4;
+                    }
+                    Text {
+                        text: "Завершить сеанс";
+                        color: Theme.sidebar-fg;
+                        font-size: Theme.secondary-size;
+                        font-weight: Theme.body-weight;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}

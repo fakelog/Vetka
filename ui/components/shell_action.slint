@@ -1,0 +1,38 @@
+import { Theme } from "design.slint";
+
+// Shared mouse, keyboard and assistive-technology activation for shell controls.
+export component ShellAction inherits Rectangle {
+    in property <string> label;
+    in property <color> hover-color;
+    in property <color> focus-color: Theme.focus-dark;
+    callback activated();
+    callback context-menu();
+    border-radius: Theme.radius-small;
+    background: hit.has-hover || focus-scope.has-focus ? root.hover-color : transparent;
+    border-color: focus-scope.has-focus ? root.focus-color : transparent;
+    border-width: focus-scope.has-focus ? Theme.focus-width : Theme.divider-width;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.activated(); }
+    forward-focus: focus-scope;
+    @children
+    hit := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { focus-scope.focus(); root.activated(); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                root.context-menu();
+            }
+        }
+    }
+    focus-scope := FocusScope {
+        width: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                if !event.repeat { root.activated(); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+}

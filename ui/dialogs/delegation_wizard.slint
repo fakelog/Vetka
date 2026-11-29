@@ -1,0 +1,277 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant } from "../components/primitives.slint";
+import { Button, CheckBox, ScrollView } from "std-widgets.slint";
+
+export struct DelegateItem {
+    id: string,
+    name: string,
+    kind: string,
+}
+
+export component DelegationWizard inherits Window {
+    title: "Мастер делегирования управления";
+    preferred-width: 540px;
+    preferred-height: 490px;
+    min-width: 460px;
+    min-height: 430px;
+
+    in property <string> target_container_name: "OU=Users,DC=vetka,DC=example";
+    in-out property <int> current_step: 1;
+
+    // Step 2: Selected delegates
+    in property <[DelegateItem]> delegates: [];
+    in-out property <int> selected_delegate_index: -1;
+
+    // Step 3: Common tasks checkboxes
+    in-out property <bool> task_reset_password: true;
+    in-out property <bool> task_read_user_info: true;
+    in-out property <bool> task_manage_users: false;
+    in-out property <bool> task_manage_groups: false;
+    in-out property <bool> task_modify_group_membership: false;
+    in-out property <bool> is_custom_task: false;
+
+    // Callbacks
+    callback next_step();
+    callback prev_step();
+    callback add_delegate();
+    callback remove_delegate(int);
+    callback finish();
+    callback cancel();
+
+    WindowFrame {
+        heading: "Мастер делегирования · " + root.current_step + " из 4";
+        actions: [
+            { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "Назад", variant: ButtonVariant.secondary, enabled: root.current_step > 1, allow-during-busy: false },
+            { label: root.current_step < 4 ? "Далее" : "Готово", variant: ButtonVariant.primary, enabled: (root.current_step != 2 || root.delegates.length > 0), allow-during-busy: false },
+        ];
+        action(index) => {
+            if index == 0 { root.cancel(); }
+            if index == 1 { root.prev_step(); }
+            if index == 2 { if root.current_step < 4 { root.next_step(); } else { root.finish(); } }
+        }
+
+
+        Text {
+            text: "Объект управления: " + root.target_container_name;
+            font-size: Theme.secondary-size;
+            color: Theme.text-muted;
+            overflow: elide;
+        }
+
+        // STEP 1: Welcome
+        if root.current_step == 1: VerticalLayout {
+            spacing: Theme.space-3;
+            Text {
+                text: "Добро пожаловать в мастер делегирования управления!";
+                font-size: Theme.body-size;
+                font-weight: Theme.label-weight;
+                color: Theme.text;
+            }
+            Text {
+                text: "Этот мастер позволяет передать право управления пользователями, группами и другими объектами в выбранном контейнере отдельным администраторам или группам HelpDesk без предоставления им полных прав администратора домена.\n\nНажмите кнопку 'Далее', чтобы выбрать администраторов.";
+                font-size: Theme.secondary-size;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+        }
+
+        // STEP 2: Delegates list
+        if root.current_step == 2: VerticalLayout {
+            spacing: Theme.space-2;
+            Text {
+                text: "Выбранные пользователи и группы:";
+                font-size: Theme.secondary-size;
+                font-weight: Theme.label-weight;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-2;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-width: Theme.divider-width;
+                    border-color: Theme.divider;
+                    border-radius: Theme.radius-small;
+                    background: Theme.surface;
+                    clip: true;
+
+                    ScrollView {
+                        VerticalLayout {
+                            alignment: start;
+                            padding: Theme.space-1;
+                            spacing: Theme.space-1;
+
+                            for d[i] in root.delegates: TouchArea {
+                                height: Theme.control-height-compact;
+                                clicked => { root.selected_delegate_index = i; }
+
+                                Rectangle {
+                                    background: root.selected_delegate_index == i ? Theme.surface-selected : parent.has-hover ? Theme.canvas : transparent;
+                                    border-radius: Theme.radius-small;
+
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-2;
+                                        padding-right: Theme.space-2;
+                                        spacing: Theme.space-2;
+
+                                        Text {
+                                            text: "👤 " + d.name;
+                                            font-size: Theme.secondary-size;
+                                            font-weight: Theme.label-weight;
+                                            color: Theme.text;
+                                            vertical-alignment: center;
+                                        }
+                                        Text {
+                                            text: "(" + d.kind + ")";
+                                            font-size: Theme.secondary-size;
+                                            color: Theme.text-muted;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Button {
+                        text: "Добавить...";
+                        clicked => { root.add_delegate(); }
+                    }
+                    Button {
+                        text: "Удалить";
+                        enabled: root.selected_delegate_index >= 0 && root.selected_delegate_index < root.delegates.length;
+                        clicked => {
+                            root.remove_delegate(root.selected_delegate_index);
+                            root.selected_delegate_index = -1;
+                        }
+                    }
+                }
+            }
+        }
+
+        // STEP 3: Tasks
+        if root.current_step == 3: VerticalLayout {
+            spacing: Theme.space-2;
+
+            TouchArea {
+                height: Theme.icon-target-min;
+                clicked => { root.is_custom_task = false; }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Rectangle {
+                        width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                        border-width: Theme.divider-width; border-color: !root.is_custom_task ? Theme.accent : Theme.control-border;
+                        Rectangle {
+                            visible: !root.is_custom_task;
+                            width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                        }
+                    }
+                    Text { text: "Делегировать следующие типовые задачи:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; vertical-alignment: center; }
+                }
+            }
+
+            Rectangle {
+                border-width: Theme.divider-width;
+                border-color: Theme.divider;
+                border-radius: Theme.radius-small;
+                background: Theme.surface;
+
+                VerticalLayout {
+                    padding: Theme.space-2;
+                    spacing: Theme.space-2;
+                    CheckBox {
+                        text: "Сброс паролей пользователей и принудительная смена при следующем входе";
+                        checked <=> root.task_reset_password;
+                        enabled: !root.is_custom_task;
+                    }
+                    CheckBox {
+                        text: "Чтение всех сведений о пользователях";
+                        checked <=> root.task_read_user_info;
+                        enabled: !root.is_custom_task;
+                    }
+                    CheckBox {
+                        text: "Создание, удаление и управление учетными записями пользователей";
+                        checked <=> root.task_manage_users;
+                        enabled: !root.is_custom_task;
+                    }
+                    CheckBox {
+                        text: "Создание, удаление и управление группами";
+                        checked <=> root.task_manage_groups;
+                        enabled: !root.is_custom_task;
+                    }
+                    CheckBox {
+                        text: "Изменение членства в группах";
+                        checked <=> root.task_modify_group_membership;
+                        enabled: !root.is_custom_task;
+                    }
+                }
+            }
+
+            TouchArea {
+                height: Theme.icon-target-min;
+                clicked => { root.is_custom_task = true; }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Rectangle {
+                        width: Theme.space-4; height: Theme.space-4; border-radius: Theme.radius-medium;
+                        border-width: Theme.divider-width; border-color: root.is_custom_task ? Theme.accent : Theme.control-border;
+                        Rectangle {
+                            visible: root.is_custom_task;
+                            width: Theme.space-2; height: Theme.space-2; border-radius: Theme.radius-small; background: Theme.accent;
+                        }
+                    }
+                    Text { text: "Создать особую задачу для делегирования"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                }
+            }
+        }
+
+        // STEP 4: Summary
+        if root.current_step == 4: VerticalLayout {
+            spacing: Theme.space-2;
+            Text {
+                text: "Будут делегированы следующие полномочия:";
+                font-size: Theme.secondary-size;
+                color: Theme.text;
+            }
+
+            Rectangle {
+                background: Theme.surface;
+                border-width: Theme.divider-width;
+                border-color: Theme.divider;
+                border-radius: Theme.radius-small;
+
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-1;
+                    Text {
+                        text: "Контейнер: " + root.target_container_name;
+                        font-size: Theme.secondary-size;
+                        font-weight: Theme.label-weight;
+                    }
+                    Text {
+                        text: "Количество субъектов: " + root.delegates.length;
+                        font-size: Theme.secondary-size;
+                    }
+                    Text {
+                        text: "Назначенные права:";
+                        font-size: Theme.secondary-size;
+                        font-weight: Theme.label-weight;
+                    }
+                    if root.task_reset_password: Text { text: "  • Сброс паролей пользователей"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                    if root.task_read_user_info: Text { text: "  • Чтение сведений пользователей"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                    if root.task_manage_users: Text { text: "  • Управление пользователями"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                    if root.task_manage_groups: Text { text: "  • Управление группами"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                    if root.task_modify_group_membership: Text { text: "  • Изменение членства в группах"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+import { NavigationItem } from "../navigation/navigation.slint";
+import { HeaderText } from "../components/header.slint";
+
+export component View {
+    in-out property <NavigationItem> nav-item;
+
+    VerticalLayout {
+        header-text := HeaderText {
+            text: nav-item.name;
+        }
+
+        @children
+    }
+}

@@ -1,0 +1,94 @@
+import { Theme } from "../../ui/components/design.slint";
+
+export { Theme }
+
+export component ThemeFixture inherits Window {
+    background: Theme.canvas;
+}
+
+import { UiButton, UiField, UiFilter, ButtonVariant } from "../../ui/components/primitives.slint";
+
+export component ControlsFixture inherits Window {
+    width: 320px;
+    height: 280px;
+    in property <bool> enabled: true;
+    in-out property <string> value;
+    in-out property <int> current: 0;
+    out property <int> activations: 0;
+    out property <int> edits: 0;
+    out property <int> commits: 0;
+    out property <int> filter-choices: 0;
+    public function focus-button() { primary.take-focus(); }
+    public function focus-field() { field.take-focus(); }
+
+    primary := UiButton {
+        x: 8px; y: 8px; width: 110px; height: 36px;
+        label: "Сохранить";
+        variant: ButtonVariant.primary;
+        enabled: root.enabled;
+        activated => { root.activations += 1; }
+    }
+    UiButton {
+        x: 120px; y: 8px; width: 122px; height: 36px;
+        label: "Удалить";
+        variant: ButtonVariant.danger;
+    }
+    UiButton {
+        x: 244px; y: 8px; width: 36px; height: 36px;
+        label: "Назад";
+        variant: ButtonVariant.icon;
+        icon: "arrow-left";
+    }
+    field := UiField {
+        x: 8px; y: 56px; width: 280px;
+        label: "Имя";
+        value <=> root.value;
+        enabled: root.enabled;
+        edited(_) => { root.edits += 1; }
+        accepted => { root.commits += 1; }
+    }
+    UiFilter {
+        x: 8px; y: 140px; width: 144px; height: 36px;
+        options: ["Все типы", "Пользователи"];
+        current <=> root.current;
+        changed(_) => { root.filter-choices += 1; }
+    }
+}
+
+import { WindowFrame } from "../../ui/components/window_frame.slint";
+import { ContentState, ContentKind } from "../../ui/components/content_state.slint";
+import { UiRow, UiColumnHeader, UiMenuItem, SortDirection } from "../../ui/components/primitives.slint";
+
+export { ContentKind }
+
+export component CompositionFixture inherits Window {
+    width: 320px;
+    height: 260px;
+    in property <bool> busy: false;
+    in property <ContentKind> current-state: ContentKind.empty;
+    out property <float> visible-body-height: frame.visible-body-height / 1px;
+    out property <float> content-body-height: frame.content-body-height / 1px;
+    out property <float> footer-bottom: frame.footer-bottom / 1px;
+    out property <bool> action-available: state-view.action-available;
+    out property <string> displayed-title: state-view.displayed-title;
+    out property <int> frame-actions: 0;
+    out property <string> row-label: row.accessible-label;
+    out property <string> sort-label: sorted.accessible-label;
+
+    frame := WindowFrame {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        heading: "Свойства";
+        busy: root.busy;
+        actions: [{ label: "Применить", variant: ButtonVariant.primary, enabled: true, allow-during-busy: false }];
+        action(_) => { root.frame-actions += 1; }
+
+        state-view := ContentState {
+            state: root.current-state;
+            height: 220px;
+            action-label: "Повторить";
+        }
+        row := UiRow { label: "Иван"; selected: true; }
+        sorted := UiColumnHeader { label: "Имя"; direction: SortDirection.ascending; }
+        UiMenuItem { label: "Действия"; }
+    }
+}

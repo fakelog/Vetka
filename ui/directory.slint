@@ -1,0 +1,86 @@
+export enum DirectoryKind { domain, unit, user, group, computer }
+
+export struct DirectoryRow {
+    key: string,
+    name: string,
+    kind: string,
+    object-kind: DirectoryKind,
+    container: bool,
+    description: string,
+    depth: int,
+    expanded: bool,
+    expandable: bool,
+    selected: bool,
+}
+
+export global DirectoryUi {
+    in-out property <[DirectoryRow]> rows;
+    in-out property <[DirectoryRow]> tree;
+    in-out property <string> location;
+    in-out property <string> domain-name;
+    in-out property <string> active-dc;
+    in-out property <string> current-name;
+    in-out property <string> current-key;
+    in-out property <string> query;
+    in-out property <int> total-users;
+    in-out property <int> total-groups;
+    in-out property <int> total-computers;
+    in-out property <bool> can-go-up;
+    in-out property <bool> can-go-back;
+    in-out property <bool> can-go-forward;
+    in-out property <DirectoryRow> selected;
+    in-out property <string> status;
+    in-out property <string> draft;
+    in-out property <int> catalog-load-state: 0;
+    in-out property <int> catalog-empty-reason: 0;
+
+    // View & Console state
+    in-out property <bool> advanced-features: false;
+    in-out property <bool> tree-visible: true;
+    in-out property <int> selected-count: 0;
+    in-out property <int> sort-column: 0;
+    in-out property <bool> sort-ascending: true;
+    in-out property <string> kind-filter: "all";
+
+    // Navigation and search
+    callback browse(string);
+    callback toggle-branch(string);
+    callback up();
+    callback back();
+    callback forward();
+    callback search(string);
+    callback select-row(string);
+    callback select-multi(string, bool, bool);
+    callback save-description(string);
+    callback end-session();
+    callback sort-by(int);
+    callback set-kind-filter(string);
+
+    // View toggles
+    callback toggle-advanced-features();
+    callback toggle-tree();
+    callback refresh();
+
+    // Windows & Dialogs
+    callback open-properties(string);
+    callback open-new-wizard(string);
+    callback open-find();
+    callback open-fsmo();
+    callback open-delegation(string);
+    callback open-raise-dfl();
+    callback open-reset-password(string);
+    callback open-move(string);
+    callback open-rename(string);
+    callback open-delete(string);
+    callback open-connect-domain();
+    callback open-connect-dc();
+    callback open-about();
+
+    // Object actions
+    callback toggle-enabled(string);
+    callback add-to-group(string);
+    callback cut-selected();
+    callback copy-selected();
+    callback paste-selected();
+    callback delete-selected();
+}

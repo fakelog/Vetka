@@ -1,0 +1,220 @@
+import { PropertyFooter, PropertySections } from "property_frame.slint";
+import { UiField } from "../components/primitives.slint";
+import { Theme } from "../components/design.slint";
+import { Button, CheckBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { AttributeEditorTab, AttributeRowData } from "attribute_editor.slint";
+import { SecurityTab, TrusteeItem, AceItem, EffectiveRightItem } from "security_tab.slint";
+import { ObjectTab } from "object_tab.slint";
+
+export component OuPropertiesWindow inherits Window {
+    title: root.ou_name != "" ? root.ou_name + " Свойства" : "Свойства подразделения";
+    preferred-width: 500px;
+    preferred-height: 580px;
+    min-width: 450px;
+    min-height: 520px;
+    icon: @image-url("../components/glyphs/folder.svg");
+
+    // Dirty state
+    in-out property <bool> is_dirty: false;
+    in-out property <bool> is_saving: false;
+    in-out property <string> save_error;
+    in-out property <int> current_section: 0;
+    out property <int> section_count: sections.sections.length;
+
+
+    // General tab properties
+    in-out property <string> ou_name: "";
+    in-out property <string> description: "";
+    in-out property <string> street_address: "";
+    in-out property <string> city: "";
+    in-out property <string> state: "";
+    in-out property <string> postal_code: "";
+    in-out property <string> country: "";
+
+    // Managed By tab
+    in-out property <string> manager_name: "";
+
+    // Object tab
+    in-out property <string> canonical_name: "";
+    in-out property <string> object_class: "organizationalUnit";
+    in-out property <string> created_date: "";
+    in-out property <string> modified_date: "";
+    in-out property <string> usn_created: "";
+    in-out property <string> usn_modified: "";
+    in-out property <bool> protect_from_deletion: true;
+
+    // Attribute Editor
+    in-out property <[AttributeRowData]> attributes_list: [];
+
+    // Callbacks
+    callback ok_clicked();
+    callback cancel_clicked();
+    callback apply_clicked();
+    callback field_changed();
+    callback change_manager_clicked();
+    callback clear_manager_clicked();
+    callback edit_attribute_requested(int);
+    callback clear_attribute_requested(int);
+    callback save_attribute_requested(string, string);
+
+    VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+
+        sections := PropertySections {
+            current-section <=> root.current_section;
+            sections: ["Общие", "Управление", "Объект", "Безопасность", "Редактор атрибутов"];
+
+            // 1. General
+            Rectangle {
+                visible: root.current_section == 0;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        UiField {
+                            label: "Описание";
+                            value <=> root.description;
+                            edited(_) => { root.is_dirty = true; root.field_changed(); }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Улица:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.street_address;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Город:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.city;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Область / край:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.state;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Почтовый индекс:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.postal_code;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Страна / регион:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.country;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Managed By
+            Rectangle {
+                visible: root.current_section == 1;
+                width: parent.width;
+                height: parent.height;
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-3;
+                    alignment: start;
+
+                    Text { text: "Руководитель подразделения:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        LineEdit {
+                            horizontal-stretch: 1;
+                            text: root.manager_name != "" ? root.manager_name : "<не назначен>";
+                            enabled: false;
+                        }
+                        Button {
+                            text: "Изменить...";
+                            clicked => { root.change_manager_clicked(); }
+                        }
+                        Button {
+                            text: "Очистить";
+                            enabled: root.manager_name != "";
+                            clicked => { root.clear_manager_clicked(); }
+                        }
+                    }
+                }
+            }
+
+            // 3. Object
+            Rectangle {
+                visible: root.current_section == 2;
+                width: parent.width;
+                height: parent.height;
+                ObjectTab {
+                    canonical_name: root.canonical_name;
+                    object_class: root.object_class;
+                    created_date: root.created_date;
+                    modified_date: root.modified_date;
+                    usn_created: root.usn_created;
+                    usn_modified: root.usn_modified;
+                    protect_from_deletion <=> root.protect_from_deletion;
+                    protect_toggled(checked) => { root.is_dirty = true; root.field_changed(); }
+                }
+            }
+
+            // 4. Security
+            Rectangle {
+                visible: root.current_section == 3;
+                width: parent.width;
+                height: parent.height;
+                SecurityTab {}
+            }
+
+            // 5. Attribute Editor
+            Rectangle {
+                visible: root.current_section == 4;
+                width: parent.width;
+                height: parent.height;
+                AttributeEditorTab {
+                    attributes: root.attributes_list;
+                    request_edit(idx) => { root.edit_attribute_requested(idx); }
+                    request_clear(idx) => { root.clear_attribute_requested(idx); }
+                    commit_edit(name, val) => { root.save_attribute_requested(name, val); }
+                }
+            }
+        }
+
+        PropertyFooter {
+            dirty: root.is_dirty;
+            busy: root.is_saving;
+            save-error: root.save_error;
+            apply => { root.apply_clicked(); }
+            accept => { root.ok_clicked(); }
+            cancel => { root.cancel_clicked(); }
+        }
+    }
+}

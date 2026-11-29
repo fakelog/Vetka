@@ -1,0 +1,274 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant } from "../components/primitives.slint";
+import { LineEdit, CheckBox, ScrollView } from "std-widgets.slint";
+
+export component NewUserWizard inherits Window {
+    title: "Новый объект - Пользователь";
+    preferred-width: 540px;
+    preferred-height: 490px;
+    min-width: 480px;
+    min-height: 450px;
+
+    in property <string> target_container_name: "OU=Users,DC=vetka,DC=example";
+    in-out property <int> current_step: 1;
+
+    // Step 1: Names and Logon
+    in-out property <string> first_name: "";
+    in-out property <string> initials: "";
+    in-out property <string> last_name: "";
+    in-out property <string> full_name: "";
+    in-out property <string> logon_name: "";
+    in-out property <string> domain_suffix: "@vetka.example";
+    in-out property <string> pre_win2000_name: "";
+    in-out property <string> pre_win2000_domain: "VETKA\\";
+
+    // Step 2: Password & Account Options
+    in-out property <string> password: "";
+    in-out property <string> confirm_password: "";
+    in-out property <bool> must_change_pwd: true;
+    in-out property <bool> cannot_change_pwd: false;
+    in-out property <bool> pwd_never_expires: false;
+    in-out property <bool> is_disabled: false;
+
+    // Status / Error
+    in-out property <string> error_message: "";
+
+    // Callbacks
+    callback next_step();
+    callback prev_step();
+    callback finish();
+    callback cancel();
+    callback name_changed();
+
+    WindowFrame {
+        heading: "Мастер создания пользователя · " + root.current_step + " из 3";
+        actions: [
+            { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "Назад", variant: ButtonVariant.secondary, enabled: root.current_step > 1, allow-during-busy: false },
+            { label: root.current_step < 3 ? "Далее" : "Готово", variant: ButtonVariant.primary, enabled: ((root.current_step == 1 && root.logon_name != "") || root.current_step >= 2), allow-during-busy: false },
+        ];
+        action(index) => {
+            if index == 0 { root.cancel(); }
+            if index == 1 { root.prev_step(); }
+            if index == 2 { if root.current_step < 3 { root.next_step(); } else { root.finish(); } }
+        }
+
+
+        Text {
+            text: "Размещение: " + root.target_container_name;
+            font-size: Theme.secondary-size;
+            color: Theme.text-muted;
+            overflow: elide;
+        }
+
+        // STEP 1: Names and Logon
+        if root.current_step == 1: VerticalLayout {
+            spacing: Theme.space-2;
+
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout {
+                    horizontal-stretch: 2;
+                    spacing: Theme.space-1;
+                    Text { text: "Имя:"; font-size: Theme.secondary-size; }
+                    LineEdit {
+                        text <=> root.first_name;
+                        placeholder-text: "Имя";
+                        edited => { root.name_changed(); }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Theme.space-1;
+                    Text { text: "Инициалы:"; font-size: Theme.secondary-size; }
+                    LineEdit {
+                        text <=> root.initials;
+                        placeholder-text: "И.";
+                        edited => { root.name_changed(); }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.space-1;
+                Text { text: "Фамилия:"; font-size: Theme.secondary-size; }
+                LineEdit {
+                    text <=> root.last_name;
+                    placeholder-text: "Фамилия";
+                    edited => { root.name_changed(); }
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.space-1;
+                Text { text: "Полное имя (отображаемое):"; font-size: Theme.secondary-size; }
+                LineEdit {
+                    text <=> root.full_name;
+                    placeholder-text: "Фамилия Имя Отчество";
+                }
+            }
+
+            Rectangle { height: Theme.space-2; }
+
+            VerticalLayout {
+                spacing: Theme.space-1;
+                Text { text: "Имя входа пользователя (UPN):"; font-size: Theme.secondary-size; }
+                HorizontalLayout {
+                    spacing: Theme.space-1;
+                    LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.logon_name;
+                        placeholder-text: "ivanov";
+                        edited => { root.name_changed(); }
+                    }
+                    Text {
+                        text: root.domain_suffix;
+                        font-size: Theme.body-size;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.space-1;
+                Text { text: "Имя входа пользователя (пред-Windows 2000):"; font-size: Theme.secondary-size; }
+                HorizontalLayout {
+                    spacing: Theme.space-1;
+                    Text {
+                        text: root.pre_win2000_domain;
+                        font-size: Theme.body-size;
+                        color: Theme.text-muted;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.pre_win2000_name;
+                        placeholder-text: "ivanov";
+                    }
+                }
+            }
+        }
+
+        // STEP 2: Passwords & Flags
+        if root.current_step == 2: VerticalLayout {
+            spacing: Theme.space-3;
+
+            VerticalLayout {
+                spacing: Theme.space-1;
+                Text { text: "Пароль:"; font-size: Theme.secondary-size; }
+                LineEdit {
+                    text <=> root.password;
+                    input-type: InputType.password;
+                    placeholder-text: "Введите надежный пароль";
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.space-1;
+                Text { text: "Подтверждение:"; font-size: Theme.secondary-size; }
+                LineEdit {
+                    text <=> root.confirm_password;
+                    input-type: InputType.password;
+                    placeholder-text: "Повторите пароль";
+                }
+            }
+
+            Rectangle { height: Theme.space-1; }
+
+            CheckBox {
+                text: "Требовать смену пароля при следующем входе в систему";
+                checked <=> root.must_change_pwd;
+                toggled => {
+                    if root.must_change_pwd {
+                        root.cannot_change_pwd = false;
+                        root.pwd_never_expires = false;
+                    }
+                }
+            }
+
+            CheckBox {
+                text: "Запретить смену пароля пользователем";
+                checked <=> root.cannot_change_pwd;
+                enabled: !root.must_change_pwd;
+            }
+
+            CheckBox {
+                text: "Срок действия пароля не ограничен";
+                checked <=> root.pwd_never_expires;
+                enabled: !root.must_change_pwd;
+            }
+
+            CheckBox {
+                text: "Отключить учетную запись";
+                checked <=> root.is_disabled;
+            }
+        }
+
+        // STEP 3: Summary
+        if root.current_step == 3: VerticalLayout {
+            spacing: Theme.space-2;
+
+            Text {
+                text: "При нажатии кнопки 'Готово' в каталоге будет создан следующий объект:";
+                font-size: Theme.secondary-size;
+                color: Theme.text;
+            }
+
+            Rectangle {
+                background: Theme.surface;
+                border-width: Theme.divider-width;
+                border-color: Theme.divider;
+                border-radius: Theme.radius-small;
+
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+                    Text {
+                        text: "Полное имя: " + root.full_name;
+                        font-size: Theme.secondary-size;
+                        font-weight: Theme.label-weight;
+                    }
+                    Text {
+                        text: "Имя входа: " + root.logon_name + root.domain_suffix;
+                        font-size: Theme.secondary-size;
+                    }
+                    Text {
+                        text: "Имя (пред-Windows 2000): " + root.pre_win2000_domain + root.pre_win2000_name;
+                        font-size: Theme.secondary-size;
+                    }
+                    Text {
+                        text: "Параметры пароля:";
+                        font-size: Theme.secondary-size;
+                        font-weight: Theme.label-weight;
+                    }
+                    Text {
+                        text: root.must_change_pwd ? "  • Пользователь должен сменить пароль при следующем входе" :
+                              root.pwd_never_expires ? "  • Срок действия пароля не ограничен" :
+                              "  • Обычный пароль";
+                        font-size: Theme.secondary-size;
+                        color: Theme.text-muted;
+                    }
+                    if root.cannot_change_pwd: Text {
+                        text: "  • Пользователю запрещено менять пароль";
+                        font-size: Theme.secondary-size;
+                        color: Theme.text-muted;
+                    }
+                    if root.is_disabled: Text {
+                        text: "  • Учетная запись отключена";
+                        font-size: Theme.secondary-size;
+                        color: Theme.error-ink;
+                    }
+                }
+            }
+        }
+
+        if root.error_message != "": Text {
+            text: root.error_message;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+    }
+}

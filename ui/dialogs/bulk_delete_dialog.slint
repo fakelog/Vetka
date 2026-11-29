@@ -1,0 +1,50 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant, TextRole, UiText } from "../components/primitives.slint";
+
+export component BulkDeleteDialog inherits Window {
+    in property <[string]> targets;
+    callback decision(bool);
+
+    title: "Удаление объектов";
+    min-width: Theme.space-10 * 10;
+    min-height: Theme.space-10 * 7;
+    preferred-width: Theme.space-10 * 12;
+    preferred-height: Theme.space-10 * 9;
+    forward-focus: keys;
+
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if !event.repeat { root.decision(false); }
+                return accept;
+            }
+            return reject;
+        }
+
+        WindowFrame {
+            width: root.width;
+            height: root.height;
+            heading: "Удалить выбранные объекты?";
+            detail: "Объектов: " + root.targets.length;
+            initial-action-index: 0;
+            actions: [
+                { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+                { label: "Удалить", variant: ButtonVariant.danger, enabled: root.targets.length > 1, allow-during-busy: false }
+            ];
+            action(index) => { root.decision(index == 1); }
+
+            UiText {
+                text: "Дочерние объекты не будут удалены.";
+                role: TextRole.secondary;
+                wrap: word-wrap;
+            }
+            for target in root.targets: UiText {
+                text: target;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

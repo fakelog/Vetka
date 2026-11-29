@@ -1,0 +1,370 @@
+import { Theme, Glyph } from "design.slint";
+
+export component FilterChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active: false;
+    callback clicked;
+    forward-focus: keyboard;
+
+    height: 24px;
+    border-radius: 12px;
+    background: root.active ? #e5f2e9 : (mouse.has-hover ? #f0f4f1 : transparent);
+    border-width: keyboard.has-focus ? 2px : 1px;
+    border-color: keyboard.has-focus ? Theme.green :
+                  root.active ? #367754 : (mouse.has-hover ? #ccd7d0 : #dce3de);
+    animate background { duration: 80ms; }
+    animate border-color { duration: 80ms; }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        alignment: center;
+        cross-axis-alignment: center;
+        Text {
+            text: root.text;
+            font-size: 11.5px;
+            font-weight: root.active ? 650 : 500;
+            color: root.active ? #1d5038 : #51665e;
+            vertical-alignment: center;
+        }
+    }
+
+    mouse := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { keyboard.focus(); root.clicked(); }
+    }
+
+    keyboard := FocusScope {
+        width: 0px;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component MetricCard inherits Rectangle {
+    in property <string> label;
+    in property <int> count;
+    in property <string> icon;
+    in property <color> tint;
+    in property <color> accent;
+
+    background: Theme.white;
+    border-color: Theme.line;
+    border-width: 1px;
+    border-radius: 10px;
+    horizontal-stretch: 1;
+    min-width: 0px;
+
+    // Subtle drop/border shadow for desktop cards
+    drop-shadow-offset-x: 0px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-blur: 4px;
+    drop-shadow-color: #0b1a140a;
+
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding-left: root.width < 145px ? 11px : 15px;
+        padding-right: root.width < 145px ? 11px : 15px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                text: root.count;
+                font-size: root.height < 75px ? 24px : 28px;
+                font-weight: 750;
+                color: Theme.ink;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.label;
+                font-size: 13px;
+                font-weight: 500;
+                color: Theme.muted;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: root.height < 75px ? 30px : 36px;
+                height: self.width;
+                border-radius: 9px;
+                background: root.tint;
+                border-width: 1px;
+                border-color: root.tint.darker(0.08);
+
+                Glyph {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    name: root.icon;
+                    size: root.height < 75px ? 16px : 18px;
+                    ink: root.accent;
+                }
+            }
+        }
+    }
+}
+
+export component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <string> icon: "";
+    in property <bool> icon-only: false;
+    in property <bool> primary: false;
+    in property <bool> accent: false;
+    in property <bool> danger: false;
+    in property <string> variant: ""; // "primary", "accent", "danger"
+    in property <bool> active: true;
+    callback triggered;
+    forward-focus: keyboard;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.active;
+    accessible-action-default => { if root.active { root.triggered(); } }
+
+    property <bool> is-danger: root.danger || root.variant == "danger";
+    property <bool> is-primary: root.primary || root.accent || root.variant == "primary" || root.variant == "accent";
+    property <bool> is-hovered: mouse.has-hover && root.active;
+    property <bool> is-pressed: mouse.pressed && root.active;
+
+    border-radius: 6px;
+    height: 32px;
+    width: root.icon-only ? (root.height > 0px ? root.height : 32px) : content.preferred-width;
+    opacity: root.active ? 1.0 : 0.45;
+
+    // Background styling
+    background:
+        root.is-primary && root.is-danger ? (
+            root.is-pressed ? #8e1816 :
+            root.is-hovered ? #a81c19 :
+            Theme.danger
+        ) :
+        root.is-primary ? (
+            root.is-pressed ? #044f3c :
+            root.is-hovered ? #087a5c :
+            Theme.green
+        ) :
+        root.is-danger ? (
+            root.is-pressed ? #fce8e8 :
+            root.is-hovered ? #fef2f2 :
+            (root.icon-only ? transparent : #fffbfb)
+        ) :
+        root.icon-only ? (
+            root.is-pressed ? #dbe7df :
+            root.is-hovered ? #eaf2ec :
+            transparent
+        ) : (
+            root.is-pressed ? #e3ede6 :
+            root.is-hovered ? #f3f7f4 :
+            Theme.white
+        );
+
+    // Border styling
+    border-width: keyboard.has-focus ? 2px : (
+        root.icon-only ? (root.is-hovered || root.is-pressed ? 1px : 0px) : 1px
+    );
+    border-color:
+        keyboard.has-focus ? (root.is-danger ? Theme.danger : (root.is-primary ? #a3d9c3 : Theme.green)) :
+        root.is-primary && root.is-danger ? (root.is-pressed ? #731210 : (root.is-hovered ? #8e1816 : #9b1715)) :
+        root.is-primary ? (root.is-pressed ? #033c2e : (root.is-hovered ? #076b51 : #055a43)) :
+        root.is-danger ? (root.is-pressed ? #f8b4b4 : (root.is-hovered ? #fca5a5 : #f2cece)) :
+        root.icon-only ? (root.is-pressed ? #b0c4b8 : #c8d8ce) :
+        (root.is-pressed ? #9fb4a7 : (root.is-hovered ? #b8c9bf : Theme.line));
+    animate background { duration: 80ms; }
+    animate border-color { duration: 80ms; }
+
+    // Content styling
+    content := HorizontalLayout {
+        padding-left: root.icon-only ? 0px : (root.height < 28px ? 8px : 12px);
+        padding-right: root.icon-only ? 0px : (root.height < 28px ? 8px : 12px);
+        alignment: center;
+        spacing: 6px;
+
+        if root.icon != "": Rectangle {
+            width: root.height < 28px ? 13px : (root.height < 32px ? 14px : 15px);
+            height: self.width;
+            Glyph {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: root.icon;
+                size: parent.width;
+                ink:
+                    root.is-primary ? Theme.white :
+                    root.is-danger ? Theme.danger :
+                    root.icon-only ? (root.is-pressed ? #06674e : (root.is-hovered ? Theme.ink : Theme.muted)) :
+                    (root.is-pressed ? #044f3c : (root.is-hovered ? #06674e : Theme.muted));
+            }
+        }
+
+        if !root.icon-only: Text {
+            text: root.label;
+            font-size: root.height < 28px ? 11px : 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            color:
+                root.is-primary ? Theme.white :
+                root.is-danger ? Theme.danger :
+                (root.is-pressed ? #044f3c : (root.is-hovered ? #06674e : Theme.ink));
+        }
+    }
+
+    mouse := TouchArea {
+        enabled: root.active;
+        mouse-cursor: root.active ? pointer : default;
+        clicked => { keyboard.focus(); root.triggered(); }
+    }
+
+    keyboard := FocusScope {
+        width: 0px;
+        enabled: root.active;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.triggered();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> value <=> entry.text;
+    in property <string> hint;
+    in property <string> label;
+    in property <bool> searchable: false;
+    in property <bool> enabled: true;
+    in property <bool> has-error: false;
+    callback modified(string);
+    callback submit;
+    forward-focus: entry;
+    min-width: 70px;
+    height: 34px;
+    border-radius: 6px;
+
+    // Focus & state border
+    border-width: entry.has-focus ? 1.5px : 1px;
+    border-color:
+        root.has-error ? Theme.error :
+        entry.has-focus ? Theme.green :
+        Theme.line;
+    background: root.enabled ? Theme.white : #f8faf8;
+    opacity: root.enabled ? 1.0 : 0.6;
+
+    // Subtle depth & focus elevation
+    drop-shadow-offset-x: 0px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-blur: entry.has-focus ? 3px : 1px;
+    drop-shadow-color: entry.has-focus ? #06674e22 : #00000006;
+
+    HorizontalLayout {
+        padding-left: root.searchable ? 10px : 12px;
+        padding-right: 6px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        if root.searchable: Rectangle {
+            width: 16px;
+            height: 16px;
+            Glyph {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: "search";
+                size: 15px;
+                ink: entry.has-focus ? Theme.green : Theme.muted;
+            }
+        }
+
+        clip-area := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 1px;
+            clip: true;
+
+            if root.value == "" && entry.preedit-text == "": Text {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                horizontal-alignment: left;
+                vertical-alignment: center;
+                text: root.hint;
+                font-size: 13px;
+                font-weight: 400;
+                color: #71857c;
+                overflow: elide;
+                accessible-role: none;
+            }
+
+            entry := TextInput {
+                property <length> scroll-offset;
+                x: min(0px, max(clip-area.width - self.width, self.scroll-offset));
+                y: 0px;
+                width: max(clip-area.width, self.preferred-width + 2px);
+                height: parent.height;
+                enabled: root.enabled;
+                horizontal-alignment: left;
+                vertical-alignment: center;
+                accessible-label: root.label;
+                accessible-placeholder-text: root.hint;
+                color: Theme.ink;
+                selection-background-color: Theme.green;
+                selection-foreground-color: Theme.white;
+                font-size: 13px;
+                single-line: true;
+
+                cursor-position-changed(point) => {
+                    if point.x + self.scroll-offset < 0px {
+                        self.scroll-offset = -point.x;
+                    } else if point.x + self.scroll-offset > clip-area.width - 2px {
+                        self.scroll-offset = clip-area.width - 2px - point.x;
+                    }
+                }
+
+                key-pressed(event) => {
+                    if event.text == Key.Escape && root.searchable && root.value != "" {
+                        root.value = "";
+                        root.modified("");
+                        return accept;
+                    }
+                    return reject;
+                }
+
+                edited => { root.modified(self.text); }
+                accepted => { root.submit(); }
+            }
+        }
+
+        if root.searchable && root.value != "": Rectangle {
+            width: 22px;
+            height: 22px;
+            ActionButton {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                height: 22px;
+                width: 22px;
+                icon-only: true;
+                icon: "close";
+                label: "Очистить поиск";
+                triggered => { root.value = ""; root.modified(""); entry.focus(); }
+            }
+        }
+    }
+}

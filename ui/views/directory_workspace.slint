@@ -1,0 +1,322 @@
+import { ListView } from "std-widgets.slint";
+import { DirectoryUi } from "../directory.slint";
+import { Theme } from "../components/design.slint";
+import { UiButton, ButtonVariant, UiField, UiFilter, UiText, TextRole, UiMenuItem } from "../components/primitives.slint";
+import { ContentState, ContentKind } from "../components/content_state.slint";
+import { ColumnLabel, ObjectRow } from "../components/workspace_table.slint";
+import { RowContextMenuPopup, ContainerContextMenuPopup, CatalogContextMenuPopup } from "../components/context_menu.slint";
+
+export component DirectoryWorkspace inherits Rectangle {
+    in property <ContentKind> load-state: DirectoryUi.catalog-load-state == 1 ? ContentKind.idle
+        : DirectoryUi.catalog-load-state == 2 ? ContentKind.loading
+        : DirectoryUi.catalog-load-state == 3 ? ContentKind.error : ContentKind.ready;
+    in property <string> load-error;
+    in property <bool> sidebar-visible: true;
+    callback leave-session();
+    callback create-requested();
+    out property <bool> filter-available: filters.visible;
+    out property <length> filter-right: filters.absolute-position.x + filters.width;
+    out property <length> table-height: list-panel.height;
+    out property <length> first-row-center: list-panel.y + Theme.divider-width + Theme.row-height * 1.5;
+    out property <bool> row-context-open: row-menu.is-open;
+    out property <length> row-context-first-entry-x: root.row-menu-x + Theme.space-6;
+    out property <length> row-context-first-entry-y: root.row-menu-y + Theme.space-2 + Theme.row-height / 2;
+    out property <bool> description-column-visible: root.wide-table;
+
+    private property <bool> compact: root.height < Theme.shell-comfortable-min-height;
+    private property <length> inset: root.compact ? Theme.space-3 : Theme.space-6;
+    private property <bool> searching: DirectoryUi.query != "";
+    private property <bool> filtered: DirectoryUi.catalog-empty-reason == 2
+        || (DirectoryUi.catalog-empty-reason == 0 && DirectoryUi.kind-filter != "all");
+    private property <bool> can-create: DirectoryUi.current-key != "saved_queries";
+    private property <bool> has-selection: DirectoryUi.selected-count > 0;
+    private property <bool> wide-table: list-panel.width >= Theme.list-description-min-width;
+    private property <length> type-width: list-panel.width * 0.24;
+    private property <length> name-width: root.wide-table
+        ? list-panel.width * 0.36 - Theme.icon-target-min - Theme.space-2
+        : max(0px, list-panel.width - root.type-width - Theme.icon-target-min
+            - Theme.control-height-compact - Theme.space-3 - 4 * Theme.space-2 - 2 * Theme.divider-width);
+    private property <[string]> filter-ids: ["all", "user", "group", "computer", "ou"];
+    private property <int> filter-index: DirectoryUi.kind-filter == "user" ? 1
+        : DirectoryUi.kind-filter == "group" ? 2 : DirectoryUi.kind-filter == "computer" ? 3
+        : DirectoryUi.kind-filter == "ou" ? 4 : 0;
+
+    private property <length> row-menu-x: 0px;
+    private property <length> row-menu-y: 0px;
+    private property <length> empty-menu-x: 0px;
+    private property <length> empty-menu-y: 0px;
+    background: Theme.canvas;
+
+    function open-row-menu(pointer-x: length, pointer-y: length, key: string) {
+        DirectoryUi.select-row(key);
+        root.row-menu-x = max(0px, min(pointer-x - root.absolute-position.x, root.width - Theme.sidebar-wide-width - 2 * Theme.space-10));
+        root.row-menu-y = max(0px, min(pointer-y - root.absolute-position.y, root.height - 8 * (Theme.row-height + Theme.space-1) - Theme.space-3));
+        row-menu.show();
+    }
+
+    row-menu := RowContextMenuPopup { target-row: DirectoryUi.selected; menu-x: root.row-menu-x; menu-y: root.row-menu-y; }
+    selection-menu := RowContextMenuPopup {
+        target-row: DirectoryUi.selected;
+        multiple: DirectoryUi.selected-count > 1;
+        menu-x: max(0px, commands.absolute-position.x - root.absolute-position.x + commands.width - self.width);
+        menu-y: min(root.height - self.height, commands.absolute-position.y - root.absolute-position.y + commands.height);
+    }
+    empty-menu := ContainerContextMenuPopup { menu-x: root.empty-menu-x; menu-y: root.empty-menu-y; }
+    catalog-menu := CatalogContextMenuPopup {
+        menu-x: max(0px, options.absolute-position.x - root.absolute-position.x + options.width - self.width);
+        menu-y: min(root.height - self.height, options.absolute-position.y - root.absolute-position.y + options.height);
+        show-session-exit: !root.sidebar-visible;
+        leave-session => {
+            catalog-menu.close();
+            root.leave-session();
+        }
+    }
+
+    sorting := PopupWindow {
+        x: root.width - root.inset - self.width;
+        y: search-controls.absolute-position.y - root.absolute-position.y + search-controls.height;
+        width: Theme.sidebar-medium-width;
+        close-policy: close-on-click;
+        Rectangle {
+            background: Theme.surface;
+            border-width: Theme.divider-width;
+            border-color: Theme.control-border;
+            border-radius: Theme.radius-small;
+            VerticalLayout {
+                padding: Theme.space-1;
+                for title[index] in ["Имя", "Тип", "Описание"]: UiMenuItem {
+                    label: title + (DirectoryUi.sort-column != index ? ""
+                        : DirectoryUi.sort-ascending ? " ↑" : " ↓");
+                    activated => { DirectoryUi.sort-by(index); }
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        padding: root.inset;
+        padding-bottom: root.compact ? Theme.space-2 : 0px;
+        spacing: root.compact ? Theme.space-2 : Theme.space-3;
+
+        VerticalLayout {
+            spacing: Theme.space-2;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                cross-axis-alignment: center;
+                if DirectoryUi.can-go-up: UiButton {
+                    variant: ButtonVariant.icon;
+                    icon: "arrow-up";
+                    label: "На уровень выше";
+                    activated => { DirectoryUi.up(); }
+                }
+                UiText {
+                    role: TextRole.secondary;
+                    text: DirectoryUi.location;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    overflow: elide;
+                    accessible-label: DirectoryUi.location;
+                }
+            }
+            UiText {
+                text: root.searching ? "Результаты поиска" : (DirectoryUi.current-name != "" ? DirectoryUi.current-name : "Объекты каталога");
+                role: TextRole.title;
+                overflow: elide;
+                min-width: 0px;
+            }
+            search-controls := HorizontalLayout {
+                spacing: Theme.space-2;
+                cross-axis-alignment: end;
+
+                UiField {
+                    horizontal-stretch: 1;
+                    label: "Поиск по домену";
+                    value <=> DirectoryUi.query;
+                    edited(value) => { DirectoryUi.search(value); }
+                }
+                if root.searching: UiButton {
+                    label: "Очистить поиск";
+                    icon: "close";
+                    variant: ButtonVariant.icon;
+                    activated => { DirectoryUi.search(""); }
+                }
+                criteria := UiButton {
+                    width: root.wide-table ? 161px : Theme.control-height;
+                    horizontal-padding: Theme.space-2;
+                    label: "По критериям…";
+                    icon: "search";
+                    variant: root.wide-table ? ButtonVariant.secondary : ButtonVariant.icon;
+                    accessible-label: "Поиск по критериям";
+                    activated => { DirectoryUi.open-find(); }
+                    Tooltip { text: @markdown("Поиск по критериям (Ctrl+F)"); }
+                }
+                filters := UiFilter {
+                    width: Theme.sidebar-medium-width - Theme.space-4;
+                    label: "Фильтр по типу";
+                    options: ["Все типы", "Пользователи", "Группы", "Компьютеры", "Подразделения"];
+                    current: root.filter-index;
+                    changed(index) => { DirectoryUi.set-kind-filter(root.filter-ids[index]); }
+                }
+                if !root.wide-table: UiButton {
+                    label: "Сортировка";
+                    icon: "chevron-down";
+                    activated => { sorting.show(); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: Theme.control-height;
+            spacing: Theme.space-2;
+            cross-axis-alignment: center;
+            UiText {
+                text: root.has-selection ? "Выбрано: " + DirectoryUi.selected-count : "Объекты каталога";
+                role: TextRole.section;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                overflow: elide;
+            }
+            options := UiButton {
+                label: "Ещё";
+                icon: "chevron-down";
+                accessible-label: "Действия каталога";
+                activated => { catalog-menu.show(); }
+            }
+            commands := UiButton {
+                label: "Действия";
+                visible: root.has-selection;
+                icon: "chevron-down";
+                variant: ButtonVariant.secondary;
+                activated => { selection-menu.show(); }
+            }
+        }
+
+        list-panel := Rectangle {
+            vertical-stretch: 1;
+            min-height: Theme.row-height * 3;
+            background: Theme.surface;
+            border-color: Theme.divider;
+            border-width: Theme.divider-width;
+            border-radius: Theme.radius-medium;
+            clip: true;
+
+            VerticalLayout {
+                padding: Theme.divider-width;
+                Rectangle {
+                    height: Theme.row-height;
+                    background: Theme.surface-hovered;
+                    HorizontalLayout {
+                        padding-left: Theme.space-3;
+                        padding-right: Theme.space-2;
+                        spacing: Theme.space-2;
+                        cross-axis-alignment: center;
+                        UiButton {
+                            width: Theme.icon-target-min;
+                            height: Theme.icon-target-min;
+                            label: "Снять выделение";
+                            icon: "close";
+                            variant: ButtonVariant.icon;
+                            enabled: root.has-selection;
+                            activated => { DirectoryUi.select-row(""); }
+                        }
+                        ColumnLabel {
+                            width: root.name-width;
+                            text: "Имя объекта";
+                            sortable: true;
+                            sorted: DirectoryUi.sort-column == 0;
+                            ascending: DirectoryUi.sort-ascending;
+                            clicked => { DirectoryUi.sort-by(0); }
+                        }
+                        ColumnLabel {
+                            width: root.type-width;
+                            text: "Тип";
+                            sortable: true;
+                            sorted: DirectoryUi.sort-column == 1;
+                            ascending: DirectoryUi.sort-ascending;
+                            clicked => { DirectoryUi.sort-by(1); }
+                        }
+                        if root.wide-table: ColumnLabel {
+                            horizontal-stretch: 1;
+                            text: "Описание";
+                            sortable: true;
+                            sorted: DirectoryUi.sort-column == 2;
+                            ascending: DirectoryUi.sort-ascending;
+                            clicked => { DirectoryUi.sort-by(2); }
+                        }
+                    }
+                }
+                if root.load-state == ContentKind.ready && DirectoryUi.rows.length > 0: list := ListView {
+                    vertical-stretch: 1;
+                    horizontal-scrollbar-policy: always-off;
+                    for item[index] in DirectoryUi.rows: ObjectRow {
+                        item: item;
+                        selected: item.selected || DirectoryUi.selected.key == item.key;
+                        name-width: root.name-width;
+                        type-width: root.type-width;
+                        wide: root.wide-table;
+                        choose => { DirectoryUi.select-row(item.key); }
+                        choose-multi(ctrl, shift) => { DirectoryUi.select-multi(item.key, ctrl, shift); }
+                        context-menu(pointer-x, pointer-y) => {
+                            root.open-row-menu(pointer-x, pointer-y, item.key);
+                        }
+                        open => { DirectoryUi.browse(item.key); }
+                        focused => { list.ensure-row-visible(index, ScrollBehavior.instant); }
+                    }
+                }
+                if root.load-state != ContentKind.ready || DirectoryUi.rows.length == 0: Rectangle {
+                    vertical-stretch: 1;
+                    TouchArea {
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                root.empty-menu-x = max(0px, min(self.absolute-position.x + self.mouse-x - root.absolute-position.x, root.width - Theme.sidebar-wide-width - Theme.space-10));
+                                root.empty-menu-y = max(0px, min(self.absolute-position.y + self.mouse-y - root.absolute-position.y, root.height - 7 * (Theme.row-height + Theme.space-1) - Theme.space-3));
+                                empty-menu.show();
+                            }
+                        }
+                    }
+                    ContentState {
+                        width: parent.width;
+                        height: parent.height;
+                        state: root.load-state == ContentKind.ready ? ContentKind.empty : root.load-state;
+                        title: root.load-state != ContentKind.ready ? "" : root.filtered ? "Нет объектов по фильтру"
+                            : root.searching ? "По запросу ничего не найдено" : "Контейнер пуст";
+                        detail: root.load-state == ContentKind.error ? root.load-error : "";
+                        action-label: root.load-state == ContentKind.error ? "Обновить" : root.load-state != ContentKind.ready ? ""
+                            : root.filtered ? "Сбросить фильтр" : root.searching ? "Очистить поиск" : root.can-create ? "Создать" : "";
+                        action => {
+                            if root.load-state == ContentKind.error { DirectoryUi.refresh(); }
+                            else if root.filtered { DirectoryUi.set-kind-filter("all"); }
+                            else if root.searching { DirectoryUi.search(""); }
+                            else { root.create-requested(); }
+                        }
+                    }
+
+                }
+            }
+        }
+
+        if !root.compact: Rectangle { height: Theme.space-1; }
+
+        HorizontalLayout {
+            height: root.compact ? Theme.secondary-line-height : Theme.space-6 + Theme.focus-gap;
+            spacing: Theme.space-2;
+            UiText {
+                property <string> count-text: "Объектов: " + DirectoryUi.rows.length;
+                property <string> legacy-count: count-text + (root.has-selection ? " (выбрано: " + DirectoryUi.selected-count + ")" : "");
+                role: TextRole.secondary;
+                text: count-text
+                    + (root.has-selection ? " · Выбрано: " + DirectoryUi.selected-count : "")
+                    + (DirectoryUi.status == "" || DirectoryUi.status == self.legacy-count ? "" : " · " + DirectoryUi.status);
+                horizontal-stretch: 1;
+                min-width: 0px;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            UiText { text: "Демосеанс"; role: TextRole.secondary; vertical-alignment: center; }
+        }
+    }
+}

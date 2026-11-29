@@ -1,0 +1,920 @@
+import { PropertyFooter, PropertySections } from "property_frame.slint";
+import { UiField } from "../components/primitives.slint";
+import { Theme } from "../components/design.slint";
+import { Button, CheckBox, LineEdit, ScrollView, ComboBox } from "std-widgets.slint";
+import { AttributeEditorTab, AttributeRowData } from "attribute_editor.slint";
+import { SecurityTab, TrusteeItem, AceItem, EffectiveRightItem } from "security_tab.slint";
+import { ObjectTab } from "object_tab.slint";
+
+export struct GroupMemberItem {
+    name: string,
+    folder: string,
+    is_primary: bool,
+}
+
+export component UserPropertiesWindow inherits Window {
+    title: root.display_name != "" ? root.display_name + " Свойства" : "Свойства пользователя";
+    preferred-width: 540px;
+    preferred-height: 640px;
+    min-width: 480px;
+    min-height: 580px;
+    icon: @image-url("../components/glyphs/user.svg");
+
+    // Dirty state
+    in-out property <bool> is_dirty: false;
+    in-out property <bool> is_saving: false;
+    in-out property <string> save_error;
+    in-out property <int> current_section: 0;
+    out property <int> section_count: sections.sections.length;
+
+
+    // General tab properties
+    in-out property <string> first_name: "";
+    in-out property <string> last_name: "";
+    in-out property <string> initials: "";
+    in-out property <string> display_name: "";
+    in-out property <string> description: "";
+    in-out property <string> office: "";
+    in-out property <string> telephone_number: "";
+    in-out property <string> mail: "";
+    in-out property <string> web_page: "";
+
+    // Address tab properties
+    in-out property <string> street_address: "";
+    in-out property <string> po_box: "";
+    in-out property <string> city: "";
+    in-out property <string> state: "";
+    in-out property <string> postal_code: "";
+    in-out property <string> country: "";
+
+    // Telephones tab properties
+    in-out property <string> phone_home: "";
+    in-out property <string> phone_pager: "";
+    in-out property <string> mobile: "";
+    in-out property <string> phone_fax: "";
+    in-out property <string> phone_ip: "";
+    in-out property <string> telephone_notes: "";
+
+    // Organization tab properties
+    in-out property <string> job_title: "";
+    in-out property <string> department: "";
+    in-out property <string> company: "";
+    in-out property <string> manager_name: "";
+    in-out property <[string]> direct_reports: [];
+
+    // Account tab properties
+    in-out property <string> sam_account_name: "";
+    in-out property <string> upn_prefix: "";
+    in-out property <string> upn_suffix: "@vetka.example";
+    in-out property <bool> must_change_pwd: false;
+    in-out property <bool> cannot_change_pwd: false;
+    in-out property <bool> pwd_never_expires: false;
+    in-out property <bool> is_disabled: false;
+    in-out property <bool> smartcard_required: false;
+    in-out property <bool> is_locked: false;
+    in-out property <bool> account_expires_never: true;
+    in-out property <string> account_expires_date: "2026-12-31";
+
+    // Profile tab properties
+    in-out property <string> profile_path: "";
+    in-out property <string> script_path: "";
+    in-out property <bool> home_folder_local: true;
+    in-out property <string> home_folder_local_path: "";
+    in-out property <string> home_drive_letter: "Z:";
+    in-out property <string> home_folder_connect_path: "";
+
+    // Member Of tab properties
+    in-out property <[GroupMemberItem]> member_of_list: [];
+    in-out property <int> selected_group_idx: -1;
+    in-out property <string> primary_group_name: "Пользователи домена";
+
+    // Object tab properties
+    in-out property <string> canonical_name: "";
+    in-out property <string> object_class: "user";
+    in-out property <string> created_date: "";
+    in-out property <string> modified_date: "";
+    in-out property <string> usn_created: "";
+    in-out property <string> usn_modified: "";
+    in-out property <bool> protect_from_deletion: false;
+
+    // Attribute Editor attributes
+    in-out property <[AttributeRowData]> attributes_list: [];
+
+    // Logon Hours state
+    in-out property <bool> show_logon_hours_modal: false;
+    in-out property <bool> logon_hours_all_permitted: true;
+
+    // Window Callbacks
+    callback ok_clicked();
+    callback cancel_clicked();
+    callback apply_clicked();
+    callback field_changed();
+    callback add_group_clicked();
+    callback remove_group_clicked(int);
+    callback set_primary_group_clicked(int);
+    callback change_manager_clicked();
+    callback clear_manager_clicked();
+    callback edit_attribute_requested(int);
+    callback clear_attribute_requested(int);
+    callback save_attribute_requested(string, string);
+
+    VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+
+        sections := PropertySections {
+            current-section <=> root.current_section;
+            sections: ["Общие", "Адрес", "Телефоны", "Организация", "Учетная запись", "Профиль", "Член групп", "Объект", "Безопасность", "Редактор атрибутов"];
+
+            // 1. General
+            Rectangle {
+                visible: root.current_section == 0;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Имя:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.first_name;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                width: 80px;
+                                spacing: Theme.space-1;
+                                Text { text: "Инициалы:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.initials;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Фамилия:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.last_name;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Отображаемое имя:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.display_name;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        UiField {
+                            label: "Описание";
+                            value <=> root.description;
+                            edited(_) => { root.is_dirty = true; root.field_changed(); }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Комната / Офис:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.office;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Номер телефона:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.telephone_number;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Электронная почта:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.mail;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Веб-страница:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.web_page;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Address
+            Rectangle {
+                visible: root.current_section == 1;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Улица:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.street_address;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "А/я (P.O. Box):"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.po_box;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Город:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.city;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Область / край:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.state;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Почтовый индекс:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.postal_code;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Страна / регион:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.country;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Telephones
+            Rectangle {
+                visible: root.current_section == 2;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Домашний:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.phone_home;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Пейджер:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.phone_pager;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Мобильный:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.mobile;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-1;
+                                Text { text: "Факс:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                                LineEdit {
+                                    text <=> root.phone_fax;
+                                    edited => { root.is_dirty = true; root.field_changed(); }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "IP-телефон:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.phone_ip;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Заметки:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.telephone_notes;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Organization
+            Rectangle {
+                visible: root.current_section == 3;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Должность:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.job_title;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Отдел:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.department;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Компания / Организация:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.company;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                        Text { text: "Руководитель:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text: root.manager_name != "" ? root.manager_name : "<не назначен>";
+                                enabled: false;
+                            }
+                            Button {
+                                text: "Изменить...";
+                                clicked => { root.change_manager_clicked(); }
+                            }
+                            Button {
+                                text: "Очистить";
+                                enabled: root.manager_name != "";
+                                clicked => { root.clear_manager_clicked(); }
+                            }
+                        }
+
+                        Text { text: "Прямые подчиненные:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+
+                        Rectangle {
+                            height: 80px;
+                            border-color: Theme.divider;
+                            border-width: Theme.divider-width;
+                            border-radius: Theme.radius-small;
+                            background: Theme.surface;
+
+                            ScrollView {
+                                VerticalLayout {
+                                    padding: Theme.space-1;
+                                    spacing: Theme.space-1;
+                                    for r in root.direct_reports: Rectangle {
+                                        height: 22px;
+                                        background: Theme.canvas;
+                                        border-radius: Theme.radius-small;
+                                        HorizontalLayout {
+                                            padding-left: Theme.space-2; padding-right: Theme.space-2;
+                                            Text { text: r; font-size: Theme.secondary-size; vertical-alignment: center; }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. Account
+            Rectangle {
+                visible: root.current_section == 4;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
+
+                        Text { text: "Имя входа пользователя (UPN):"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.upn_prefix;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            Text {
+                                text: root.upn_suffix;
+                                font-size: Theme.secondary-size;
+                                vertical-alignment: center;
+                                color: Theme.text;
+                            }
+                        }
+
+                        Text { text: "Имя входа (пред-Windows 2000):"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Text {
+                                text: "VETKA\\";
+                                font-size: Theme.secondary-size;
+                                vertical-alignment: center;
+                                color: Theme.text-muted;
+                            }
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.sam_account_name;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Button {
+                                text: "Время входа...";
+                                clicked => {
+                                    root.show_logon_hours_modal = true;
+                                }
+                            }
+                            Button {
+                                text: "Вход на компьютеры...";
+                            }
+                        }
+
+                        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                        Text { text: "Параметры учетной записи:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                        Rectangle {
+                            height: 150px;
+                            border-color: Theme.divider;
+                            border-width: Theme.divider-width;
+                            border-radius: Theme.radius-small;
+                            background: Theme.surface;
+
+                            ScrollView {
+                                VerticalLayout {
+                                    padding: Theme.space-2;
+                                    spacing: Theme.space-1;
+
+                                    CheckBox {
+                                        text: "Требовать смену пароля при следующем входе в систему";
+                                        checked <=> root.must_change_pwd;
+                                        toggled => { root.is_dirty = true; root.field_changed(); }
+                                    }
+                                    CheckBox {
+                                        text: "Запретить смену пароля пользователем";
+                                        checked <=> root.cannot_change_pwd;
+                                        toggled => { root.is_dirty = true; root.field_changed(); }
+                                    }
+                                    CheckBox {
+                                        text: "Срок действия пароля не ограничен";
+                                        checked <=> root.pwd_never_expires;
+                                        toggled => { root.is_dirty = true; root.field_changed(); }
+                                    }
+                                    CheckBox {
+                                        text: "Учетная запись отключена";
+                                        checked <=> root.is_disabled;
+                                        toggled => { root.is_dirty = true; root.field_changed(); }
+                                    }
+                                    CheckBox {
+                                        text: "Требовать смарт-карту для интерактивного входа";
+                                        checked <=> root.smartcard_required;
+                                        toggled => { root.is_dirty = true; root.field_changed(); }
+                                    }
+                                    CheckBox {
+                                        text: "Разблокировать учетную запись";
+                                        checked <=> root.is_locked;
+                                        toggled => { root.is_dirty = true; root.field_changed(); }
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Text { text: "Срок действия учетной записи:"; font-size: Theme.secondary-size; color: Theme.text-muted; vertical-alignment: center; }
+                            CheckBox {
+                                text: "Бессрочно";
+                                checked <=> root.account_expires_never;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            if !root.account_expires_never: LineEdit {
+                                width: 100px;
+                                text <=> root.account_expires_date;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 6. Profile
+            Rectangle {
+                visible: root.current_section == 5;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Путь к профилю:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.profile_path;
+                                placeholder-text: "\\\\server\\profiles\\%username%";
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Сценарий входа:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.script_path;
+                                placeholder-text: "logon.bat";
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                        Text { text: "Домашняя папка:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            CheckBox {
+                                text: "Локальный путь:";
+                                checked <=> root.home_folder_local;
+                            }
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.home_folder_local_path;
+                                enabled: root.home_folder_local;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            CheckBox {
+                                text: "Подключить диск:";
+                                checked: !root.home_folder_local;
+                                toggled => { root.home_folder_local = !self.checked; }
+                            }
+                            ComboBox {
+                                width: 70px;
+                                model: ["Z:", "Y:", "X:", "W:", "V:", "U:"];
+                                current-value <=> root.home_drive_letter;
+                                enabled: !root.home_folder_local;
+                            }
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.home_folder_connect_path;
+                                placeholder-text: "\\\\server\\users\\%username%";
+                                enabled: !root.home_folder_local;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 7. Member Of
+            Rectangle {
+                visible: root.current_section == 6;
+                width: parent.width;
+                height: parent.height;
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+
+                    Text { text: "Пользователь является членом следующих групп:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        border-color: Theme.divider;
+                        border-width: Theme.divider-width;
+                        border-radius: Theme.radius-small;
+                        background: Theme.surface;
+
+                        ScrollView {
+                            VerticalLayout {
+                                padding: Theme.space-1;
+                                spacing: Theme.space-1;
+                                for grp[idx] in root.member_of_list: Rectangle {
+                                    height: 26px;
+                                    background: root.selected_group_idx == idx ? Theme.surface-selected : grp_touch.has-hover ? Theme.surface-hovered : Theme.surface;
+                                    border-radius: Theme.radius-small;
+
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2;
+                                        Text {
+                                            width: 180px;
+                                            text: grp.name;
+                                            font-size: Theme.secondary-size;
+                                            font-weight: grp.is_primary ? 600 : 400;
+                                            color: Theme.text;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            horizontal-stretch: 1;
+                                            text: grp.folder;
+                                            font-size: Theme.secondary-size;
+                                            color: Theme.text-muted;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                        if grp.is_primary: Text {
+                                            text: "(основная)";
+                                            font-size: Theme.secondary-size;
+                                            color: Theme.accent;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+
+                                    grp_touch := TouchArea {
+                                        clicked => { root.selected_group_idx = idx; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Button {
+                            text: "Добавить...";
+                            clicked => { root.add_group_clicked(); }
+                        }
+                        Button {
+                            text: "Удалить";
+                            enabled: root.selected_group_idx >= 0 && root.selected_group_idx < root.member_of_list.length && !root.member_of_list[root.selected_group_idx].is_primary;
+                            clicked => { root.remove_group_clicked(root.selected_group_idx); }
+                        }
+                        Button {
+                            text: "Задать основную группу";
+                            enabled: root.selected_group_idx >= 0 && root.selected_group_idx < root.member_of_list.length;
+                            clicked => { root.set_primary_group_clicked(root.selected_group_idx); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: "Основная группа:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                        Text { text: root.primary_group_name; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+                    }
+                }
+            }
+
+            // 8. Object
+            Rectangle {
+                visible: root.current_section == 7;
+                width: parent.width;
+                height: parent.height;
+                ObjectTab {
+                    canonical_name: root.canonical_name;
+                    object_class: root.object_class;
+                    created_date: root.created_date;
+                    modified_date: root.modified_date;
+                    usn_created: root.usn_created;
+                    usn_modified: root.usn_modified;
+                    protect_from_deletion <=> root.protect_from_deletion;
+                    protect_toggled(checked) => { root.is_dirty = true; root.field_changed(); }
+                }
+            }
+
+            // 9. Security
+            Rectangle {
+                visible: root.current_section == 8;
+                width: parent.width;
+                height: parent.height;
+                SecurityTab {}
+            }
+
+            // 10. Attribute Editor
+            Rectangle {
+                visible: root.current_section == 9;
+                width: parent.width;
+                height: parent.height;
+                AttributeEditorTab {
+                    attributes: root.attributes_list;
+                    request_edit(idx) => { root.edit_attribute_requested(idx); }
+                    request_clear(idx) => { root.clear_attribute_requested(idx); }
+                    commit_edit(name, val) => { root.save_attribute_requested(name, val); }
+                }
+            }
+        }
+
+        PropertyFooter {
+            dirty: root.is_dirty;
+            busy: root.is_saving;
+            save-error: root.save_error;
+            apply => { root.apply_clicked(); }
+            accept => { root.ok_clicked(); }
+            cancel => { root.cancel_clicked(); }
+        }
+    }
+
+    // Modal Logon Hours Grid Overlay
+    if root.show_logon_hours_modal: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        background: Theme.text.with-alpha(0.33);
+
+        TouchArea {} // Block background clicks
+
+        Rectangle {
+            width: min(parent.width - Theme.space-5, 480px);
+            height: 380px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.surface;
+            border-radius: Theme.radius-medium;
+            border-color: Theme.accent;
+            border-width: Theme.divider-width;
+            clip: true;
+
+            VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+
+                Text {
+                    text: "Время входа: " + root.display_name;
+                    font-size: Theme.body-size;
+                    font-weight: Theme.label-weight;
+                    color: Theme.text;
+                }
+
+                Text {
+                    text: "Сетка расписания входа по дням недели (7x24 часа):";
+                    font-size: Theme.secondary-size;
+                    color: Theme.text-muted;
+                }
+
+                // Interactive 7-day schedule grid
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-color: Theme.divider;
+                    border-width: Theme.divider-width;
+                    border-radius: Theme.radius-small;
+                    background: Theme.surface;
+
+                    VerticalLayout {
+                        padding: Theme.space-2;
+                        spacing: Theme.space-1;
+
+                        for day_name in ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]: HorizontalLayout {
+                            spacing: Theme.space-2;
+                            height: 22px;
+
+                            Text {
+                                width: 95px;
+                                text: day_name;
+                                font-size: Theme.secondary-size;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 18px;
+                                border-radius: Theme.radius-small;
+                                background: root.logon_hours_all_permitted ? Theme.success-ink : (day_name == "Суббота" || day_name == "Воскресенье" ? Theme.surface-hovered : Theme.success-ink);
+                                border-color: Theme.accent-pressed;
+                                border-width: Theme.divider-width;
+
+                                Text {
+                                    text: root.logon_hours_all_permitted ? "00:00 - 24:00 (Разрешено)" : (day_name == "Суббота" || day_name == "Воскресенье" ? "Вход запрещен" : "08:00 - 18:00 (Разрешено)");
+                                    font-size: Theme.secondary-size;
+                                    color: root.logon_hours_all_permitted ? Theme.surface : (day_name == "Суббота" || day_name == "Воскресенье" ? Theme.text-muted : Theme.surface);
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Button {
+                        text: "Разрешить все часы";
+                        clicked => {
+                            root.logon_hours_all_permitted = true;
+                            root.is_dirty = true;
+                        }
+                    }
+                    Button {
+                        text: "Рабочие дни (08:00-18:00)";
+                        clicked => {
+                            root.logon_hours_all_permitted = false;
+                            root.is_dirty = true;
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    Button {
+                        text: "ОК";
+                        primary: true;
+                        clicked => {
+                            root.show_logon_hours_modal = false;
+                            root.field_changed();
+                        }
+                    }
+                    Button {
+                        text: "Отмена";
+                        clicked => {
+                            root.show_logon_hours_modal = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,137 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant } from "../components/primitives.slint";
+import { CheckBox } from "std-widgets.slint";
+
+export component DeleteConfirmDialog inherits Window {
+    title: "Подтверждение удаления";
+    preferred-width: 460px;
+    preferred-height: 290px;
+    min-width: 400px;
+    min-height: 260px;
+
+    in property <string> object_name: "Бухгалтерия";
+    in property <string> object_kind: "Подразделение";
+    in property <bool> is_protected: false;
+    in property <bool> has_children: false;
+    in-out property <bool> recursive: false;
+    in-out property <string> warning_message: "";
+
+    callback confirm();
+    callback cancel();
+
+    forward-focus: dialog-scope;
+
+    dialog-scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            return reject;
+        }
+
+        WindowFrame {
+            heading: "Удаление объекта";
+            actions: [
+                { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+                { label: "Удалить", variant: ButtonVariant.danger, enabled: !root.is_protected && (!root.has_children || root.recursive), allow-during-busy: false },
+            ];
+            action(index) => {
+                if index == 0 { root.cancel(); }
+                if index == 1 { root.confirm(); }
+            }
+
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            alignment: start;
+
+            // Warning squircle badge
+            Rectangle {
+                width: Theme.space-10; height: Theme.space-10;
+                border-radius: Theme.radius-large;
+                background: root.is_protected ? Theme.error-bg : Theme.warning-bg;
+                border-width: Theme.divider-width;
+                border-color: root.is_protected ? Theme.error-border : Theme.warning-border;
+                Text {
+                    text: root.is_protected ? "⛔" : "⚠️";
+                    font-size: Theme.section-size;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-1;
+
+                Text {
+                    text: root.is_protected ? "Объект защищен от удаления" :
+                          "Вы действительно хотите удалить этот объект?";
+                    font-size: Theme.body-size;
+                    font-weight: Theme.title-weight;
+                    color: root.is_protected ? Theme.error-ink : Theme.text;
+                }
+
+                Text {
+                    text: root.object_kind + ": " + root.object_name;
+                    font-size: Theme.secondary-size;
+                    font-weight: Theme.label-weight;
+                    color: Theme.text-muted;
+                    overflow: elide;
+                }
+            }
+        }
+
+        if root.is_protected: Rectangle {
+            background: Theme.error-bg;
+            border-width: Theme.divider-width;
+            border-color: Theme.error-border;
+            border-radius: Theme.radius-medium;
+
+            VerticalLayout {
+                padding: Theme.space-2;
+                Text {
+                    text: "Этот объект защищен от случайного удаления. Его невозможно удалить, пока не снят флаг защиты в свойствах объекта на вкладке 'Объект'.";
+                    font-size: Theme.secondary-size;
+                    color: Theme.error-ink;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if !root.is_protected && root.has_children: VerticalLayout {
+            spacing: Theme.space-2;
+
+            Rectangle {
+                background: Theme.warning-bg;
+                border-width: Theme.divider-width;
+                border-color: Theme.warning-border;
+                border-radius: Theme.radius-medium;
+
+                VerticalLayout {
+                    padding: Theme.space-2;
+                    Text {
+                        text: "Внимание: этот контейнер содержит дочерние объекты! Для продолжения подтвердите удаление всего дерева.";
+                        font-size: Theme.secondary-size;
+                        color: Theme.warning-ink;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            CheckBox {
+                text: "Удалить этот объект и все содержащиеся в нем дочерние объекты";
+                checked <=> root.recursive;
+            }
+        }
+
+        if root.warning_message != "": Text {
+            text: root.warning_message;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+        }
+    }
+}

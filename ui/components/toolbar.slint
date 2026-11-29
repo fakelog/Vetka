@@ -1,0 +1,85 @@
+import { Theme } from "design.slint";
+import { UiButton, ButtonVariant } from "primitives.slint";
+import { DirectoryUi } from "../directory.slint";
+import { ContainerContextMenuPopup } from "context_menu.slint";
+
+export component Toolbar inherits Rectangle {
+    in property <bool> tree-open: DirectoryUi.tree-visible;
+    callback toggle-tree();
+    public function focus-tree-button() { tree-button.take-focus(); }
+    public function show-create-menu() {
+        if create-button.enabled { create-menu.show(); }
+    }
+
+    create-menu := ContainerContextMenuPopup {
+        creation-only: true;
+        menu-x: max(0px, create-button.absolute-position.x - root.absolute-position.x + create-button.width - self.width);
+        menu-y: create-button.absolute-position.y - root.absolute-position.y + create-button.height;
+    }
+
+    height: Theme.shell-toolbar-height;
+    background: Theme.surface;
+
+    Rectangle {
+        y: parent.height - Theme.divider-width;
+        height: Theme.divider-width;
+        background: Theme.divider;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-2 + Theme.divider-width;
+        padding-right: Theme.space-2 + Theme.divider-width;
+        cross-axis-alignment: center;
+        spacing: Theme.space-1;
+
+        tree-button := UiButton {
+            width: Theme.control-height;
+            height: Theme.control-height-compact;
+            label: root.tree-open ? "Скрыть дерево каталога" : "Показать дерево каталога";
+            icon: "panel";
+            variant: ButtonVariant.icon;
+            selected: root.tree-open;
+            activated => { root.toggle-tree(); }
+            Tooltip { text: @markdown("\{tree-button.label}"); }
+        }
+        Rectangle { width: Theme.space-1; }
+        UiButton {
+            width: Theme.control-height;
+            height: Theme.control-height-compact;
+            label: "Назад";
+            icon: "arrow-left";
+            variant: ButtonVariant.icon;
+            enabled: DirectoryUi.can-go-back;
+            activated => { DirectoryUi.back(); }
+            Tooltip { text: @markdown("Назад"); }
+        }
+        UiButton {
+            width: Theme.control-height;
+            height: Theme.control-height-compact;
+            label: "Вперёд";
+            icon: "arrow-right";
+            variant: ButtonVariant.icon;
+            enabled: DirectoryUi.can-go-forward;
+            activated => { DirectoryUi.forward(); }
+            Tooltip { text: @markdown("Вперёд"); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        UiButton {
+            width: 93px;
+            height: Theme.control-height-compact;
+            horizontal-padding: Theme.space-2;
+            label: "Обновить";
+            activated => { DirectoryUi.refresh(); }
+            Tooltip { text: @markdown("Обновить каталог (F5)"); }
+        }
+        create-button := UiButton {
+            width: 107px;
+            height: Theme.control-height-compact;
+            label: "Создать";
+            variant: ButtonVariant.primary;
+            icon: "chevron-down";
+            enabled: DirectoryUi.current-key != "" && DirectoryUi.current-key != "saved_queries";
+            activated => { root.show-create-menu(); }
+        }
+    }
+}

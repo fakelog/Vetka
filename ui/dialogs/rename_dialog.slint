@@ -1,0 +1,103 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant } from "../components/primitives.slint";
+import { LineEdit } from "std-widgets.slint";
+
+export component RenameDialog inherits Window {
+    title: "Переименование объекта";
+    preferred-width: 420px;
+    preferred-height: 220px;
+    min-width: 360px;
+    min-height: 190px;
+
+    in property <string> current_name: "Иван Иванов";
+    in-out property <string> new_name: "";
+    in-out property <string> error_message: "";
+
+    callback ok();
+    callback cancel();
+
+    forward-focus: new-name-entry;
+
+    dialog-scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            if event.text == Key.Return {
+                if root.new_name != "" && root.new_name != root.current_name {
+                    root.ok();
+                    return accept;
+                }
+            }
+            return reject;
+        }
+
+        WindowFrame {
+            heading: "Переименование";
+            actions: [
+                { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+                { label: "Переименовать", variant: ButtonVariant.primary, enabled: root.new_name != "" && root.new_name != root.current_name, allow-during-busy: false },
+            ];
+            action(index) => {
+                if index == 0 { root.cancel(); }
+                if index == 1 { root.ok(); }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                cross-axis-alignment: center;
+
+                Rectangle {
+                    width: Theme.control-height;
+                    height: Theme.control-height;
+                    border-radius: Theme.radius-medium;
+                    background: Theme.info-bg;
+                    border-width: Theme.divider-width;
+                    border-color: Theme.divider;
+                    Text {
+                        text: "✏️";
+                        font-size: Theme.section-size;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Theme.space-1;
+                    Text {
+                        text: "Текущее имя объекта:";
+                        font-size: Theme.secondary-size;
+                        color: Theme.text-muted;
+                    }
+                    Text {
+                        text: root.current_name;
+                        font-size: Theme.body-size;
+                        font-weight: Theme.label-weight;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                }
+            }
+
+        VerticalLayout {
+            spacing: Theme.space-1;
+            Text { text: "Новое имя:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; }
+            new-name-entry := LineEdit {
+                text <=> root.new_name;
+                placeholder-text: "Введите новое имя";
+                accepted => { root.ok(); }
+            }
+        }
+
+        if root.error_message != "": Text {
+            text: root.error_message;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+        }
+    }
+}

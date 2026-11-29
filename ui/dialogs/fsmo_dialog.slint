@@ -1,0 +1,259 @@
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant } from "../components/primitives.slint";
+import { Button, TabWidget } from "std-widgets.slint";
+
+export component FsmoDialog inherits Window {
+    title: "Хозяева операций";
+    preferred-width: 500px;
+    preferred-height: 380px;
+    min-width: 440px;
+    min-height: 340px;
+
+    in property <string> active_dc: "DC2.vetka.example";
+    in-out property <string> rid_master: "DC1.vetka.example";
+    in-out property <string> pdc_emulator: "DC1.vetka.example";
+    in-out property <string> infrastructure_master: "DC1.vetka.example";
+    in-out property <string> status_message: "";
+    in property <bool> status_error: false;
+
+    callback transfer_role(string);
+    callback close_dialog();
+
+    WindowFrame {
+        heading: "Роли FSMO";
+        actions: [
+            { label: "Закрыть", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+        ];
+        action(index) => {
+            if index == 0 { root.close_dialog(); }
+        }
+
+        TabWidget {
+            min-height: Theme.space-10 * 6;
+            Tab {
+                title: "RID";
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-3;
+
+                    Text {
+                        text: "Хозяин относительных идентификаторов (RID Master) выделяет пулы RID для всех контроллеров домена.";
+                        font-size: Theme.secondary-size;
+                        color: Theme.text-muted;
+                        wrap: word-wrap;
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text { text: "Текущий хозяин операций:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                        Rectangle {
+                            height: Theme.control-height-compact;
+                            background: Theme.surface;
+                            border-width: Theme.divider-width;
+                            border-color: Theme.divider;
+                            border-radius: Theme.radius-small;
+                            HorizontalLayout {
+                                padding-left: Theme.space-2;
+                                Text {
+                                    text: root.rid_master;
+                                    font-size: Theme.body-size;
+                                    font-weight: Theme.label-weight;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text {
+                            text: "Для передачи роли хозяина операций этому контроллеру нажмите кнопку 'Изменить':";
+                            font-size: Theme.secondary-size;
+                            color: Theme.text-muted;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: Theme.control-height-compact;
+                                background: Theme.surface;
+                                border-width: Theme.divider-width;
+                                border-color: Theme.divider;
+                                border-radius: Theme.radius-small;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-2;
+                                    Text {
+                                        text: root.active_dc;
+                                        font-size: Theme.body-size;
+                                        color: Theme.text;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            Button {
+                                text: "Изменить...";
+                                enabled: root.rid_master != root.active_dc;
+                                clicked => { root.transfer_role("rid_master"); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Tab {
+                title: "PDC";
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-3;
+
+                    Text {
+                        text: "Эмулятор PDC обрабатывает смену паролей, синхронизацию времени и репликацию блокировок учетных записей.";
+                        font-size: Theme.secondary-size;
+                        color: Theme.text-muted;
+                        wrap: word-wrap;
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text { text: "Текущий хозяин операций:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                        Rectangle {
+                            height: Theme.control-height-compact;
+                            background: Theme.surface;
+                            border-width: Theme.divider-width;
+                            border-color: Theme.divider;
+                            border-radius: Theme.radius-small;
+                            HorizontalLayout {
+                                padding-left: Theme.space-2;
+                                Text {
+                                    text: root.pdc_emulator;
+                                    font-size: Theme.body-size;
+                                    font-weight: Theme.label-weight;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text {
+                            text: "Для передачи роли хозяина операций этому контроллеру нажмите кнопку 'Изменить':";
+                            font-size: Theme.secondary-size;
+                            color: Theme.text-muted;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: Theme.control-height-compact;
+                                background: Theme.surface;
+                                border-width: Theme.divider-width;
+                                border-color: Theme.divider;
+                                border-radius: Theme.radius-small;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-2;
+                                    Text {
+                                        text: root.active_dc;
+                                        font-size: Theme.body-size;
+                                        color: Theme.text;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            Button {
+                                text: "Изменить...";
+                                enabled: root.pdc_emulator != root.active_dc;
+                                clicked => { root.transfer_role("pdc_emulator"); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Tab {
+                title: "Инфраструктура";
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-3;
+
+                    Text {
+                        text: "Хозяин инфраструктуры отвечает за обновление междоменных ссылок на объекты и идентификаторов SID.";
+                        font-size: Theme.secondary-size;
+                        color: Theme.text-muted;
+                        wrap: word-wrap;
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text { text: "Текущий хозяин операций:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                        Rectangle {
+                            height: Theme.control-height-compact;
+                            background: Theme.surface;
+                            border-width: Theme.divider-width;
+                            border-color: Theme.divider;
+                            border-radius: Theme.radius-small;
+                            HorizontalLayout {
+                                padding-left: Theme.space-2;
+                                Text {
+                                    text: root.infrastructure_master;
+                                    font-size: Theme.body-size;
+                                    font-weight: Theme.label-weight;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text {
+                            text: "Для передачи роли хозяина операций этому контроллеру нажмите кнопку 'Изменить':";
+                            font-size: Theme.secondary-size;
+                            color: Theme.text-muted;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: Theme.control-height-compact;
+                                background: Theme.surface;
+                                border-width: Theme.divider-width;
+                                border-color: Theme.divider;
+                                border-radius: Theme.radius-small;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-2;
+                                    Text {
+                                        text: root.active_dc;
+                                        font-size: Theme.body-size;
+                                        color: Theme.text;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            Button {
+                                text: "Изменить...";
+                                enabled: root.infrastructure_master != root.active_dc;
+                                clicked => { root.transfer_role("infrastructure_master"); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.status_message != "": Text {
+            text: root.status_message;
+            color: root.status_error ? Theme.error-ink : Theme.success-ink;
+            font-size: Theme.secondary-size;
+            font-weight: Theme.label-weight;
+            wrap: word-wrap;
+        }
+    }
+}

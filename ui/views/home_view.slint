@@ -1,0 +1,121 @@
+import { Theme } from "../components/design.slint";
+import { DirectorySidebar } from "../components/directory_sidebar.slint";
+import { DirectoryWorkspace } from "directory_workspace.slint";
+import { DirectoryUi } from "../directory.slint";
+import { NavigationController, NavigationHost } from "../navigation/navigation.slint";
+import { Toolbar } from "../components/toolbar.slint";
+
+export component HomeView inherits Rectangle {
+    background: Theme.canvas;
+    forward-focus: global-keys;
+
+    private property <bool> compact-tree: root.width < Theme.shell-medium-min-width;
+    private property <bool> compact-tree-open: false;
+
+    function leave-session() {
+        DirectoryUi.end-session();
+        NavigationController.navigate(NavigationHost.auth-nav-item);
+    }
+
+    function close-tree-overlay() {
+        root.compact-tree-open = false;
+        toolbar.focus-tree-button();
+    }
+
+    changed compact-tree => { root.compact-tree-open = false; }
+
+    global-keys := FocusScope {
+        key-pressed(event) => {
+            // F5: Refresh
+            if event.text == Key.F5 {
+                DirectoryUi.refresh();
+                return accept;
+            }
+            // Ctrl+F: Open Find Window
+            if event.modifiers.control && (event.text == "f" || event.text == "F" || event.text == "а" || event.text == "А") {
+                DirectoryUi.open-find();
+                return accept;
+            }
+            // Del: Delete selected
+            if event.text == Key.Delete {
+                if DirectoryUi.selected-count > 1 {
+                    DirectoryUi.delete-selected();
+                    return accept;
+                } else if DirectoryUi.selected.key != "" {
+                    DirectoryUi.open-delete(DirectoryUi.selected.key);
+                    return accept;
+                }
+            }
+            // F2: Rename selected
+            if event.text == Key.F2 && DirectoryUi.selected.key != "" {
+                DirectoryUi.open-rename(DirectoryUi.selected.key);
+                return accept;
+            }
+            // Alt+Enter: Properties
+            if event.modifiers.alt && event.text == Key.Return {
+                if DirectoryUi.selected.key != "" || DirectoryUi.current-key != "" {
+                    DirectoryUi.open-properties(
+                        DirectoryUi.selected.key != "" ? DirectoryUi.selected.key : DirectoryUi.current-key
+                    );
+                    return accept;
+                }
+            }
+            if event.text == Key.Escape && root.compact-tree && root.compact-tree-open {
+                root.close-tree-overlay();
+                return accept;
+            }
+            if event.text == Key.Escape && DirectoryUi.query != "" {
+                DirectoryUi.query = "";
+                DirectoryUi.search("");
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    init => {
+        global-keys.focus();
+    }
+
+    HorizontalLayout {
+        if !root.compact-tree && DirectoryUi.tree-visible: DirectorySidebar {
+            width: root.width >= Theme.shell-wide-min-width ? Theme.sidebar-wide-width : Theme.sidebar-medium-width;
+            leave-session => { root.leave-session(); }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            toolbar := Toolbar {
+                tree-open: root.compact-tree ? root.compact-tree-open : DirectoryUi.tree-visible;
+                toggle-tree => {
+                    if root.compact-tree {
+                        if root.compact-tree-open { root.close-tree-overlay(); }
+                        else { root.compact-tree-open = true; }
+                    } else { DirectoryUi.toggle-tree(); }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                DirectoryWorkspace {
+                    width: parent.width;
+                    height: parent.height;
+                    sidebar-visible: !root.compact-tree && DirectoryUi.tree-visible;
+                    create-requested => { toolbar.show-create-menu(); }
+                    leave-session => { root.leave-session(); }
+                }
+                if root.compact-tree && root.compact-tree-open: TouchArea {
+                    clicked => { root.close-tree-overlay(); }
+                }
+                if root.compact-tree && root.compact-tree-open: DirectorySidebar {
+                    x: 0px;
+                    y: 0px;
+                    width: Theme.sidebar-medium-width;
+                    height: parent.height;
+                    leave-session => { root.leave-session(); }
+                    browsed => { root.close-tree-overlay(); }
+                }
+            }
+        }
+    }
+}

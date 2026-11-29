@@ -1,0 +1,24 @@
+
+import { NavigationItem } from "../navigation/navigation.slint";
+import { HeaderText } from "../components/header.slint";
+import { VerticalBox, HorizontalBox, Button, StandardButton } from "std-widgets.slint";
+import { IconButton } from "icon_button.slint";
+import { BackSVG } from "icons_fluent_outline/back_icon.slint";
+
+export component View {
+    in-out property <NavigationItem> nav-item;
+
+    VerticalBox {        
+        HorizontalBox {
+            Button {
+                
+            }
+            header-text := HeaderText {
+                text: nav-item.name;
+            }
+        }
+        Rectangle {
+            @children
+        }
+    }
+}

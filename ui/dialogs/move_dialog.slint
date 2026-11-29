@@ -1,0 +1,107 @@
+import { ContentKind, ContentState } from "../components/content_state.slint";
+import { Theme } from "../components/design.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { ButtonVariant, UiRow } from "../components/primitives.slint";
+import { ListView } from "std-widgets.slint";
+
+export struct ContainerItem {
+    id: string,
+    name: string,
+    path: string,
+    depth: int,
+    is_selected: bool,
+}
+
+export component MoveDialog inherits Window {
+    title: "Перемещение";
+    preferred-width: 440px;
+    preferred-height: 480px;
+    min-width: 380px;
+    min-height: 380px;
+
+    in property <string> object_name: "Иван Иванов";
+    in property <string> current_container: "OU=Users,DC=vetka,DC=example";
+    in property <[ContainerItem]> containers: [];
+    in-out property <string> selected_target_id: "";
+    in-out property <string> selected_target_name: "";
+    in-out property <string> error_message: "";
+
+    callback container_selected(string);
+    callback ok();
+    callback cancel();
+
+    WindowFrame {
+        heading: "Перемещение";
+        actions: [
+            { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "Переместить", variant: ButtonVariant.primary, enabled: root.selected_target_id != "", allow-during-busy: false },
+        ];
+        action(index) => {
+            if index == 0 { root.cancel(); }
+            if index == 1 { root.ok(); }
+        }
+
+        VerticalLayout {
+            spacing: Theme.space-1;
+            Text {
+                text: "Перемещение объекта: " + root.object_name;
+                font-size: Theme.body-size;
+                font-weight: Theme.label-weight;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: "Текущее размещение: " + root.current_container;
+                font-size: Theme.secondary-size;
+                color: Theme.text-muted;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: "Выберите целевой контейнер или подразделение:";
+            font-size: Theme.secondary-size;
+            font-weight: Theme.label-weight;
+        }
+
+        if root.containers.length == 0: ContentState {
+            state: ContentKind.empty;
+            title: "Нет доступных контейнеров";
+        }
+
+        if root.containers.length > 0: ListView {
+            min-height: Theme.space-10 * 4;
+            horizontal-scrollbar-policy: always-off;
+            for item in root.containers: Rectangle {
+                height: Theme.row-height;
+                UiRow {
+                    x: min(item.depth * Theme.space-3, parent.width / 3);
+                    width: parent.width - self.x;
+                    height: parent.height;
+                    label: item.path != "" ? item.path : item.name;
+                    icon: "folder";
+                    selected: item.is_selected || root.selected_target_id == item.id;
+                    activated => {
+                        root.selected_target_id = item.id;
+                        root.selected_target_name = item.name;
+                        root.container_selected(item.id);
+                    }
+                }
+            }
+        }
+
+        if root.selected_target_name != "": Text {
+            text: "Выбрано: " + root.selected_target_name;
+            font-size: Theme.secondary-size;
+            color: Theme.accent;
+            font-weight: Theme.label-weight;
+        }
+
+        if root.error_message != "": Text {
+            text: root.error_message;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+    }
+}

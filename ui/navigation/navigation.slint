@@ -1,0 +1,26 @@
+@rust-attr(derive(serde::Serialize, serde::Deserialize))
+export struct NavigationItem {
+    id: int,
+    name: string,
+}
+
+export global NavigationController {
+    in-out property <NavigationItem> current-page: NavigationHost.auth-nav-item;
+    in-out property <[NavigationItem]> back-stack;
+
+    pure callback to-navigate(NavigationItem);
+    
+    public function go-back() {
+        if back-stack.length >= 2 { navigate(back-stack[back-stack.length - 2]); }
+    }
+    
+    public function navigate(nav-item: NavigationItem) {
+        to-navigate(nav-item);
+        // current-page = nav-item;
+    }
+}
+
+export global NavigationHost {
+    out property <NavigationItem> auth-nav-item: { id: 1, name: "Authentication" };
+    out property <NavigationItem> home-nav-item: { id: 2, name: "Home" };
+}

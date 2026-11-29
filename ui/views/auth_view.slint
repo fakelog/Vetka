@@ -1,0 +1,50 @@
+import { DirectoryUi } from "../directory.slint";
+import { Theme, Glyph } from "../components/design.slint";
+import { UiButton, ButtonVariant, UiText, TextRole } from "../components/primitives.slint";
+import { NavigationController, NavigationHost } from "../navigation/navigation.slint";
+
+export component AuthView inherits Rectangle {
+    background: Theme.canvas;
+    forward-focus: open-session;
+
+    HorizontalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-4;
+        alignment: center;
+        cross-axis-alignment: center;
+        Rectangle {
+            background: Theme.surface;
+            border-color: Theme.divider;
+            border-width: Theme.divider-width;
+            border-radius: Theme.radius-large;
+            width: min(root.width - 2 * Theme.space-8, Theme.sidebar-wide-width * 2);
+            height: pane.preferred-height;
+            pane := VerticalLayout {
+                padding: Theme.space-8;
+                spacing: Theme.space-4;
+                HorizontalLayout {
+                    alignment: start;
+                    cross-axis-alignment: center;
+                    spacing: Theme.space-2;
+                    Glyph { name: "brand"; ink: Theme.accent; size: Theme.icon-target-min; }
+                    UiText { text: "Vetka"; role: TextRole.section; }
+                }
+                UiText { text: "Открыть демосеанс"; role: TextRole.title; }
+                UiText {
+                    text: DirectoryUi.domain-name == "" ? "Демонстрационный каталог" : "Домен: " + DirectoryUi.domain-name;
+                    wrap: word-wrap;
+                }
+                UiText {
+                    text: "Изменения сохраняются до завершения сеанса.";
+                    role: TextRole.secondary;
+                    wrap: word-wrap;
+                }
+                open-session := UiButton {
+                    label: "Открыть каталог";
+                    variant: ButtonVariant.primary;
+                    activated => { NavigationController.navigate(NavigationHost.home-nav-item); }
+                }
+            }
+        }
+    }
+}

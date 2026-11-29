@@ -1,0 +1,271 @@
+import { Theme, Glyph } from "design.slint";
+
+export enum ButtonVariant { secondary, primary, danger, icon }
+
+export component UiButton inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> enabled: true;
+    in property <bool> selected: false;
+    in property <ButtonVariant> variant: ButtonVariant.secondary;
+    in property <length> horizontal-padding: Theme.space-3;
+    callback activated();
+    public function take-focus() { keyboard.focus(); }
+
+    private property <bool> primary: root.variant == ButtonVariant.primary;
+    private property <bool> danger: root.variant == ButtonVariant.danger;
+    private property <bool> icon-only: root.variant == ButtonVariant.icon;
+    private property <color> fill: !root.enabled ? Theme.surface-disabled
+        : root.primary ? (mouse.pressed ? Theme.accent-pressed : mouse.has-hover ? Theme.accent-hover : Theme.accent)
+        : root.danger ? (mouse.pressed ? Theme.danger-pressed : mouse.has-hover ? Theme.danger-hover : Theme.danger)
+        : root.selected || mouse.pressed ? Theme.surface-selected : mouse.has-hover ? Theme.surface-hovered : Theme.surface;
+    private property <color> ink: !root.enabled ? Theme.text-disabled
+        : root.primary ? Theme.on-accent : root.danger ? Theme.on-danger : Theme.text;
+
+    min-height: root.icon-only ? Theme.icon-target-min : Theme.control-height-compact;
+    preferred-height: Theme.control-height;
+    min-width: root.icon-only ? Theme.icon-target-min : content.min-width;
+    preferred-width: root.icon-only ? Theme.control-height : content.preferred-width;
+    forward-focus: keyboard;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.activated(); } }
+
+    background: root.fill;
+    border-radius: Theme.radius-small;
+    border-width: root.enabled && keyboard.has-focus ? Theme.focus-width : Theme.divider-width;
+    border-color: root.enabled && keyboard.has-focus
+        ? Theme.focus : Theme.control-border;
+
+    if root.enabled && keyboard.has-focus && (root.primary || root.danger): Rectangle {
+        x: Theme.focus-width;
+        y: Theme.focus-width;
+        width: parent.width - 2 * Theme.focus-width;
+        height: parent.height - 2 * Theme.focus-width;
+        border-width: Theme.focus-gap;
+        border-color: Theme.focus-gap-color;
+        border-radius: Theme.radius-small;
+    }
+
+    content := HorizontalLayout {
+        alignment: center;
+        cross-axis-alignment: center;
+        spacing: Theme.space-2;
+        padding-left: root.icon-only ? 0px : root.horizontal-padding;
+        padding-right: root.icon-only ? 0px : root.horizontal-padding;
+        if root.icon != "": Glyph { name: root.icon; size: Theme.icon-size-medium; ink: root.ink; }
+        if !root.icon-only: Text {
+            text: root.label;
+            font-size: Theme.body-size;
+            font-weight: Theme.label-weight;
+            color: root.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if root.selected: Rectangle {
+        x: Theme.focus-gap;
+        width: Theme.selection-indicator-width;
+        height: parent.height - 2 * Theme.focus-gap;
+        y: Theme.focus-gap;
+        background: Theme.selection-indicator;
+    }
+
+    mouse := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if root.enabled { keyboard.focus(); root.activated(); } }
+    }
+
+    keyboard := FocusScope {
+        width: 0px;
+        height: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                if root.enabled && !event.repeat { root.activated(); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component UiField inherits Rectangle {
+    in property <string> label;
+    in-out property <string> value;
+    in property <string> error-text;
+    in property <bool> enabled: true;
+    callback edited(string);
+    callback accepted();
+    public function take-focus() { input.focus(); }
+
+    preferred-height: layout.preferred-height;
+    forward-focus: input;
+
+    layout := VerticalLayout {
+        spacing: Theme.space-1;
+        Text {
+            text: root.label;
+            color: root.enabled ? Theme.text : Theme.text-disabled;
+            font-size: Theme.body-size;
+            font-weight: Theme.label-weight;
+        }
+        Rectangle {
+            min-height: Theme.control-height;
+            background: root.enabled ? Theme.surface : Theme.surface-disabled;
+            border-radius: Theme.radius-small;
+            border-width: input.has-focus ? Theme.focus-width : Theme.divider-width;
+            border-color: input.has-focus ? Theme.focus : root.error-text != "" ? Theme.error-ink : Theme.control-border;
+            clip: true;
+            input := TextInput {
+                x: Theme.space-2;
+                width: parent.width - 2 * Theme.space-2;
+                height: parent.height;
+                text <=> root.value;
+                enabled: root.enabled;
+                single-line: true;
+                vertical-alignment: center;
+                font-size: Theme.body-size;
+                color: root.enabled ? Theme.text : Theme.text-disabled;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-accent;
+                accessible-label: root.label;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(); }
+            }
+        }
+        if root.error-text != "": Text {
+            text: root.error-text;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component UiFilter inherits Rectangle {
+    in property <string> label: "Фильтр";
+    in property <bool> enabled: true;
+    in property <[string]> options;
+    in-out property <int> current: -1;
+    callback changed(int);
+    private property <int> highlighted: 0;
+
+    function choose(index: int) {
+        popup.close();
+        if root.enabled && index >= 0 && index < root.options.length && root.current != index {
+            root.current = index;
+            root.changed(index);
+        }
+        trigger.take-focus();
+    }
+
+    min-height: trigger.min-height;
+    preferred-height: trigger.preferred-height;
+    min-width: trigger.min-width;
+    preferred-width: trigger.preferred-width;
+    forward-focus: trigger;
+
+    trigger := UiButton {
+        width: parent.width;
+        height: parent.height;
+        label: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.label;
+        icon: "chevron-down";
+        enabled: root.enabled && root.options.length > 0;
+        activated => {
+            root.highlighted = max(0, root.current);
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height;
+        width: root.width;
+        height: root.options.length * Theme.control-height + (root.options.length + 1) * Theme.space-1;
+        close-policy: close-on-click-outside;
+        forward-focus: popup-keys;
+        popup-keys := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    root.highlighted = min(root.options.length - 1, root.highlighted + 1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.highlighted = max(0, root.highlighted - 1);
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    popup.close();
+                    trigger.take-focus();
+                    return accept;
+                }
+                if event.text == Key.Return {
+                    if !event.repeat { root.choose(root.highlighted); }
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: Theme.surface;
+            border-radius: Theme.radius-small;
+            border-width: Theme.divider-width;
+            border-color: Theme.control-border;
+            VerticalLayout {
+                padding: Theme.space-1;
+                spacing: Theme.space-1;
+                for option[index] in root.options: UiButton {
+                    label: option;
+                    height: Theme.control-height;
+                    variant: root.highlighted == index ? ButtonVariant.primary : ButtonVariant.secondary;
+                    enabled: root.enabled;
+                    activated => { root.choose(index); }
+                }
+            }
+        }
+    }
+}
+
+export enum TextRole { title, section, body, secondary }
+export enum SortDirection { unsorted, ascending, descending }
+
+export component UiText inherits Text {
+    in property <TextRole> role: TextRole.body;
+    in property <bool> emphasis: false;
+    font-size: root.role == TextRole.title ? Theme.title-size
+        : root.role == TextRole.section ? Theme.section-size
+        : root.role == TextRole.secondary ? Theme.secondary-size : Theme.body-size;
+    font-weight: root.role == TextRole.title ? Theme.title-weight
+        : root.role == TextRole.section ? Theme.section-weight
+        : root.role == TextRole.secondary ? (root.emphasis ? Theme.secondary-emphasis-weight : Theme.secondary-weight)
+        : root.emphasis ? Theme.label-weight : Theme.body-weight;
+    color: root.role == TextRole.secondary ? Theme.text-muted : Theme.text;
+}
+
+export component UiRow inherits UiButton {
+    preferred-height: Theme.row-height;
+    accessible-role: list-item;
+    accessible-label: root.selected ? root.label + ", выбрано" : root.label;
+}
+
+export component UiColumnHeader inherits UiButton {
+    in property <SortDirection> direction: SortDirection.unsorted;
+    preferred-height: Theme.row-height;
+    icon: root.direction == SortDirection.ascending ? "arrow-up"
+        : root.direction == SortDirection.descending ? "chevron-down" : "";
+    accessible-label: root.direction == SortDirection.ascending ? root.label + ", по возрастанию"
+        : root.direction == SortDirection.descending ? root.label + ", по убыванию" : root.label;
+}
+
+export component UiMenuItem inherits UiButton {
+    preferred-height: Theme.row-height;
+}

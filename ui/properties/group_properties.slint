@@ -1,0 +1,417 @@
+import { PropertyFooter, PropertySections } from "property_frame.slint";
+import { UiField } from "../components/primitives.slint";
+import { Theme } from "../components/design.slint";
+import { Button, CheckBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { AttributeEditorTab, AttributeRowData } from "attribute_editor.slint";
+import { SecurityTab, TrusteeItem, AceItem, EffectiveRightItem } from "security_tab.slint";
+import { ObjectTab } from "object_tab.slint";
+import { GroupMemberItem } from "user_properties.slint";
+
+export component GroupPropertiesWindow inherits Window {
+    title: root.group_name != "" ? root.group_name + " Свойства" : "Свойства группы";
+    preferred-width: 520px;
+    preferred-height: 600px;
+    min-width: 460px;
+    min-height: 540px;
+    icon: @image-url("../components/glyphs/users.svg");
+
+    // Dirty state
+    in-out property <bool> is_dirty: false;
+    in-out property <bool> is_saving: false;
+    in-out property <string> save_error;
+    in-out property <int> current_section: 0;
+    out property <int> section_count: sections.sections.length;
+
+
+    // General tab properties
+    in-out property <string> group_name: "";
+    in-out property <string> sam_account_name: "";
+    in-out property <string> description: "";
+    in-out property <string> mail: "";
+    in-out property <int> group_scope: 1; // 0: DomainLocal, 1: Global, 2: Universal
+    in-out property <int> group_type: 0;  // 0: Security, 1: Distribution
+    in-out property <string> notes: "";
+
+    // Members tab
+    in-out property <[GroupMemberItem]> members_list: [];
+    in-out property <int> selected_member_idx: -1;
+
+    // Member Of tab
+    in-out property <[GroupMemberItem]> member_of_list: [];
+    in-out property <int> selected_parent_idx: -1;
+
+    // Managed By tab
+    in-out property <string> manager_name: "";
+    in-out property <string> manager_office: "";
+    in-out property <string> manager_phone: "";
+    in-out property <string> manager_mail: "";
+    in-out property <bool> manager_can_update_membership: false;
+
+    // Object tab
+    in-out property <string> canonical_name: "";
+    in-out property <string> object_class: "group";
+    in-out property <string> created_date: "";
+    in-out property <string> modified_date: "";
+    in-out property <string> usn_created: "";
+    in-out property <string> usn_modified: "";
+    in-out property <bool> protect_from_deletion: false;
+
+    // Attribute Editor
+    in-out property <[AttributeRowData]> attributes_list: [];
+
+    // Callbacks
+    callback ok_clicked();
+    callback cancel_clicked();
+    callback apply_clicked();
+    callback field_changed();
+    callback add_member_clicked();
+    callback remove_member_clicked(int);
+    callback add_parent_group_clicked();
+    callback remove_parent_group_clicked(int);
+    callback change_manager_clicked();
+    callback clear_manager_clicked();
+    callback edit_attribute_requested(int);
+    callback clear_attribute_requested(int);
+    callback save_attribute_requested(string, string);
+
+    VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+
+        sections := PropertySections {
+            current-section <=> root.current_section;
+            sections: ["Общие", "Участники", "Член групп", "Управление", "Объект", "Безопасность", "Редактор атрибутов"];
+
+            // 1. General
+            Rectangle {
+                visible: root.current_section == 0;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Имя группы:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.group_name;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Имя группы (пред-Windows 2000):"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.sam_account_name;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        UiField {
+                            label: "Описание";
+                            value <=> root.description;
+                            edited(_) => { root.is_dirty = true; root.field_changed(); }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Электронная почта:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.mail;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                        // Group Scope & Type
+                        HorizontalLayout {
+                            spacing: Theme.space-4;
+
+                            // Scope
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-2;
+                                Text { text: "Область действия группы:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+                                Rectangle {
+                                    border-color: Theme.divider; border-width: Theme.divider-width; border-radius: Theme.radius-small;
+                                    VerticalLayout {
+                                        padding: Theme.space-2; spacing: Theme.space-2;
+                                        CheckBox {
+                                            text: "Локальная в домене";
+                                            checked: root.group_scope == 0;
+                                            toggled => { root.group_scope = 0; root.is_dirty = true; root.field_changed(); }
+                                        }
+                                        CheckBox {
+                                            text: "Глобальная";
+                                            checked: root.group_scope == 1;
+                                            toggled => { root.group_scope = 1; root.is_dirty = true; root.field_changed(); }
+                                        }
+                                        CheckBox {
+                                            text: "Универсальная";
+                                            checked: root.group_scope == 2;
+                                            toggled => { root.group_scope = 2; root.is_dirty = true; root.field_changed(); }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Type
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-2;
+                                Text { text: "Тип группы:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+                                Rectangle {
+                                    border-color: Theme.divider; border-width: Theme.divider-width; border-radius: Theme.radius-small;
+                                    VerticalLayout {
+                                        padding: Theme.space-2; spacing: Theme.space-2;
+                                        CheckBox {
+                                            text: "Безопасность";
+                                            checked: root.group_type == 0;
+                                            toggled => { root.group_type = 0; root.is_dirty = true; root.field_changed(); }
+                                        }
+                                        CheckBox {
+                                            text: "Распространение";
+                                            checked: root.group_type == 1;
+                                            toggled => { root.group_type = 1; root.is_dirty = true; root.field_changed(); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Заметки:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit {
+                                text <=> root.notes;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Members
+            Rectangle {
+                visible: root.current_section == 1;
+                width: parent.width;
+                height: parent.height;
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+
+                    Text { text: "Члены данной группы:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        border-color: Theme.divider;
+                        border-width: Theme.divider-width;
+                        border-radius: Theme.radius-small;
+                        background: Theme.surface;
+
+                        ScrollView {
+                            VerticalLayout {
+                                padding: Theme.space-1;
+                                spacing: Theme.space-1;
+                                for m[idx] in root.members_list: Rectangle {
+                                    height: 26px;
+                                    background: root.selected_member_idx == idx ? Theme.surface-selected : m_touch.has-hover ? Theme.surface-hovered : Theme.surface;
+                                    border-radius: Theme.radius-small;
+
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2;
+                                        Text { width: 180px; text: m.name; font-size: Theme.secondary-size; color: Theme.text; vertical-alignment: center; overflow: elide; }
+                                        Text { horizontal-stretch: 1; text: m.folder; font-size: Theme.secondary-size; color: Theme.text-muted; vertical-alignment: center; overflow: elide; }
+                                    }
+
+                                    m_touch := TouchArea {
+                                        clicked => { root.selected_member_idx = idx; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Button {
+                            text: "Добавить...";
+                            clicked => { root.add_member_clicked(); }
+                        }
+                        Button {
+                            text: "Удалить";
+                            enabled: root.selected_member_idx >= 0 && root.selected_member_idx < root.members_list.length;
+                            clicked => { root.remove_member_clicked(root.selected_member_idx); }
+                        }
+                    }
+                }
+            }
+
+            // 3. Member Of
+            Rectangle {
+                visible: root.current_section == 2;
+                width: parent.width;
+                height: parent.height;
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+
+                    Text { text: "Группа входит в состав следующих групп:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        border-color: Theme.divider;
+                        border-width: Theme.divider-width;
+                        border-radius: Theme.radius-small;
+                        background: Theme.surface;
+
+                        ScrollView {
+                            VerticalLayout {
+                                padding: Theme.space-1;
+                                spacing: Theme.space-1;
+                                for grp[idx] in root.member_of_list: Rectangle {
+                                    height: 26px;
+                                    background: root.selected_parent_idx == idx ? Theme.surface-selected : p_touch.has-hover ? Theme.surface-hovered : Theme.surface;
+                                    border-radius: Theme.radius-small;
+
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2;
+                                        Text { width: 180px; text: grp.name; font-size: Theme.secondary-size; color: Theme.text; vertical-alignment: center; overflow: elide; }
+                                        Text { horizontal-stretch: 1; text: grp.folder; font-size: Theme.secondary-size; color: Theme.text-muted; vertical-alignment: center; overflow: elide; }
+                                    }
+
+                                    p_touch := TouchArea {
+                                        clicked => { root.selected_parent_idx = idx; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Button {
+                            text: "Добавить...";
+                            clicked => { root.add_parent_group_clicked(); }
+                        }
+                        Button {
+                            text: "Удалить";
+                            enabled: root.selected_parent_idx >= 0 && root.selected_parent_idx < root.member_of_list.length;
+                            clicked => { root.remove_parent_group_clicked(root.selected_parent_idx); }
+                        }
+                    }
+                }
+            }
+
+            // 4. Managed By
+            Rectangle {
+                visible: root.current_section == 3;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        Text { text: "Управляющий (руководитель группы):"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text: root.manager_name != "" ? root.manager_name : "<не назначен>";
+                                enabled: false;
+                            }
+                            Button {
+                                text: "Изменить...";
+                                clicked => { root.change_manager_clicked(); }
+                            }
+                            Button {
+                                text: "Очистить";
+                                enabled: root.manager_name != "";
+                                clicked => { root.clear_manager_clicked(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Комната / Офис:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit { text: root.manager_office; enabled: false; }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Номер телефона:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit { text: root.manager_phone; enabled: false; }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            Text { text: "Электронная почта:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+                            LineEdit { text: root.manager_mail; enabled: false; }
+                        }
+
+                        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                        CheckBox {
+                            text: "Управляющий может обновлять список участников";
+                            checked <=> root.manager_can_update_membership;
+                            toggled => { root.is_dirty = true; root.field_changed(); }
+                        }
+                    }
+                }
+            }
+
+            // 5. Object
+            Rectangle {
+                visible: root.current_section == 4;
+                width: parent.width;
+                height: parent.height;
+                ObjectTab {
+                    canonical_name: root.canonical_name;
+                    object_class: root.object_class;
+                    created_date: root.created_date;
+                    modified_date: root.modified_date;
+                    usn_created: root.usn_created;
+                    usn_modified: root.usn_modified;
+                    protect_from_deletion <=> root.protect_from_deletion;
+                    protect_toggled(checked) => { root.is_dirty = true; root.field_changed(); }
+                }
+            }
+
+            // 6. Security
+            Rectangle {
+                visible: root.current_section == 5;
+                width: parent.width;
+                height: parent.height;
+                SecurityTab {}
+            }
+
+            // 7. Attribute Editor
+            Rectangle {
+                visible: root.current_section == 6;
+                width: parent.width;
+                height: parent.height;
+                AttributeEditorTab {
+                    attributes: root.attributes_list;
+                    request_edit(idx) => { root.edit_attribute_requested(idx); }
+                    request_clear(idx) => { root.clear_attribute_requested(idx); }
+                    commit_edit(name, val) => { root.save_attribute_requested(name, val); }
+                }
+            }
+        }
+
+        PropertyFooter {
+            dirty: root.is_dirty;
+            busy: root.is_saving;
+            save-error: root.save_error;
+            apply => { root.apply_clicked(); }
+            accept => { root.ok_clicked(); }
+            cancel => { root.cancel_clicked(); }
+        }
+    }
+}

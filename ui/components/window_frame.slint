@@ -1,0 +1,66 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "design.slint";
+import { ButtonVariant, UiButton, UiText, TextRole } from "primitives.slint";
+
+export struct FrameAction {
+    label: string,
+    variant: ButtonVariant,
+    enabled: bool,
+    allow-during-busy: bool,
+}
+
+export component WindowFrame inherits Rectangle {
+    in property <string> heading;
+    in property <string> detail;
+    in property <[FrameAction]> actions;
+    in property <bool> busy: false;
+    in property <int> initial-action-index: -1;
+    out property <length> visible-body-height: scroll.visible-height;
+    out property <length> content-body-height: scroll.content-height;
+    out property <length> footer-bottom: footer.y + footer.height;
+    callback action(int);
+
+    background: Theme.surface;
+
+    VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-3;
+
+        if root.heading != "" || root.detail != "": VerticalLayout {
+            if root.heading != "": UiText {
+                text: root.heading;
+                role: TextRole.title;
+                wrap: word-wrap;
+            }
+            if root.detail != "": UiText {
+                text: root.detail;
+                role: TextRole.secondary;
+                wrap: word-wrap;
+            }
+        }
+
+        scroll := ScrollView {
+            vertical-stretch: 1;
+            horizontal-scrollbar-policy: always-off;
+            VerticalLayout {
+                width: scroll.visible-width;
+                height: self.preferred-height;
+                padding-right: Theme.space-4;
+                spacing: Theme.space-2;
+                @children
+            }
+        }
+
+        footer := HorizontalLayout {
+            alignment: end;
+            spacing: Theme.space-2;
+            for entry[index] in root.actions: UiButton {
+                label: entry.label;
+                variant: entry.variant;
+                enabled: entry.enabled && (!root.busy || entry.allow-during-busy);
+                activated => { root.action(index); }
+                init => { if index == root.initial-action-index && self.enabled { self.take-focus(); } }
+            }
+        }
+    }
+}

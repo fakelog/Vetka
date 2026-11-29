@@ -1,0 +1,270 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../components/design.slint";
+import { ButtonVariant, TextRole, UiButton, UiField, UiFilter, UiText } from "../components/primitives.slint";
+import { ContentKind, ContentState } from "../components/content_state.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+
+export global SearchLayout {
+    out property <length> find-width: 780px;
+    out property <length> find-height: 560px;
+    out property <length> find-min-width: 620px;
+    out property <length> find-min-height: 460px;
+    out property <length> picker-width: 580px;
+    out property <length> picker-height: 460px;
+    out property <length> picker-min-width: 480px;
+    out property <length> picker-min-height: 380px;
+    out property <length> result-column-min: 96px;
+    out property <length> find-fixed-bottom: 108px;
+    out property <length> picker-fixed-bottom: 108px;
+}
+
+export struct SearchResultItem {
+    id: string,
+    name: string,
+    kind: string,
+    description: string,
+    container_path: string,
+    is_selected: bool,
+}
+
+component ResultRow inherits Rectangle {
+    in property <SearchResultItem> item;
+    in property <bool> selected;
+    in property <bool> compact;
+    callback selected-now();
+    callback open();
+    height: Theme.row-height;
+    background: root.selected ? Theme.surface-selected : mouse.has-hover ? Theme.surface-hovered : Theme.surface;
+    border-width: keys.has-focus ? Theme.focus-width : 0px;
+    border-color: Theme.focus;
+    forward-focus: keys;
+    accessible-role: list-item;
+    accessible-label: root.item.name + ", " + root.item.kind + ", " + root.item.description + ", " + root.item.container_path
+        + (root.selected ? ", выбрано" : "");
+    accessible-action-default => { root.selected-now(); }
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-2;
+        UiText { text: root.item.name; width: parent.width * 0.35; overflow: elide; vertical-alignment: center; }
+        UiText { text: root.item.kind; width: parent.width * 0.22; overflow: elide; vertical-alignment: center; role: TextRole.secondary; }
+        if !root.compact: UiText {
+            text: root.item.description; min-width: 0px; horizontal-stretch: 1; overflow: elide;
+            vertical-alignment: center; role: TextRole.secondary;
+        }
+        UiText {
+            text: root.item.container_path; min-width: 0px; horizontal-stretch: root.compact ? 1 : 0;
+            preferred-width: root.compact ? 0px : parent.width * 0.22;
+            overflow: elide; vertical-alignment: center; role: TextRole.secondary;
+        }
+    }
+    mouse := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        clicked => { keys.focus(); root.selected-now(); }
+        double-clicked => { root.open(); }
+    }
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if event.text == Key.Return {
+                if !event.repeat { root.open(); }
+                return accept;
+            }
+            if event.text == Key.Space {
+                if !event.repeat { root.selected-now(); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component FindWindow inherits Window {
+    title: "Поиск объектов Active Directory";
+    preferred-width: SearchLayout.find-width;
+    preferred-height: SearchLayout.find-height;
+    min-width: SearchLayout.find-min-width;
+    min-height: SearchLayout.find-min-height;
+    background: Theme.canvas;
+
+    in-out property <int> find_type_index: 0;
+    in property <[string]> find_types: [
+        "Пользователи, контакты и группы", "Компьютеры", "Общие папки", "Принтеры", "Пользовательский поиск"
+    ];
+    in property <string> scope_name: "Весь каталог (vetka.example)";
+    in-out property <string> name_filter;
+    in-out property <string> description_filter;
+    in-out property <string> ldap_filter: "(&(objectClass=user)(mail=*))";
+    in-out property <bool> use_ldap: false;
+
+    in property <[SearchResultItem]> results;
+    in-out property <string> selected_item_id;
+    in property <string> status_text: "Готово";
+    in property <ContentKind> search_state: ContentKind.idle;
+    private property <bool> busy: root.search_state == ContentKind.loading;
+    private property <bool> compact: root.width < Theme.shell-min-width;
+    private property <bool> has-results: root.search_state == ContentKind.ready;
+    out property <bool> find_available: !root.busy;
+
+    callback find_now();
+    callback clear_all();
+    callback browse_scope();
+    callback item_selected(string);
+    callback open_properties(string);
+    callback move_item(string);
+    callback delete_item(string);
+    callback close_window();
+
+    WindowFrame {
+        width: parent.width;
+        height: parent.height;
+        heading: "Поиск по критериям";
+        busy: root.busy;
+        actions: [
+            { label: "Закрыть", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "Очистить", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: false },
+            { label: "Найти", variant: ButtonVariant.primary, enabled: true, allow-during-busy: false },
+        ];
+        action(index) => {
+            if index == 0 { root.close_window(); }
+            if index == 1 { root.clear_all(); }
+            if index == 2 { root.find_now(); }
+        }
+
+        criteria := VerticalLayout {
+            spacing: Theme.space-2;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                UiButton {
+                    label: "Обычный";
+                    selected: !root.use_ldap;
+                    enabled: !root.busy;
+                    activated => { root.use_ldap = false; }
+                }
+                UiButton {
+                    label: "LDAP";
+                    selected: root.use_ldap;
+                    enabled: !root.busy;
+                    activated => { root.use_ldap = true; }
+                }
+                UiFilter {
+                    label: "Тип объектов";
+                    horizontal-stretch: 1;
+                    options: root.find_types;
+                    current <=> root.find_type_index;
+                    enabled: !root.busy;
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                UiText {
+                    text: root.scope_name;
+                    min-width: 0px;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    role: TextRole.secondary;
+                }
+                UiButton {
+                    label: "Обзор…";
+                    enabled: !root.busy;
+                    activated => { root.browse_scope(); }
+                }
+            }
+            if root.use_ldap: UiField {
+                label: "Фильтр LDAP";
+                value <=> root.ldap_filter;
+                enabled: !root.busy;
+                accepted => { root.find_now(); }
+            }
+            if !root.use_ldap && root.compact: VerticalLayout {
+                spacing: Theme.space-2;
+                UiField { label: "Имя"; value <=> root.name_filter; enabled: !root.busy; accepted => { root.find_now(); } }
+                UiField { label: "Описание"; value <=> root.description_filter; enabled: !root.busy; accepted => { root.find_now(); } }
+            }
+            if !root.use_ldap && !root.compact: HorizontalLayout {
+                spacing: Theme.space-3;
+                UiField { label: "Имя"; value <=> root.name_filter; horizontal-stretch: 1; enabled: !root.busy; accepted => { root.find_now(); } }
+                UiField { label: "Описание"; value <=> root.description_filter; horizontal-stretch: 1; enabled: !root.busy; accepted => { root.find_now(); } }
+            }
+        }
+        result_actions := HorizontalLayout {
+            spacing: Theme.space-1;
+            UiText {
+                text: "Результаты";
+                role: TextRole.section;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            UiButton {
+                label: "Свойства";
+                enabled: root.has-results && root.selected_item_id != "";
+                activated => { root.open_properties(root.selected_item_id); }
+            }
+            UiButton {
+                label: "Переместить";
+                enabled: root.has-results && root.selected_item_id != "";
+                activated => { root.move_item(root.selected_item_id); }
+            }
+            UiButton {
+                label: "Удалить";
+                variant: ButtonVariant.danger;
+                enabled: root.has-results && root.selected_item_id != "";
+                activated => { root.delete_item(root.selected_item_id); }
+            }
+        }
+        Rectangle {
+            height: max(3 * Theme.row-height, root.height - criteria.preferred-height
+                - result_actions.preferred-height - status.preferred-height - SearchLayout.find-fixed-bottom);
+            clip: true;
+            border-color: Theme.divider;
+            border-width: Theme.divider-width;
+            if root.has-results: VerticalLayout {
+                Rectangle {
+                    height: Theme.row-height;
+                    background: Theme.canvas;
+                    HorizontalLayout {
+                        padding-left: Theme.space-2;
+                        padding-right: Theme.space-2;
+                        spacing: Theme.space-2;
+                        UiText { text: "Имя"; emphasis: true; width: parent.width * 0.35; overflow: elide; vertical-alignment: center; }
+                        UiText { text: "Тип"; emphasis: true; width: parent.width * 0.22; overflow: elide; vertical-alignment: center; }
+                        if !root.compact: UiText {
+                            text: "Описание"; emphasis: true; min-width: 0px; horizontal-stretch: 1; overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        UiText {
+                            text: "Размещение"; emphasis: true; min-width: 0px; horizontal-stretch: root.compact ? 1 : 0;
+                            preferred-width: root.compact ? 0px : parent.width * 0.22; overflow: elide; vertical-alignment: center;
+                        }
+                    }
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    for entry in root.results: ResultRow {
+                        item: entry;
+                        selected: entry.is_selected || root.selected_item_id == entry.id;
+                        compact: root.compact;
+                        selected-now => { root.item_selected(entry.id); }
+                        open => { root.item_selected(entry.id); root.open_properties(entry.id); }
+                    }
+                }
+            }
+            if !root.has-results: ContentState {
+                state: root.search_state;
+                title: root.search_state == ContentKind.empty ? "Ничего не найдено" : "";
+                detail: root.search_state == ContentKind.error ? root.status_text
+                    : root.search_state == ContentKind.empty ? "Измените условия и повторите поиск."
+                    : root.search_state == ContentKind.idle ? "Задайте условия и нажмите «Найти»." : "";
+            }
+        }
+        status := UiText {
+            text: root.has-results ? root.status_text : "";
+            role: TextRole.secondary;
+            min-width: 0px;
+            overflow: elide;
+        }
+    }
+}

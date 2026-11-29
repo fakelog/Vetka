@@ -1,0 +1,492 @@
+import { PropertySections } from "property_frame.slint";
+import { Theme } from "../components/design.slint";
+import { Button, CheckBox, LineEdit, ScrollView } from "std-widgets.slint";
+
+export struct TrusteeItem {
+    name: string,
+    is_inherited: bool,
+}
+
+export struct AceItem {
+    ace_type: string,       // "Разрешить" / "Запретить" / "Успех" / "Отказ"
+    trustee: string,
+    access: string,
+    inherited_from: string,
+    applies_to: string,
+}
+
+export struct EffectiveRightItem {
+    name: string,
+    granted: bool,
+}
+
+export component SecurityTab inherits Rectangle {
+    private property <int> advanced-section: 0;
+
+    in-out property <[TrusteeItem]> trustees: [
+        { name: "Domain Admins", is_inherited: false },
+        { name: "Enterprise Admins", is_inherited: false },
+        { name: "SYSTEM", is_inherited: false },
+        { name: "Authenticated Users", is_inherited: true }
+    ];
+    in-out property <int> selected_trustee_idx: 0;
+
+    // Standard permission toggles for selected trustee
+    in-out property <bool> perm_full_allow: true;
+    in-out property <bool> perm_full_deny: false;
+    in-out property <bool> perm_read_allow: true;
+    in-out property <bool> perm_read_deny: false;
+    in-out property <bool> perm_write_allow: true;
+    in-out property <bool> perm_write_deny: false;
+    in-out property <bool> perm_special_allow: false;
+    in-out property <bool> perm_special_deny: false;
+
+    // Advanced Security State
+    in-out property <bool> show_advanced: false;
+    in-out property <int> advanced_tab_idx: 0;
+    in-out property <string> current_owner: "Domain Admins";
+    in-out property <string> new_owner_input: "";
+    in-out property <bool> inherit_permissions: true;
+
+    // DACL & SACL lists
+    in-out property <[AceItem]> dacl_entries: [
+        { ace_type: "Разрешить", trustee: "Domain Admins", access: "Полный доступ", inherited_from: "Не унаследовано", applies_to: "К этому объекту и потомкам" },
+        { ace_type: "Разрешить", trustee: "Enterprise Admins", access: "Полный доступ", inherited_from: "Не унаследовано", applies_to: "К этому объекту и потомкам" },
+        { ace_type: "Разрешить", trustee: "SYSTEM", access: "Полный доступ", inherited_from: "Не унаследовано", applies_to: "К этому объекту и потомкам" },
+        { ace_type: "Разрешить", trustee: "Authenticated Users", access: "Чтение", inherited_from: "OU=Departments,DC=vetka,DC=example", applies_to: "Только к этому объекту" }
+    ];
+    in-out property <[AceItem]> sacl_entries: [
+        { ace_type: "Успех", trustee: "Everyone", access: "Сброс пароля, Изменение разрешений", inherited_from: "Домен", applies_to: "К этому объекту и потомкам" }
+    ];
+
+    // Effective Access State
+    in-out property <string> effective_trustee_name: "Иван Иванов (ivanov)";
+    in-out property <[EffectiveRightItem]> effective_rights: [
+        { name: "Полный доступ", granted: false },
+        { name: "Чтение разрешений", granted: true },
+        { name: "Чтение всех свойств", granted: true },
+        { name: "Запись всех свойств", granted: false },
+        { name: "Изменение разрешений", granted: false },
+        { name: "Смена владельца", granted: false },
+        { name: "Создание дочерних объектов", granted: false },
+        { name: "Удаление дочерних объектов", granted: false },
+        { name: "Удаление", granted: false }
+    ];
+
+    callback add_trustee(string);
+    callback remove_trustee(int);
+    callback select_trustee(int);
+    callback calculate_effective_access(string);
+    callback change_owner(string);
+
+    VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+
+        Text {
+            text: "Имена групп или пользователей:";
+            font-size: Theme.secondary-size;
+            font-weight: Theme.label-weight;
+            color: Theme.text;
+        }
+
+        // Trustees list
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            height: 110px;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                border-color: Theme.divider;
+                border-width: Theme.divider-width;
+                border-radius: Theme.radius-small;
+                background: Theme.surface;
+
+                ScrollView {
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+                        padding: Theme.space-1;
+                        alignment: start;
+
+                        for t[idx] in root.trustees: Rectangle {
+                            height: 24px;
+                            background: root.selected_trustee_idx == idx ? Theme.surface-selected : t_touch.has-hover ? Theme.surface-hovered : Theme.surface;
+                            border-radius: Theme.radius-small;
+
+                            HorizontalLayout {
+                                padding-left: Theme.space-2;
+                                padding-right: Theme.space-2;
+                                spacing: Theme.space-2;
+
+                                Text {
+                                    text: t.name;
+                                    font-size: Theme.secondary-size;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                if t.is_inherited: Text {
+                                    text: "(унаследовано)";
+                                    font-size: Theme.secondary-size;
+                                    color: Theme.text-muted;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            t_touch := TouchArea {
+                                clicked => {
+                                    root.selected_trustee_idx = idx;
+                                    root.select_trustee(idx);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+
+                Button {
+                    text: "Добавить...";
+                    width: 100px;
+                    clicked => {
+                        root.add_trustee("New Trustee");
+                    }
+                }
+                Button {
+                    text: "Удалить";
+                    width: 100px;
+                    enabled: root.selected_trustee_idx >= 0 && root.selected_trustee_idx < root.trustees.length && !root.trustees[root.selected_trustee_idx].is_inherited;
+                    clicked => {
+                        root.remove_trustee(root.selected_trustee_idx);
+                    }
+                }
+            }
+        }
+
+        // Permissions for selected trustee
+        Text {
+            text: "Разрешения для " + (root.selected_trustee_idx >= 0 && root.selected_trustee_idx < root.trustees.length ? root.trustees[root.selected_trustee_idx].name : "");
+            font-size: Theme.secondary-size;
+            font-weight: Theme.label-weight;
+            color: Theme.text;
+        }
+
+        Rectangle {
+            height: 140px;
+            border-color: Theme.divider;
+            border-width: Theme.divider-width;
+            border-radius: Theme.radius-small;
+            background: Theme.surface;
+            clip: true;
+
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+
+                // Header
+                HorizontalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
+                    Text { horizontal-stretch: 1; text: "Разрешение"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text-muted; }
+                    Text { width: 80px; text: "Разрешить"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text-muted; horizontal-alignment: center; }
+                    Text { width: 80px; text: "Запретить"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text-muted; horizontal-alignment: center; }
+                }
+
+                Rectangle { height: 1px; background: Theme.surface-hovered; }
+
+                // Full Control
+                HorizontalLayout {
+                    padding-left: Theme.space-2; padding-right: Theme.space-2;
+                    Text { horizontal-stretch: 1; text: "Полный доступ"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_full_allow; } }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_full_deny; } }
+                }
+
+                // Read
+                HorizontalLayout {
+                    padding-left: Theme.space-2; padding-right: Theme.space-2;
+                    Text { horizontal-stretch: 1; text: "Чтение"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_read_allow; } }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_read_deny; } }
+                }
+
+                // Write
+                HorizontalLayout {
+                    padding-left: Theme.space-2; padding-right: Theme.space-2;
+                    Text { horizontal-stretch: 1; text: "Запись"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_write_allow; } }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_write_deny; } }
+                }
+
+                // Special permissions
+                HorizontalLayout {
+                    padding-left: Theme.space-2; padding-right: Theme.space-2;
+                    Text { horizontal-stretch: 1; text: "Особые разрешения"; font-size: Theme.secondary-size; vertical-alignment: center; }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_special_allow; enabled: false; } }
+                    Rectangle { width: 80px; CheckBox { x: (parent.width - self.width)/2; checked <=> root.perm_special_deny; enabled: false; } }
+                }
+            }
+        }
+
+        // Bottom Advanced note and button
+        HorizontalLayout {
+            spacing: Theme.space-2;
+
+            Text {
+                horizontal-stretch: 1;
+                text: "Для настройки особых разрешений или аудита:";
+                font-size: Theme.secondary-size;
+                color: Theme.text-muted;
+                vertical-alignment: center;
+            }
+
+            Button {
+                text: "Дополнительно...";
+                clicked => {
+                    root.show_advanced = true;
+                }
+            }
+        }
+    }
+
+    // Advanced Security Modal Overlay
+    if root.show_advanced: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        background: Theme.text.with-alpha(0.33);
+
+        // Dimmer touch block
+        TouchArea {}
+
+        Rectangle {
+            width: min(parent.width - Theme.space-5, 480px);
+            height: min(parent.height - Theme.space-5, 460px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.surface;
+            border-radius: Theme.radius-medium;
+            border-color: Theme.accent;
+            border-width: Theme.divider-width;
+            clip: true;
+
+            VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
+
+                Text {
+                    text: "Дополнительные параметры безопасности";
+                    font-size: Theme.body-size;
+                    font-weight: Theme.label-weight;
+                    color: Theme.text;
+                }
+
+                PropertySections {
+                    current-section <=> root.advanced-section;
+                    sections: ["Разрешения", "Аудит", "Владелец", "Действующие разрешения"];
+                    Rectangle {
+                        visible: root.advanced-section == 0;
+                        width: parent.width;
+                        height: parent.height;
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
+
+                            Text { text: "Элементы разрешений (DACL):"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                            Rectangle {
+                                vertical-stretch: 1;
+                                border-color: Theme.divider;
+                                border-width: Theme.divider-width;
+                                border-radius: Theme.radius-small;
+
+                                ScrollView {
+                                    VerticalLayout {
+                                        padding: Theme.space-1;
+                                        spacing: Theme.space-1;
+                                        for ace in root.dacl_entries: Rectangle {
+                                            height: 28px;
+                                            background: Theme.surface;
+                                            border-radius: Theme.radius-small;
+                                            HorizontalLayout {
+                                                padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2;
+                                                Text { width: 70px; text: ace.ace_type; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: ace.ace_type == "Разрешить" ? Theme.accent : Theme.error-ink; vertical-alignment: center; }
+                                                Text { width: 110px; text: ace.trustee; font-size: Theme.secondary-size; overflow: elide; vertical-alignment: center; }
+                                                Text { horizontal-stretch: 1; text: ace.access; font-size: Theme.secondary-size; overflow: elide; vertical-alignment: center; }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            CheckBox {
+                                text: "Включить наследуемые разрешения от родительского объекта";
+                                checked <=> root.inherit_permissions;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.advanced-section == 1;
+                        width: parent.width;
+                        height: parent.height;
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
+
+                            Text { text: "Элементы аудита (SACL):"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                            Rectangle {
+                                vertical-stretch: 1;
+                                border-color: Theme.divider;
+                                border-width: Theme.divider-width;
+                                border-radius: Theme.radius-small;
+
+                                ScrollView {
+                                    VerticalLayout {
+                                        padding: Theme.space-1;
+                                        spacing: Theme.space-1;
+                                        for ace in root.sacl_entries: Rectangle {
+                                            height: 28px;
+                                            background: Theme.surface;
+                                            border-radius: Theme.radius-small;
+                                            HorizontalLayout {
+                                                padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2;
+                                                Text { width: 60px; text: ace.ace_type; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.accent; vertical-alignment: center; }
+                                                Text { width: 110px; text: ace.trustee; font-size: Theme.secondary-size; overflow: elide; vertical-alignment: center; }
+                                                Text { horizontal-stretch: 1; text: ace.access; font-size: Theme.secondary-size; overflow: elide; vertical-alignment: center; }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.advanced-section == 2;
+                        width: parent.width;
+                        height: parent.height;
+                        VerticalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-3;
+                            alignment: start;
+
+                            Text { text: "Сведения о владельце объекта:"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                Text { text: "Текущий владелец:"; font-size: Theme.secondary-size; color: Theme.text-muted; vertical-alignment: center; }
+                                LineEdit {
+                                    horizontal-stretch: 1;
+                                    text: root.current_owner;
+                                    enabled: false;
+                                }
+                            }
+
+                            Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                            Text { text: "Изменить владельца на:"; font-size: Theme.secondary-size; color: Theme.text-muted; }
+
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                LineEdit {
+                                    horizontal-stretch: 1;
+                                    placeholder-text: "Введите имя пользователя или группы...";
+                                    text <=> root.new_owner_input;
+                                }
+                                Button {
+                                    text: "Применить";
+                                    enabled: root.new_owner_input != "";
+                                    clicked => {
+                                        root.change_owner(root.new_owner_input);
+                                        root.current_owner = root.new_owner_input;
+                                        root.new_owner_input = "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.advanced-section == 3;
+                        width: parent.width;
+                        height: parent.height;
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            spacing: Theme.space-2;
+
+                            Text { text: "Расчет действующих разрешений (Effective Access):"; font-size: Theme.secondary-size; font-weight: Theme.label-weight; color: Theme.text; }
+
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                Text { text: "Субъект:"; font-size: Theme.secondary-size; color: Theme.text-muted; vertical-alignment: center; }
+                                LineEdit {
+                                    horizontal-stretch: 1;
+                                    text <=> root.effective_trustee_name;
+                                }
+                                Button {
+                                    text: "Рассчитать";
+                                    clicked => {
+                                        root.calculate_effective_access(root.effective_trustee_name);
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                vertical-stretch: 1;
+                                border-color: Theme.divider;
+                                border-width: Theme.divider-width;
+                                border-radius: Theme.radius-small;
+
+                                ScrollView {
+                                    VerticalLayout {
+                                        padding: Theme.space-2;
+                                        spacing: Theme.space-1;
+                                        for right in root.effective_rights: Rectangle {
+                                            height: 24px;
+                                            background: Theme.surface;
+                                            HorizontalLayout {
+                                                padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2;
+                                                Text {
+                                                    width: 24px;
+                                                    text: right.granted ? "✓" : "—";
+                                                    font-size: Theme.secondary-size;
+                                                    font-weight: Theme.title-weight;
+                                                    color: right.granted ? Theme.accent : Theme.control-border;
+                                                    vertical-alignment: center;
+                                                }
+                                                Text {
+                                                    horizontal-stretch: 1;
+                                                    text: right.name;
+                                                    font-size: Theme.secondary-size;
+                                                    color: right.granted ? Theme.text : Theme.text-muted;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: end;
+                    Button {
+                        text: "Закрыть";
+                        primary: true;
+                        clicked => {
+                            root.show_advanced = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

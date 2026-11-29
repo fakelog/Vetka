@@ -1,0 +1,72 @@
+import { Theme } from "../components/design.slint";
+import { ButtonVariant, TextRole, UiButton, UiFilter, UiText } from "../components/primitives.slint";
+
+export component PropertySections inherits Rectangle {
+    in property <[string]> sections;
+    in-out property <int> current-section: 0;
+
+    vertical-stretch: 1;
+    clip: true;
+    background: Theme.surface;
+
+    VerticalLayout {
+        spacing: Theme.space-3;
+
+        UiFilter {
+            options: root.sections;
+            current <=> root.current-section;
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            @children
+        }
+    }
+}
+
+export component PropertyFooter inherits VerticalLayout {
+    in property <bool> dirty;
+    in property <bool> busy;
+    in property <string> save-error;
+    callback apply();
+    callback accept();
+    callback cancel();
+
+    spacing: Theme.space-2;
+
+    if root.busy || root.save-error != "": Rectangle {
+        background: root.busy ? Theme.surface-hovered : Theme.error-bg;
+        VerticalLayout {
+            padding: Theme.space-2;
+            UiText {
+                text: root.busy ? "Сохранение…" : root.save-error;
+                role: TextRole.secondary;
+                color: root.busy ? Theme.text-muted : Theme.error-ink;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: end;
+
+        UiButton {
+            label: "Отмена";
+            enabled: !root.busy;
+            activated => { root.cancel(); }
+        }
+        UiButton {
+            label: "Применить";
+            enabled: root.dirty && !root.busy;
+            activated => { root.apply(); }
+        }
+        UiButton {
+            label: "ОК";
+            variant: ButtonVariant.primary;
+            enabled: !root.busy;
+            activated => { root.accept(); }
+        }
+    }
+}

@@ -1,0 +1,20 @@
+import { StandardButton, Button } from "std-widgets.slint";
+
+export component ErrorDialog inherits Dialog {
+    in property <string> error <=> error-text.text;
+    
+    callback report();
+
+    title: "Error";
+
+    error-text := Text {}
+
+    StandardButton { kind: ok; }    
+    
+    Button {
+        text: "Send report";
+        dialog-button-role: action;
+        
+        clicked => { report() }
+    }
+}

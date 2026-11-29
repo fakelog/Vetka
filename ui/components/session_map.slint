@@ -1,0 +1,56 @@
+import { Glyph } from "design.slint";
+
+component MapNode inherits Rectangle {
+    in property <string> symbol: "folder";
+    in property <bool> primary;
+    border-width: 1px;
+    border-radius: self.width * 0.27;
+    border-color: root.primary ? #99dbb1 : #558778;
+    background: root.primary ? #a6e6b4 : #234d42;
+    Glyph {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        size: parent.width * 0.5;
+        ink: root.primary ? #154336 : #bbd7c7;
+        name: root.symbol;
+    }
+}
+
+export component SessionMap inherits Rectangle {
+    accessible-role: none;
+    private property <length> unit: self.width / 320;
+    height: self.unit * 200;
+    background: transparent;
+
+    for col in 17: Rectangle {
+        x: (col + 2) * root.unit * 16; y: 0px;
+        width: 2px; height: root.height;
+        for row in 12: Rectangle {
+            x: 0px; y: (row + 1) * root.unit * 16;
+            width: 1.4px;
+            height: 1.4px;
+            background: #426756;
+        }
+    }
+
+    Path {
+        width: root.width; height: root.height;
+        viewbox-width: 320; viewbox-height: 200;
+        stroke: #638e76; stroke-width: 1.4px;
+        commands: "M160 57 V71 Q160 79 152 79 H71 Q63 79 63 87 V105 M160 57 V105 M160 57 V71 Q160 79 168 79 H249 Q257 79 257 87 V105 M63 142 V154 Q63 163 55 163 H41 Q33 163 33 171 V177 M63 142 V154 Q63 163 71 163 H85 Q93 163 93 171 V177 M160 142 V180 M257 142 V154 Q257 163 249 163 H234 Q226 163 226 171 V177 M257 142 V154 Q257 163 265 163 H279 Q287 163 287 171 V177";
+    }
+    MapNode {
+        x: 136 * root.unit; y: 9 * root.unit;
+        width: 48 * root.unit; height: self.width;
+        primary: true; symbol: "domain";
+    }
+    for center in [63, 160, 257]: MapNode {
+        width: 36 * root.unit; height: self.width;
+        x: center * root.unit - self.width / 2; y: 105 * root.unit;
+    }
+    for center in [33, 93, 160, 226, 287]: Rectangle {
+        x: center * root.unit - self.width / 2; y: 177 * root.unit;
+        width: 7 * root.unit; height: self.width; border-radius: self.width / 2;
+        border-width: 1px; border-color: #93b89d; background: #476f59;
+    }
+}

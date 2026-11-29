@@ -1,0 +1,65 @@
+import { Theme } from "../components/design.slint";
+import { ButtonVariant, UiButton, UiText, TextRole } from "../components/primitives.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+
+export component DomainConnectionDialog inherits Window {
+    in property <bool> choose-controller;
+    in property <string> domain-name;
+    in property <string> active-dc;
+    in property <[string]> controllers;
+    in-out property <int> selected-index: -1;
+    in property <string> error-message;
+    private property <string> selected-controller: root.controllers[root.selected-index];
+    callback connect(string);
+    callback close-dialog();
+
+    title: root.choose-controller ? "Сменить контроллер домена" : "Сменить домен";
+    preferred-width: 440px;
+    preferred-height: 260px;
+    min-width: 380px;
+    min-height: 240px;
+
+    WindowFrame {
+        heading: root.title;
+        detail: "Текущий домен · " + root.domain-name;
+        actions: root.choose-controller ? [
+            { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "Подключиться", variant: ButtonVariant.primary,
+                enabled: root.selected-controller != "" && root.selected-controller != root.active-dc,
+                allow-during-busy: false },
+        ] : [
+            { label: "Закрыть", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+        ];
+        initial-action-index: 0;
+        action(index) => {
+            if index == 0 { root.close-dialog(); }
+            if index == 1 { root.connect(root.selected-controller); }
+        }
+
+        if root.choose-controller: UiText {
+            text: "Текущий контроллер · " + root.active-dc;
+            role: TextRole.secondary;
+            wrap: word-wrap;
+        }
+        if root.choose-controller: VerticalLayout {
+            spacing: Theme.space-1;
+            for name[index] in root.controllers: UiButton {
+                label: name;
+                selected: index == root.selected-index;
+                icon: self.selected ? "check" : "";
+                accessible-label: name + (self.selected ? ", выбран" : "");
+                activated => { root.selected-index = index; }
+            }
+        }
+        if !root.choose-controller: UiText {
+            text: "В демосеансе доступен один домен.";
+            wrap: word-wrap;
+        }
+        if root.error-message != "": Text {
+            text: root.error-message;
+            color: Theme.error-ink;
+            font-size: Theme.secondary-size;
+            wrap: word-wrap;
+        }
+    }
+}

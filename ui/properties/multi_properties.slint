@@ -1,0 +1,396 @@
+import { PropertyFooter, PropertySections } from "property_frame.slint";
+import { Theme } from "../components/design.slint";
+import { Button, CheckBox, LineEdit, ScrollView } from "std-widgets.slint";
+
+export component MultiUserPropertiesWindow inherits Window {
+    title: "Свойства нескольких объектов (" + root.selected_count + " объектов)";
+    preferred-width: 500px;
+    preferred-height: 580px;
+    min-width: 450px;
+    min-height: 520px;
+    icon: @image-url("../components/glyphs/users.svg");
+
+    in property <int> selected_count: 2;
+    in-out property <bool> is_dirty: false;
+    in-out property <bool> is_saving: false;
+    in-out property <string> save_error;
+    in-out property <int> current_section: 0;
+    out property <int> section_count: sections.sections.length;
+
+
+    // General tab
+    in-out property <bool> apply_description: false;
+    in-out property <string> description: "";
+    in-out property <bool> apply_office: false;
+    in-out property <string> office: "";
+    in-out property <bool> apply_telephone: false;
+    in-out property <string> telephone_number: "";
+    in-out property <bool> apply_web_page: false;
+    in-out property <string> web_page: "";
+
+    // Organization tab
+    in-out property <bool> apply_title: false;
+    in-out property <string> job_title: "";
+    in-out property <bool> apply_department: false;
+    in-out property <string> department: "";
+    in-out property <bool> apply_company: false;
+    in-out property <string> company: "";
+    in-out property <bool> apply_manager: false;
+    in-out property <string> manager_name: "";
+
+    // Account tab
+    in-out property <bool> apply_upn_suffix: false;
+    in-out property <string> upn_suffix: "@vetka.example";
+    in-out property <bool> apply_pwd_never_expires: false;
+    in-out property <bool> pwd_never_expires: false;
+    in-out property <bool> apply_is_disabled: false;
+    in-out property <bool> is_disabled: false;
+
+    // Address tab
+    in-out property <bool> apply_street: false;
+    in-out property <string> street_address: "";
+    in-out property <bool> apply_city: false;
+    in-out property <string> city: "";
+    in-out property <bool> apply_state: false;
+    in-out property <string> state: "";
+    in-out property <bool> apply_postal_code: false;
+    in-out property <string> postal_code: "";
+    in-out property <bool> apply_country: false;
+    in-out property <string> country: "";
+
+    // Callbacks
+    callback ok_clicked();
+    callback cancel_clicked();
+    callback apply_clicked();
+    callback field_changed();
+    callback change_manager_clicked();
+    callback clear_manager_clicked();
+
+    VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+
+        // Info Banner
+        Rectangle {
+            height: 34px;
+            background: Theme.surface-hovered;
+            border-radius: Theme.radius-small;
+            HorizontalLayout {
+                padding-left: Theme.space-3; padding-right: Theme.space-3;
+                Text {
+                    text: "Массовое редактирование: отметьте флажком поля, которые следует обновить для всех выбранных объектов (" + root.selected_count + " шт.).";
+                    font-size: Theme.secondary-size;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        sections := PropertySections {
+            current-section <=> root.current_section;
+            sections: ["Общие", "Организация", "Учетная запись", "Адрес"];
+
+            // 1. General
+            Rectangle {
+                visible: root.current_section == 0;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Описание:";
+                                checked <=> root.apply_description;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.description;
+                                enabled: root.apply_description;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Комната / Офис:";
+                                checked <=> root.apply_office;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.office;
+                                enabled: root.apply_office;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Номер телефона:";
+                                checked <=> root.apply_telephone;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.telephone_number;
+                                enabled: root.apply_telephone;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Веб-страница:";
+                                checked <=> root.apply_web_page;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.web_page;
+                                enabled: root.apply_web_page;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Organization
+            Rectangle {
+                visible: root.current_section == 1;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Должность:";
+                                checked <=> root.apply_title;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.job_title;
+                                enabled: root.apply_title;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Отдел:";
+                                checked <=> root.apply_department;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.department;
+                                enabled: root.apply_department;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Компания / Организация:";
+                                checked <=> root.apply_company;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.company;
+                                enabled: root.apply_company;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Руководитель:";
+                                checked <=> root.apply_manager;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                LineEdit {
+                                    horizontal-stretch: 1;
+                                    text: root.manager_name != "" ? root.manager_name : "<не назначен>";
+                                    enabled: false;
+                                }
+                                Button {
+                                    text: "Изменить...";
+                                    enabled: root.apply_manager;
+                                    clicked => { root.change_manager_clicked(); }
+                                }
+                                Button {
+                                    text: "Очистить";
+                                    enabled: root.apply_manager && root.manager_name != "";
+                                    clicked => { root.clear_manager_clicked(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Account
+            Rectangle {
+                visible: root.current_section == 2;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "UPN-суффикс учетной записи:";
+                                checked <=> root.apply_upn_suffix;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.upn_suffix;
+                                enabled: root.apply_upn_suffix;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        Rectangle { height: Theme.divider-width; background: Theme.divider; }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            CheckBox {
+                                text: "Срок действия пароля не ограничен";
+                                checked <=> root.apply_pwd_never_expires;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            CheckBox {
+                                text: "Включить";
+                                checked <=> root.pwd_never_expires;
+                                enabled: root.apply_pwd_never_expires;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            CheckBox {
+                                text: "Учетная запись отключена";
+                                checked <=> root.apply_is_disabled;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            CheckBox {
+                                text: "Включить блокировку";
+                                checked <=> root.is_disabled;
+                                enabled: root.apply_is_disabled;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Address
+            Rectangle {
+                visible: root.current_section == 3;
+                width: parent.width;
+                height: parent.height;
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Улица:";
+                                checked <=> root.apply_street;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.street_address;
+                                enabled: root.apply_street;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Город:";
+                                checked <=> root.apply_city;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.city;
+                                enabled: root.apply_city;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Область / край:";
+                                checked <=> root.apply_state;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.state;
+                                enabled: root.apply_state;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Почтовый индекс:";
+                                checked <=> root.apply_postal_code;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.postal_code;
+                                enabled: root.apply_postal_code;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            CheckBox {
+                                text: "Страна / регион:";
+                                checked <=> root.apply_country;
+                                toggled => { root.is_dirty = true; root.field_changed(); }
+                            }
+                            LineEdit {
+                                text <=> root.country;
+                                enabled: root.apply_country;
+                                edited => { root.is_dirty = true; root.field_changed(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        PropertyFooter {
+            dirty: root.is_dirty;
+            busy: root.is_saving;
+            save-error: root.save_error;
+            apply => { root.apply_clicked(); }
+            accept => { root.ok_clicked(); }
+            cancel => { root.cancel_clicked(); }
+        }
+    }
+}

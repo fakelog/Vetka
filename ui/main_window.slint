@@ -1,0 +1,19 @@
+import { Theme } from "components/design.slint";
+import { AuthView } from "views/auth_view.slint";
+import { HomeView } from "views/home_view.slint";
+import { NavigationController, NavigationHost } from "navigation/navigation.slint";
+
+export { NavigationController }
+export { DirectoryUi, DirectoryRow, DirectoryKind } from "directory.slint";
+
+export component MainWindow inherits Window {
+    preferred-width: Theme.shell-default-width;
+    preferred-height: Theme.shell-default-height;
+    min-width: Theme.shell-min-width;
+    min-height: Theme.shell-min-height;
+    default-font-family: "Noto Sans";
+    title: "Vetka";
+
+    if NavigationController.current-page == NavigationHost.auth-nav-item: AuthView { }
+    if NavigationController.current-page == NavigationHost.home-nav-item: HomeView { }
+}

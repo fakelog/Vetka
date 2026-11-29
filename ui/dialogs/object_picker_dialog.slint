@@ -1,0 +1,162 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../components/design.slint";
+import { ButtonVariant, TextRole, UiButton, UiField, UiText } from "../components/primitives.slint";
+import { ContentKind, ContentState } from "../components/content_state.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+import { SearchLayout } from "find_window.slint";
+
+export struct ResolvedObject {
+    id: string,
+    name: string,
+    display_name: string,
+    kind: string,
+    matched: bool,
+}
+
+export component ObjectPickerDialog inherits Window {
+    title: "Выбор объектов";
+    preferred-width: SearchLayout.picker-width;
+    preferred-height: SearchLayout.picker-height;
+    min-width: SearchLayout.picker-min-width;
+    min-height: SearchLayout.picker-min-height;
+    background: Theme.canvas;
+
+    in property <string> object_types_summary: "Пользователи, Группы, Встроенные субъекты безопасности, Компьютеры";
+    in property <string> location_summary: "vetka.example";
+    in-out property <string> input_names;
+    in property <[ResolvedObject]> resolved_items;
+    in-out property <string> status_message;
+    in property <ContentKind> check_state: ContentKind.idle;
+    in property <int> matched_count: 0;
+    private property <bool> busy: root.check_state == ContentKind.loading;
+    out property <bool> check_available: !root.busy;
+    out property <bool> selection_available: !root.busy && root.matched_count > 0;
+
+    callback check_names();
+    callback input_edited();
+    callback select_object_types();
+    callback select_locations();
+    callback ok();
+    callback cancel();
+
+    WindowFrame {
+        width: parent.width;
+        height: parent.height;
+        heading: "Выбрать объекты";
+        busy: root.busy;
+        actions: [
+            { label: "Отмена", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true },
+            { label: "ОК", variant: ButtonVariant.primary, enabled: root.selection_available, allow-during-busy: false },
+        ];
+        action(index) => {
+            if index == 0 { root.cancel(); }
+            if index == 1 { root.ok(); }
+        }
+
+        form := VerticalLayout {
+            spacing: Theme.space-2;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                UiText {
+                    text: root.object_types_summary;
+                    min-width: 0px;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    role: TextRole.secondary;
+                }
+                UiButton {
+                    label: "Типы объектов…";
+                    enabled: root.check_available;
+                    activated => { root.select_object_types(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                UiText {
+                    text: root.location_summary;
+                    min-width: 0px;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    role: TextRole.secondary;
+                }
+                UiButton {
+                    label: "Размещение…";
+                    enabled: root.check_available;
+                    activated => { root.select_locations(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                UiField {
+                    label: "Имена через точку с запятой";
+                    value <=> root.input_names;
+                    enabled: root.check_available;
+                    horizontal-stretch: 1;
+                    edited(_) => { root.input_edited(); }
+                    accepted => { root.check_names(); }
+                }
+                UiButton {
+                    label: "Проверить имена";
+                    enabled: root.check_available;
+                    cross-axis-self-alignment: end;
+                    activated => { root.check_names(); }
+                }
+            }
+        }
+        Rectangle {
+            height: max(2 * Theme.row-height, root.height - form.preferred-height
+                - status.preferred-height - SearchLayout.picker-fixed-bottom);
+            border-color: Theme.divider;
+            border-width: Theme.divider-width;
+            clip: true;
+            if root.resolved_items.length > 0: ListView {
+                for entry in root.resolved_items: Rectangle {
+                    height: Theme.row-height;
+                    background: entry.matched ? Theme.success-bg : Theme.error-bg;
+                    accessible-role: list-item;
+                    accessible-label: entry.name + ", " + entry.kind + (entry.matched ? ", найдено" : ", не найдено");
+                    HorizontalLayout {
+                        padding-left: Theme.space-2;
+                        padding-right: Theme.space-2;
+                        spacing: Theme.space-2;
+                        UiText {
+                            text: entry.matched ? "Найдено" : "Не найдено";
+                            color: entry.matched ? Theme.success-ink : Theme.error-ink;
+                            emphasis: true;
+                            role: TextRole.secondary;
+                            width: SearchLayout.result-column-min;
+                            vertical-alignment: center;
+                        }
+                        UiText {
+                            text: entry.name;
+                            min-width: 0px;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        if entry.matched: UiText {
+                            text: entry.kind;
+                            width: SearchLayout.result-column-min;
+                            overflow: elide;
+                            vertical-alignment: center;
+                            role: TextRole.secondary;
+                        }
+                    }
+                }
+            }
+            if root.resolved_items.length == 0: ContentState {
+                state: root.check_state;
+                detail: root.check_state == ContentKind.error ? root.status_message
+                    : root.check_state == ContentKind.idle ? "Введите и проверьте имена." : "";
+            }
+        }
+        status := UiText {
+            text: root.resolved_items.length > 0 ? root.status_message : "";
+            role: TextRole.secondary;
+            min-width: 0px;
+            overflow: elide;
+        }
+    }
+}

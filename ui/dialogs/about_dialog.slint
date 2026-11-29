@@ -1,0 +1,26 @@
+import { ButtonVariant, UiText } from "../components/primitives.slint";
+import { WindowFrame } from "../components/window_frame.slint";
+
+export component AboutDialog inherits Window {
+    in property <string> version;
+    callback close-dialog();
+
+    title: "О программе Vetka";
+    preferred-width: 380px;
+    preferred-height: 190px;
+    min-width: 340px;
+    min-height: 170px;
+
+    WindowFrame {
+        heading: "Vetka";
+        detail: "Версия " + root.version;
+        actions: [{ label: "Закрыть", variant: ButtonVariant.secondary, enabled: true, allow-during-busy: true }];
+        initial-action-index: 0;
+        action(_) => { root.close-dialog(); }
+
+        UiText {
+            text: "Управление объектами Active Directory";
+            wrap: word-wrap;
+        }
+    }
+}

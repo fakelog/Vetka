@@ -29,6 +29,7 @@ impl DemoDirectory {
                 dfl: "Windows Server 2022".into(),
                 domain_controllers: vec!["DC1.vetka.example".into(), "DC2.vetka.example".into()],
                 active_dc: "DC1.vetka.example".into(),
+                is_gc: true,
                 fsmo: FsmoRoles {
                     rid_master: "DC1.vetka.example".into(),
                     pdc_emulator: "DC1.vetka.example".into(),

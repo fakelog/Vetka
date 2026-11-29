@@ -214,6 +214,7 @@ impl DirectoryReadPort for LdapDirectory {
             dfl: String::new(),
             domain_controllers: vec![self.dc_fqdn.clone()],
             active_dc: self.dc_fqdn.clone(),
+            is_gc: self.is_gc,
             fsmo: FsmoRoles {
                 rid_master: self.dc_fqdn.clone(),
                 pdc_emulator: self.dc_fqdn.clone(),

@@ -98,20 +98,22 @@ impl Entry {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FsmoRoles {
     pub rid_master: String,
     pub pdc_emulator: String,
     pub infrastructure_master: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DomainInfo {
     pub domain_name: String,
     pub netbios_name: String,
     pub dfl: String,
     pub domain_controllers: Vec<String>,
     pub active_dc: String,
+    /// True when the connected DC is a Global Catalog (RootDSE isGlobalCatalogReady).
+    pub is_gc: bool,
     pub fsmo: FsmoRoles,
 }
 

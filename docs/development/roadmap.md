@@ -38,8 +38,10 @@ Exit (verified 2026-11-29):
 - **This is complete but is NOT the product goal.** Transition to M1 is automatic.
 
 ## M1 — Real LDAP/AD provider + auth + protected connections (4-6 wk)
-**This is the current milestone.** Replaces the demo-only provider with a real
-one behind the existing `DirectoryReadPort`/`DirectoryWritePort` traits.
+**DONE** (committed 3db0498, 19d1a2c). `cargo build --locked --bin vetka --features ldap` GREEN; `cargo test --workspace --locked --features ldap` = 92 passed / 0 failed. `DirectoryRuntime<P>` generic over provider; `LdapDirectory` wired behind `VETKA_LDAP_URL` env gate (demo default); `DirectoryLifecycle` trait + impls for `SessionDirectory` and `LdapDirectory`; `Rc<P>` blanket impls for all three port traits. Architecture boundary test green (`app/ports.rs` no longer depends on `infra`). 3 pre-existing unused-import warnings remain (not from M1/M2).
+
+## M2 — Auth session + GC/saved-queries/advanced-filter rows (current)
+**This is the current milestone.** Adds auth session (SSO/UPN/DOMAIN\\user, no stored password), GC/saved-queries/advanced-filter rows from feature-matrix, independent review of M1+M2 diff.
 
 In scope:
 - LDAP provider crate (`src/infra/ldap` or `vetka-ldap`): RootDSE, naming

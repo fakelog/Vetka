@@ -1,0 +1,23 @@
+{
+  "functional": [
+    "src/infra/ldap/client.rs:202-204 — GC search not implemented: DirectoryReadPort::find returns Unsupported for all SearchSpec arms; no GC partial-attribute-set query, no forest-wide search, no read-through to owning DC for full object",
+    "src/infra/ldap/client.rs:272-274 — Saved-queries XML round-trip missing: add_saved_query returns Unsupported; no import/export of ADUC XML, no folders/CRUD UI, no unsupported-field pre-check",
+    "src/infra/ldap/client.rs:236-274 — Bulk ops beyond bulk_delete dialog absent: no per-GUID report (changed/skipped/denied/unknown), no bulk description/enable/password/member operations",
+    "src/infra/ldap/client.rs:116-148 — RODC/PRP not implemented: no read-only DC detection, no password-replication policy model, no PRP UI or storage",
+    "docs/product/feature-matrix.md:46 — Packaging (M8) missing: no signed Windows package, no RPM for Fedora, no install/update/rollback, no ops handbook",
+    "src/infra/ldap/client.rs:202-204 — Multi-domain forest + referrals not implemented: no child-domain navigation, no referral restriction to allowed targets, no GC+DC read-through wiring",
+    "src/infra/ldap/client.rs:202-204 — Advanced LDAP filter editor missing: SearchSpec::Ldap exists but no UI editor, no escaped-value handling (Cyrillic/parens/star/backslash), no filter-error preservation of prior results",
+    "docs/product/feature-matrix.md:27 — Attribute editor (schema-driven) missing: no schema reader, no field editors for string/number/large-integer/bool/DN/reference/UTC-time/FILETIME/GUID/SID/bytes/enum/multi-valued, no only-set/required/optional/read-only filters",
+    "docs/product/feature-matrix.md:28-30 — ACL editor / Effective Access / Delegation wizard missing: no owner/DACL/SACL dialog, no inheritance enable/disable/convert/propagate, no AdminSDHolder/SDProp, no Delegation of Control wizard",
+    "docs/product/feature-matrix.md:26 — Copy-user template wizard missing: no wizard, no template attribute copy",
+    "docs/product/feature-matrix.md:23 — Group membership advanced semantics missing: no primary group, no nested membership, no foreignSecurityPrincipal, no unresolved SID, no range retrieval for 5001+ member groups",
+    "docs/product/feature-matrix.md:20 — Password policy / resultant per-user policy missing: no two-delegation-different-result behaviour",
+    "docs/product/feature-matrix.md:44 — Dangerous-action confirmation naming target missing: generic confirm for FSMO/RODC/Reset, no per-target naming",
+    "docs/product/feature-matrix.md:43 — Error taxonomy not wired: no distinction of no-data vs denied vs partial, no unknown-outcome write handling, no cancellation vs timeout vs disconnect",
+    "docs/product/feature-matrix.md:39 — TLS / signing / sealing / CBT not implemented: no LDAPS/StartTLS enforcement, no hard refusal on invalid cert/untrusted CA/no-negotiation",
+    "docs/product/feature-matrix.md:40 — Domain/DC discovery + site-aware auto-select missing: no auto-discovery, no site-aware DC selection",
+    "docs/product/feature-matrix.md:38 — Authentication (SSO/Kerberos/UPN) backend missing: auth_view.slint has fields only, no Kerberos ticket, no session profile without stored password, no ticket refresh/expiry",
+    "docs/product/feature-matrix.md:34 — FSMO UI incomplete: no domain-properties page, no owner display, no transfer confirm dialog",
+    "docs/product/feature-matrix.md:36 — LAPS/BitLocker viewer missing: BitlockerKeyInfo in domain but no UI"
+  ]
+}

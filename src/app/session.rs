@@ -9,6 +9,72 @@ use super::ports::{DirectoryReadPort, DirectoryWritePort};
 use super::routing::WindowRoutes;
 use super::search::SearchState;
 
+/// Auth profile for the current session. No credential material is stored.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum AuthKind {
+    #[default]
+    /// Not authenticated.
+    None,
+    /// Windows single sign-on (current user, no credential material).
+    Sso,
+    /// Explicit UPN (user@realm) — password held only in memory for the bind call.
+    Upn(String),
+    /// Explicit DOMAIN\user — password held only in memory for the bind call.
+    DomainUser { domain: String, user: String },
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AuthSession {
+    pub kind: AuthKind,
+    /// Display name shown in the title bar; never a password.
+    pub display_name: String,
+    /// True while a bind is in flight.
+    pub binding: bool,
+}
+
+impl AuthSession {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn is_authenticated(&self) -> bool {
+        !matches!(self.kind, AuthKind::None) && !self.binding
+    }
+
+    pub fn login_sso(&mut self, display_name: String) {
+        self.kind = AuthKind::Sso;
+        self.display_name = display_name;
+        self.binding = false;
+    }
+
+    pub fn login_upn(&mut self, upn: String) {
+        self.kind = AuthKind::Upn(upn.clone());
+        self.display_name = upn;
+        self.binding = false;
+    }
+
+    pub fn login_domain_user(&mut self, domain: String, user: String) {
+        self.kind = AuthKind::DomainUser { domain: domain.clone(), user: user.clone() };
+        self.display_name = format!("{domain}\\{user}");
+        self.binding = false;
+    }
+
+    /// Logout clears ALL state — no credential material survives.
+    pub fn logout(&mut self) {
+        self.kind = AuthKind::None;
+        self.display_name.clear();
+        self.binding = false;
+    }
+
+    pub fn begin_bind(&mut self) {
+        self.binding = true;
+    }
+
+    pub fn end_bind(&mut self) {
+        self.binding = false;
+    }
+}
+
 struct SessionState {
     catalog: CatalogSnapshot,
     catalog_feature: Option<CatalogState>,
@@ -25,6 +91,7 @@ struct SessionState {
 pub(crate) struct Session<P> {
     id: SessionId,
     pub(crate) provider: P,
+    auth: AuthSession,
     state: SessionState,
     catalog_handler: Option<fn(&mut Self, CatalogCommand) -> AppUpdate>,
     properties_handler: Option<fn(&mut Self, PropertiesCommand) -> AppUpdate>,
@@ -33,10 +100,21 @@ pub(crate) struct Session<P> {
 }
 
 impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
+    pub(crate) fn auth(&self) -> &AuthSession {
+        &self.auth
+    }
+
+    pub(crate) fn auth_mut(&mut self) -> &mut AuthSession {
+        &mut self.auth
+    }
+}
+
+impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     pub(crate) fn new(id: SessionId, provider: P) -> Self {
         Self {
             id,
             provider,
+            auth: AuthSession::new(),
             catalog_handler: None,
             properties_handler: None,
             search_handler: None,

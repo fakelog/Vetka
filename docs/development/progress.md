@@ -4,7 +4,7 @@ Durable snapshot of what is done and what is in flight. Update at each milestone
 
 ## Product goal
 **Full ADUC replacement** (`docs/product/requirements.md`), not a demo interface.
-M0 is the first checkable stage and is complete; the current milestone is **M1**.
+M0 is the first checkable stage and is complete; the current milestone is **M2**.
 
 ## M0 — Demo interface: DONE (2026-11-29)
 - `cargo build --locked --bin vetka` GREEN → `/tmp/cargo-target/debug/vetka`.
@@ -14,12 +14,31 @@ M0 is the first checkable stage and is complete; the current milestone is **M1**
   console-scenario engine wired through real UI controllers.
 - **M0 exit does NOT satisfy the task.** Transition to M1 is automatic.
 
-## M1 — Real LDAP/AD provider + auth + TLS: IN PROGRESS (not started in code)
-- No real LDAP provider exists yet (only `src/infra/demo`).
-- `src/app/ports.rs` already defines `DirectoryReadPort`/`DirectoryWritePort` —
-  the real provider must implement these same traits.
-- Next concrete code step: `src/infra/ldap/mod.rs` (or `vetka-ldap` crate) +
-  RootDSE/naming-contexts/search + isolated-lab gated tests.
+## M1 — Real LDAP/AD provider: DONE (committed 3db0498, 19d1a2c)
+- `src/infra/ldap/mod.rs` + `src/infra/ldap/client.rs`: real `LdapDirectory`
+  behind `ldap` Cargo feature (RootDSE, naming contexts, simple bind, TLS via
+  ldaps:// URL, `DirectoryReadPort`/`DirectoryWritePort` impls; writes return
+  `Unsupported` until M3).
+- `directory::open_real(url,bind,tls)` constructor: inert unless `VETKA_LDAP_URL`
+  is set; isolated-lab gated test skips (not fails) without a lab DC.
+- `cargo build --locked --bin vetka --features ldap` GREEN.
+- `cargo test --workspace --locked --features ldap` = **92 passed / 0 failed**.
+- Architecture boundary test green (`app/ports.rs` no longer depends on `infra`).
+
+## M2 — Wire LdapDirectory into app session + generic DirectoryRuntime: DONE (committed 19d1a2c)
+- `DirectoryRuntime<P>` generic over provider (demo default, real behind flag).
+- `DirectoryLifecycle` trait + impls for `SessionDirectory` and `LdapDirectory`;
+  `Rc<P>` blanket impls for all three port traits.
+- `ldap_session_factory()` (feature-gated) builds `Session<LdapDirectory>` via
+  `directory::open_real` + wraps in `LegacySession<Rc<LdapDirectory>>`.
+- Live UI session still uses `Session<DemoDirectory>` (demo default) until a lab
+  DC exists to prove the real provider end-to-end.
+- 92 tests still green; 3 pre-existing unused-import warnings only.
+
+## M3 — Auth session + GC/saved-queries/advanced-filter rows: NEXT (auto-advanced)
+- Auth session: SSO/UPN/`DOMAIN\user`, no stored password, logout clears state.
+- GC/saved-queries/advanced-filter rows from feature-matrix.
+- Independent review of M1+M2 diff (not the implementer's own sign-off).
 
 ## Blockers
 | # | Blocker | Impact | Status |

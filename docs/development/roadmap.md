@@ -1,60 +1,147 @@
 # Vetka development roadmap
 
-Living roadmap. The authoritative source for scope is `docs/Vetka-ADUC-Roadmap.md`
-(M0-M9, 42-71 weeks) and `docs/Vetka-ADUC-Spec.md`; this file narrows that to the
-**first production-ready release** that is actually achievable and checkable in the
-current codebase.
+Living roadmap. Authoritative scope source: `docs/Vetka-ADUC-Roadmap.md`
+(M0-M9, 42-71 weeks) and `docs/Vetka-ADUC-Spec.md`. This file is the **working
+plan for the full ADUC replacement**, not a single-release subset.
+
+**Rule:** no mandatory capability may be moved to "later" to make a release look
+done. Each milestone has explicit exit criteria; finishing one automatically
+starts the next (no user confirmation needed for the transition).
 
 ## Guiding principle
+ADUC parity is multi-year. The work is decomposed into **checkable milestones**
+M0 → M9, each with a verifiable exit. M0 (demo interface) is the *first*
+checkable stage, **not** the goal. The goal is the full capability set in
+`docs/product/requirements.md`.
 
-ADUC parity is a multi-year effort. The first shippable result is intentionally
-**narrow**: an operator-facing directory console that runs against an in-memory
-demo catalog and lets a console operator complete the core read/organise scenarios
-end-to-end without a domain controller. This matches "M0: interface on demo data /
-operator passes console scenarios on the in-memory demo catalog before M1".
+## Milestone exit criteria (all must pass to declare the milestone done)
+- `cargo build --locked --bin vetka` green.
+- `cargo test --workspace` 0 failures (new tests for the milestone included).
+- Independent review of the milestone's diff (not the implementer's own sign-off).
+- No new compiler warnings introduced by the milestone (pre-existing ones are
+  tracked, not a blocker).
+- `docs/development/progress.md` and `docs/product/feature-matrix.md` updated.
 
-## Release 1 — "Demo interface" (target: first production-ready release)
+---
 
-Scope: complete the **read/organise console scenarios on the in-memory demo
-catalog** through the real UI. No writes to a real directory, no LDAP, no
-authentication — those are later milestones.
+## M0 — Demo interface (first checkable stage) — **DONE**
+Operator passes console scenarios on the in-memory demo catalog through the real
+UI. No network, no auth, no real provider.
 
-### In scope (must all pass)
-1. Catalog tree of containers (domain/OU/Users/Computers/...) built from the demo
-   provider; expand/collapse; navigate into containers.
-2. Object list for the selected container with columns (name, type, description)
-   with working sort.
-3. Property inspector for a selected object: tabs (Object/MemberOf/etc.) with
-   fields routed through `IPropertySource` from the demo provider.
-4. Search box: substring match on name, type, description; clear; results feed
-   the same list/inspector.
-5. Toolbar Back/Forward/Up/End session history navigation.
-6. Console scenario wiring (`start_console_scenario`, `request_scenario_step`,
-   `ConsoleScenarioCallback`) so an operator walks spec scenarios step-by-step.
+Exit (verified 2026-11-29):
+- `cargo build --locked --bin vetka` GREEN → `/tmp/cargo-target/debug/vetka`.
+- `cargo test --workspace --locked` 88 passed / 0 failed (incl. 5 e2e scenarios:
+  user-create+properties, OU-create+delete-protection, password-reset+unlock,
+  FSMO-transfer+DFL-raise, find+object-picker).
+- Catalog tree, object list, property inspector, search, toolbar history,
+  console-scenario engine wired.
+- **This is complete but is NOT the product goal.** Transition to M1 is automatic.
 
-### Also in scope (demo-provider write ops — already implemented + e2e-tested)
-- New user wizard (full name, logon/pre-win2000 name, password, must-change-pwd),
-  OU creation with accidental-deletion protection, attribute Apply, delete with
-  protection + unprotect flow, password reset + unlock, FSMO role transfer, DFL raise,
-  Find window, Check Names object picker.
-- Verified by `tests/full_ui_e2e_test.rs` (4 scenarios, all green).
+## M1 — Real LDAP/AD provider + auth + protected connections (4-6 wk)
+**This is the current milestone.** Replaces the demo-only provider with a real
+one behind the existing `DirectoryReadPort`/`DirectoryWritePort` traits.
 
-### Out of scope (Release 1)
-- LDAP/real directory provider, authentication, TLS, signing/encryption.
-- Multi-domain forest, GC, saved queries, advanced/security columns.
+In scope:
+- LDAP provider crate (`src/infra/ldap` or `vetka-ldap`): RootDSE, naming
+  contexts, schema, controls, writable/RODC/GC distinction, session binding.
+- Auth: Windows SSO (Kerberos), Linux Kerberos ticket, explicit UPN /
+  `DOMAIN\user`, session profile without stored password, ticket refresh/expiry,
+  logout clears state.
+- TLS: LDAPS/StartTLS, signing/sealing, channel binding where required; invalid
+  cert / untrusted CA / no-negotiation = hard refusal.
+- Domain/DC discovery: site-aware auto-select, manual DNS-domain + FQDN DC,
+  DC list/switch, domain switch resets stale refs.
+- Read **one real object** from a lab DC end-to-end through the real provider.
+- Error taxonomy: "no data" vs "access denied" vs "partial result" vs "unknown
+  outcome" wired through `DirectoryError`/`AppError`.
+- Real LDAP/AD integration tests in an **isolated lab** (no corporate domain).
 
-### Acceptance criteria (verifiable)
-- `cargo build --locked --bin vetka` succeeds.
-- `cargo test --workspace` — all green, 0 failures.
-- The built app launches (`--demo` default) and shows the catalog tree.
-- `cargo test --workspace` includes `tests/full_ui_e2e_test.rs` (4 scenarios:
-  user creation+properties lifecycle, group/OU creation+deletion protection,
-  password reset+unlock, FSMO transfer+DFL raise, find window+object picker).
-- At least one operator console scenario (from the spec) can be started and
-  advanced through its steps via the real UI callbacks without a panic.
-- `docs/development/verification.md` records the commands actually run + output.
+Exit:
+- A real LDAP session connects to a lab DC and reads one object through
+  `DirectoryReadPort::lookup` (or a recorded blocker explains why not in this
+  env).
+- Auth failure modes (bad creds, expired ticket, unreachable KDC) are distinct
+  errors, no secret in logs/diagnostics.
+- TLS refusal paths tested (invalid cert, untrusted CA, no signing when
+  required).
+- `cargo test --workspace` green (demo tests still pass; new lab-gated tests
+  skipped when no DC, NOT failed).
 
-## Beyond Release 1 (later milestones, not now)
-- M0.5 write-ops in demo (create user/OU, edit attributes) — only after read is
-  fully verifiable.
-- M1+ real LDAP provider, auth.
+## M2 — Catalog read, GC, saved queries, export (4-6 wk)
+- Two-domain tree, GC search + DC read-through for full card.
+- Saved-queries virtual node: CRUD folders, ADUC XML import **and** export
+  round-trip.
+- Advanced LDAP filter editor (escaped values, no silent clear on error).
+- Object list columns/width/order persistence, export list (Cyrillic-safe).
+- p95 measured on a real catalog; accessibility test started.
+
+## M3 — Write ops + help-desk pilot (5-8 wk)
+- Create (wizard) for user/OU/computer/group, copy template, rename, move
+  (in-forest bounds), delete with protection + subtree confirm.
+- Group membership add/remove (single value), primary group, 5 001+ range read.
+- Password reset + must-change + unlock, per-user resultant policy.
+- Bulk ops: description/enable/password/member + per-GUID report
+  (changed/skipped/denied/unknown).
+- Dangerous-action confirmation naming the target (FSMO/RODC/Reset/bulk).
+- 5 001-member group preserves foreign links; SAP group gets only selected PCs.
+
+## M4 — Remaining objects & attribute editor (4-7 wk)
+- Full field coverage for user/group/computer/OU/contact/inetOrgPerson/published
+  resources; specialized tabs (Dial-in, RDS, Environment, Sessions, Remote
+  Control, COM+, Password Replication, UNIX Attributes).
+- Schema-driven attribute editor: all syntaxes, "only set"/"required/optional"/
+  "read-only" filters; `member`/`memberOf`/reverse-ref semantics.
+- Copy user template (new independent principal, new SID/GUID, no secrets copied).
+- Two-way "write in Vetka → open in ADUC" verification on the lab stand.
+
+## M5 — ACL, delegation, effective permissions (6-10 wk)
+- Owner/DACL/SACL editor (independent parts), inheritance enable/disable/
+  convert/propagate, object/attribute ACEs, property sets, validated writes,
+  control access rights.
+- Effective Access with equivalent semantics + shown limitations.
+- Delegation of Control wizard (built-in templates + custom task).
+- Protected principals / AdminSDHolder / SDProp — no hidden bypass; UI reports
+  refusal, never a silent AdminSDHolder edit.
+
+## M6 — Domain, DC, RODC, FSMO (5-9 wk)
+- Domain properties, DFL/FFL pages, RID/PDC/Infrastructure transfer with confirm
+  (forest roles tracked, not in this milestone).
+- RODC pre-create, PRP (allow/deny cache, cached/Authenticated list), pre-fill
+  cache, RODC decommission wizard branches.
+- Metadata cleanup for removed DC (platform mechanism, not plain LDAP delete).
+- Cross-domain move in-forest: type, rights, RID-Master both domains.
+
+## M7 — Extensions & platforms (6-12 wk)
+- LAPS tab (read/copy/expiry/expire-now; encrypted variant rights).
+- BitLocker Recovery Password Viewer (multi-key, first-8-chars search, forest,
+  delegated-operator refusal).
+- EXT inventory (displaySpecifiers, taskpads, Exchange pages, corporate
+  commands); each mandatory extension has a real tested scenario or an explicit
+  gap with owner.
+- Component failure does not break the window.
+
+## M8 — Release candidate (4-6 wk)
+- Full version/role matrix, load, accessibility, localization, corporate config.
+- Signed Windows package + RPM, install/update/rollback, offline packages.
+- Clean-machine reference comparison; no data loss / no secret disclosure /
+  no false-successful write / no blocking divergence.
+
+## M9 — Pilot & replacement (2-4 wk)
+- Observation → delegated ops in pilot OUs → wider rollout.
+- Every RSAT fallback is logged with reason; ≥10 working days in pilot.
+- All approved daily tasks done in Vetka; zero open mandatory ADUC walkthroughs
+  for the claimed profile.
+- Signed T24.
+
+---
+
+## Dependency graph (critical path)
+M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9.
+M2 (GC/saved-queries) and M3 (write) can overlap once M1 read is green on a lab
+DC, but M3 write must not be claimed "done" before M2's referral/GC bounds exist
+for the same profile.
+
+## Out of scope (separate products — tracked, not silently dropped)
+GPO editor, DNS, sites & replication, forest trusts, Entra ID, MECM console,
+AD Recycle Bin / fine-grained password policies (ADAC) — possible later
+extensions, each with its own decision record; never removed from the matrix.

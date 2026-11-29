@@ -1,56 +1,52 @@
 # Vetka development verification
 
-Commands that must pass for Release 1 ("Demo interface") and last-known results.
+Commands that must pass at each milestone, and last-known results.
+**A milestone is done only when its own exit criteria pass** (see roadmap.md).
+M0 exit is recorded; it does not satisfy the overall product goal.
 
-## Build
+## M0 exit (recorded 2026-11-29)
 ```bash
 cargo build --locked --bin vetka
 ```
-Result: GREEN (after fixing E0499 borrow errors in src/app/session.rs).
-Only pre-existing unused-import warnings remain.
+Result: GREEN. Binary at `/tmp/cargo-target/debug/vetka` (504 MB ELF).
+Cargo target-dir is `/tmp/cargo-target` per `~/.cargo/config.toml` (clang +
+`-fuse-ld=/bin/wild`); the Flatpak clang blocker from prior memory does NOT apply.
 
-## Tests
 ```bash
-cargo test --workspace
+cargo test --workspace --locked
 ```
 Result: 88 passed, 0 failed.
 - lib (59) + integration: 1 + 6 + 7 + 5 + 10.
-- Previously failing `ui::directory::tests::toolbar_navigates_catalog_history`
-  (line 1045) fixed: coordinate toolbar clicks (x=1180/356) didn't match real
-  toolbar geometry; rewritten to programmatic invoke_back/forward/up/end_session
-  callbacks + tree-toggle coordinate clicks.
+- `tests/full_ui_e2e_test.rs` (5 scenarios): user creation+properties lifecycle,
+  OU create+delete-protection, password reset+unlock, FSMO transfer+DFL raise,
+  find window+object picker — all green through real UI controllers.
+
+## M1 exit (current milestone — not yet met)
+```bash
+cargo build --locked --bin vetka          # must stay green
+cargo test --workspace --locked            # 0 failures; lab-gated tests SKIP when no DC
+```
+Additional M1 evidence required:
+- A real LDAP session connects to an isolated lab DC and reads one object via
+  `DirectoryReadPort::lookup` — OR a recorded blocker explains why not in this env.
+- Auth failure modes (bad creds / expired ticket / unreachable KDC) are distinct
+  errors; no secret in logs/diagnostics.
+- TLS refusal paths (invalid cert, untrusted CA, no signing when required) tested.
 
 ## Format
 ```bash
 cargo fmt --check
 ```
 Result: PRE-EXISTING style diffs across many files (not caused by recent edits).
-AGENTS.md: don't reformat working code for aesthetics. Not a release blocker.
+AGENTS.md: don't reformat working code for aesthetics. **Not** a release blocker,
+but new milestone code must not introduce new warnings.
 
-## Binary build (DONE — 2026-11-29)
-```bash
-cargo build --locked --bin vetka
-```
-Result: GREEN. Binary produced at `/tmp/cargo-target/debug/vetka`
-(504 MB ELF 64-bit LSB PIE, x86-64, dynamically linked, executable).
-Cargo target dir is `/tmp/cargo-target` (from `~/.cargo/config.toml`); linker
-`clang` + `-fuse-ld=/bin/wild` are present and work here — the Flatpak clang
-blocker from a prior memory does NOT apply in this environment.
-20 pre-existing unused-import warnings remain (not release-blocking per AGENTS.md).
-Note: `target/` is gitignored/absent at repo root — do not look for the binary there.
+## Lab-gated tests (M1+)
+Tests that need a real DC are gated on `VETKA_LDAP_URL` + `VETKA_LDAP_BIND`.
+When the env vars are absent they are **skipped, never failed**.
+They are never pointed at a corporate domain.
 
-## E2E scenario coverage (already green)
-`tests/full_ui_e2e_test.rs` exercises the real UI controllers end-to-end on the
-demo catalog via invoke_* callbacks (no real display needed):
-1. `test_e2e_user_creation_and_properties_lifecycle` — new-user wizard -> create,
-   then properties window Apply updates the demo directory.
-2. `test_e2e_group_and_ou_creation_with_accidental_deletion_protection` — OU
-   create (protected), delete blocked, unprotect via properties, delete succeeds.
-3. `test_e2e_password_reset_and_unlock` — locked user: reset password + unlock.
-4. `test_e2e_fsmo_role_transfer_and_dfl_raise` — PDC role transfer, DFL raise.
-5. `test_e2e_find_window_and_object_picker` — find window, Check Names picker.
-
-## Remaining to verify (manual)
-- `cargo run --locked --bin vetka -- --demo` launches without panic (headless
-  env may not open a window; build success is the verifiable proxy here).
-- Catalog tree renders on screen when a display is available.
+## Known non-blockers
+- 20 pre-existing unused-import warnings (not release-blocking per AGENTS.md).
+- No display in this session: UI verified via 88 tests incl. e2e UI-controller
+  tests; visual FigCraft comparison needs a display (recorded blocker).

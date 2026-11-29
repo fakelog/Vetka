@@ -58,3 +58,121 @@ pub(crate) trait DirectoryWritePort {
     fn set_active_dc(&mut self, dc_name: &str) -> Result<(), DirectoryError>;
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError>;
 }
+
+/// Lifecycle bridge shared by every directory provider (demo and real).
+///
+/// The runtime needs `is_active`/`retire`/`revision` to publish legacy
+/// directory changes and reject stale writes after a session retires, without
+/// knowing the concrete provider type. Demo (`SessionDirectory`) and real
+/// (`LdapDirectory`) providers both implement this.
+pub(crate) trait DirectoryLifecycle {
+    fn is_active(&self) -> bool;
+    fn retire(&self);
+    fn revision(&self) -> u64;
+}
+
+impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryLifecycle for std::rc::Rc<P> {
+    fn is_active(&self) -> bool {
+        (**self).is_active()
+    }
+    fn retire(&self) {
+        (**self).retire()
+    }
+    fn revision(&self) -> u64 {
+        (**self).revision()
+    }
+}
+
+impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryReadPort for std::rc::Rc<P> {
+    fn root(&self) -> Result<Entry, DirectoryError> {
+        (**self).root()
+    }
+    fn children(&self, container: ContainerId) -> Result<Vec<Entry>, DirectoryError> {
+        (**self).children(container)
+    }
+    fn lookup(&self, id: ObjectId) -> Result<Option<Entry>, DirectoryError> {
+        (**self).lookup(id)
+    }
+    fn find(&self, spec: SearchSpec) -> Result<Vec<Entry>, DirectoryError> {
+        (**self).find(spec)
+    }
+    fn domain_info(&self) -> Result<DomainInfo, DirectoryError> {
+        (**self).domain_info()
+    }
+    fn calculate_effective_access(
+        &self,
+        object_id: &ObjectId,
+        trustee: &str,
+    ) -> Result<EffectiveAccess, DirectoryError> {
+        (**self).calculate_effective_access(object_id, trustee)
+    }
+    fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
+        (**self).saved_queries()
+    }
+}
+
+impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryWritePort for std::rc::Rc<P> {
+    fn update(&mut self, id: ObjectId, patch: EntryPatch) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().update(id, patch)
+    }
+    fn delete(&mut self, id: ObjectId, mode: DeleteMode) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().delete(id, mode)
+    }
+    fn create_entry(
+        &mut self,
+        parent: &ObjectId,
+        kind: ObjectKind,
+        name: &str,
+        attributes: AdAttributes,
+    ) -> Result<ObjectId, DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().create_entry(parent, kind, name, attributes)
+    }
+    fn reset_password(
+        &mut self,
+        id: &ObjectId,
+        new_pwd: &str,
+        must_change: bool,
+        unlock: bool,
+    ) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().reset_password(id, new_pwd, must_change, unlock)
+    }
+    fn set_enabled(&mut self, id: &ObjectId, enabled: bool) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().set_enabled(id, enabled)
+    }
+    fn rename(&mut self, id: &ObjectId, new_name: &str) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().rename(id, new_name)
+    }
+    fn move_entry(&mut self, id: &ObjectId, new_parent: &ObjectId) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().move_entry(id, new_parent)
+    }
+    fn add_member(
+        &mut self,
+        group_id: &ObjectId,
+        member_id: &ObjectId,
+    ) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().add_member(group_id, member_id)
+    }
+    fn remove_member(
+        &mut self,
+        group_id: &ObjectId,
+        member_id: &ObjectId,
+    ) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().remove_member(group_id, member_id)
+    }
+    fn transfer_fsmo_role(
+        &mut self,
+        role_name: &str,
+        target_dc: &str,
+    ) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().transfer_fsmo_role(role_name, target_dc)
+    }
+    fn raise_dfl(&mut self, new_level: &str) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().raise_dfl(new_level)
+    }
+    fn set_active_dc(&mut self, dc_name: &str) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().set_active_dc(dc_name)
+    }
+    fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().add_saved_query(query)
+    }
+}

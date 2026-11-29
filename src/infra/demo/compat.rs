@@ -11,7 +11,7 @@ use crate::{
             ContainerId, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation,
             EntryPatch, SearchSpec,
         },
-        ports::{DirectoryReadPort, DirectoryWritePort},
+        ports::{DirectoryLifecycle, DirectoryReadPort, DirectoryWritePort},
     },
     directory_contracts::{DirectoryEditor, DirectoryReader},
     domain::{AdAttributes, DomainInfo, EffectiveAccess, Entry, ObjectId, ObjectKind, SavedQuery},
@@ -79,6 +79,16 @@ impl SessionDirectory {
         &self,
         operation: impl FnOnce(&mut DemoDirectory) -> Result<T, String>,
     ) -> Result<T, String> {
+        if !self.0.active.get() {
+            return Err("Демосеанс завершён".into());
+        }
+        self.mutation(operation)
+    }
+
+    fn write_legacy_checked<T>(
+        &self,
+        operation: impl FnOnce(&mut DemoDirectory) -> Result<T, String>,
+    ) -> Result<T, String> {
         if !self.is_active() {
             return Err("Демосеанс завершён".into());
         }
@@ -135,6 +145,9 @@ impl DirectoryReader for SessionDirectory {
 
 impl DirectoryEditor for SessionDirectory {
     fn describe(&mut self, id: &ObjectId, description: String) -> Result<(), String> {
+        if !self.0.active.get() {
+            return Err("Демосеанс завершён".into());
+        }
         self.write_legacy(|provider| DirectoryEditor::describe(provider, id, description))
     }
 
@@ -206,6 +219,18 @@ impl DirectoryEditor for SessionDirectory {
 
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), String> {
         self.write_legacy(|provider| DirectoryEditor::add_saved_query(provider, query))
+    }
+}
+
+impl DirectoryLifecycle for SessionDirectory {
+    fn is_active(&self) -> bool {
+        self.is_active()
+    }
+    fn retire(&self) {
+        self.retire()
+    }
+    fn revision(&self) -> u64 {
+        self.revision()
     }
 }
 

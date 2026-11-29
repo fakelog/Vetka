@@ -147,8 +147,9 @@ mod tests {
     #[test]
     fn bulk_delete_dialog_writes_only_on_confirmation() {
         slint::platform::set_platform(Box::new(Headless)).unwrap();
-        let runtime = Rc::new(DirectoryRuntime::new(SessionId(1)));
-        let directory = runtime.legacy_directory();
+        let directory = crate::infra::demo::compat::SessionDirectory::new();
+        let runtime = Rc::new(DirectoryRuntime::new(SessionId(1), directory.clone()));
+        let _runtime_ref = runtime.clone();
         let dispatch: Dispatch = Rc::new(move |command| runtime.dispatch(command));
         let targets = vec![ObjectId::from("ivan"), ObjectId::from("anna")];
         let status = Rc::new(RefCell::new(String::new()));

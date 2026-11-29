@@ -24,7 +24,7 @@ struct SessionState {
 
 pub(crate) struct Session<P> {
     id: SessionId,
-    provider: P,
+    pub(crate) provider: P,
     state: SessionState,
     catalog_handler: Option<fn(&mut Self, CatalogCommand) -> AppUpdate>,
     properties_handler: Option<fn(&mut Self, PropertiesCommand) -> AppUpdate>,

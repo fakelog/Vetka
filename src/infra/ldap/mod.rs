@@ -19,13 +19,24 @@ mod client;
 /// without it a unit struct so the rest of the app can name the type and get a
 /// descriptive error from `open`.
 #[cfg(not(feature = "ldap"))]
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct LdapDirectory {
     _private: (),
 }
 
 #[cfg(feature = "ldap")]
 pub use client::LdapDirectory;
+
+#[cfg(feature = "ldap")]
+impl crate::app::ports::DirectoryLifecycle for LdapDirectory {
+    fn is_active(&self) -> bool {
+        true
+    }
+    fn retire(&self) {}
+    fn revision(&self) -> u64 {
+        0
+    }
+}
 
 #[cfg(not(feature = "ldap"))]
 impl LdapDirectory {

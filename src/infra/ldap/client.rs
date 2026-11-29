@@ -13,7 +13,8 @@
 //! and performs `lookup`/`children` against a real directory. Write ports return
 //! `Unsupported` until M3 wires real write ops (writes are explicitly NOT in M1).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use ldap3::{
     LdapConn, LdapConnSettings, SearchEntry, Scope as LdapScope, SearchResult,
@@ -48,15 +49,17 @@ const ROOT_DSE_ATTRS: &[&str] = &[
 /// async worker thread, matching the existing single-background-thread contract.
 #[derive(Debug)]
 pub struct LdapDirectory {
-    conn: RefCell<LdapConn>,
-    url: String,
-    bind_dn: String,
+    pub conn: RefCell<LdapConn>,
+    pub url: String,
+    pub bind_dn: String,
     /// In-memory only. Never logged/exported.
-    _bind_pw: String,
-    naming_contexts: Vec<String>,
-    default_naming_context: String,
-    is_gc: bool,
-    dc_fqdn: String,
+    pub _bind_pw: String,
+    pub naming_contexts: Vec<String>,
+    pub default_naming_context: String,
+    pub is_gc: bool,
+    pub dc_fqdn: String,
+
+    pub lifecycle: Rc<Cell<bool>>,
 }
 
 impl LdapDirectory {
@@ -91,6 +94,7 @@ impl LdapDirectory {
             default_naming_context,
             is_gc,
             dc_fqdn,
+            lifecycle: Rc::new(Cell::new(true)),
         })
     }
 

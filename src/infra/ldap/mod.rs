@@ -1,0 +1,66 @@
+//! Real LDAP/AD provider behind the existing directory ports.
+//!
+//! M1 (current milestone): implement `DirectoryReadPort` / `DirectoryWritePort`
+//! (src/app/ports.rs) and the legacy `DirectoryReader` / `DirectoryEditor`
+//! (src/directory_contracts.rs) against a real LDAP directory.
+//!
+//! This module is gated behind the `ldap` Cargo feature so the workspace builds
+//! green without the dependency (the demo provider in `src/infra/demo` remains
+//! the always-on test double). When a real DC is available (`VETKA_LDAP_URL` +
+//! `VETKA_LDAP_BIND`), isolated-lab integration tests run; otherwise they are
+//! skipped, never failed. Never point at a corporate domain.
+
+#[cfg(feature = "ldap")]
+mod client;
+
+/// A real LDAP/AD directory session.
+///
+/// With the `ldap` feature this is the full provider (`client::LdapDirectory`);
+/// without it a unit struct so the rest of the app can name the type and get a
+/// descriptive error from `open`.
+#[cfg(not(feature = "ldap"))]
+pub struct LdapDirectory {
+    _private: (),
+}
+
+#[cfg(feature = "ldap")]
+pub use client::LdapDirectory;
+
+#[cfg(not(feature = "ldap"))]
+impl LdapDirectory {
+    /// Open a real LDAP/AD session.
+    ///
+    /// `url` is an LDAP(S) URL (e.g. `ldaps://dc1.vetka.example`); `bind` is the
+    /// bind DN or UPN. Passwords are held only in memory for the session and are
+    /// never written to logs, diagnostics, exports or saved queries.
+    ///
+    /// Returns a descriptive error (not a panic) when the `ldap` feature is off,
+    /// the URL is malformed, the bind fails, TLS negotiation fails, or the server
+    /// is not an AD/LDAP directory we can read RootDSE from.
+    pub fn open(_url: &str, _bind: &str, _tls: bool) -> Result<Self, String> {
+        Err("LDAP provider is not built: enable the `ldap` Cargo feature".to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ldap_provider_is_unit_struct_without_feature_and_open_fails_descriptively() {
+        let err = LdapDirectory::open("ldaps://dc1.vetka.example", "iorlov@vetka.example", true)
+            .unwrap_err();
+        assert!(
+            err.contains("ldap"),
+            "error must name the missing feature, got: {err}"
+        );
+    }
+
+    #[test]
+    fn ldap_open_rejects_empty_url() {
+        // Without the feature the descriptive error still applies; with the
+        // feature the real client must reject empty URL before any network I/O.
+        let err = LdapDirectory::open("", "iorlov@vetka.example", false).unwrap_err();
+        assert!(!err.is_empty());
+    }
+}

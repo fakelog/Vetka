@@ -19,6 +19,11 @@ rust-version.workspace = true
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
 slint = { workspace = true, features = ["serde"] }
+ldap3 = { version = "0.12", optional = true }
+
+[features]
+default = []
+ldap = ["ldap3"]
 
 [build-dependencies]
 slint-build.workspace = true

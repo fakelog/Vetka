@@ -1,0 +1,19 @@
+# Fabro project configuration
+_version = 1
+
+# Local development environment
+[run.environment]
+id = "vetka-local"
+
+[environments.vetka-local]
+provider = "local"
+
+# Default LLM configuration
+[run.model]
+name = "gigachat-708b"
+provider = "litellm"
+
+# Pull request settings
+[run.pull_request]
+enabled = false
+draft = true

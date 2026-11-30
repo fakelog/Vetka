@@ -1,0 +1,294 @@
+digraph VetkaBootstrap {
+    graph [
+        goal="Migrate Vetka to an autonomous, evidence-driven software engineering pipeline using Fabro 0.254.0."
+    ]
+
+    rankdir=TB
+
+    start [shape=Mdiamond, label="Start"]
+    exit  [shape=Msquare, label="Exit"]
+
+    recovery [
+        label="Project Recovery",
+        prompt="
+            Recover the current project state.
+
+            Inspect:
+            - Git history and working tree
+            - AGENTS.md
+            - docs/development/HANDOFF.md
+            - Product roadmap and feature matrix
+            - Existing .opencode/workflows/vetka-m*.js
+
+            Determine the exact remaining scope of M5-M9.
+            Treat previous agent claims as unverified unless
+            supported by actual evidence.
+
+            Do not repeat completed milestones.
+            Do not modify application source code.
+
+            Write a concise structured artifact:
+            .fabro/migration-state.md
+
+            Use English for internal engineering work.
+            Communicate with the user in Russian.
+            Avoid redundant file reads and verbose summaries.
+        "
+    ]
+
+    research [
+        label="Fabro Capability Research",
+        prompt="
+            Research Fabro 0.254.0, commit 497aaba.
+
+            Official source:
+            https://github.com/fabro-sh/fabro/tree/497aaba/docs/public
+
+            Inspect the installed CLI and its help commands.
+
+            Verify support and exact syntax for:
+            - Agent nodes
+            - Command nodes
+            - Parallel execution
+            - Conditional transitions
+            - Subworkflows
+            - Goal gates
+            - Retry policies
+            - Node visit limits
+            - Context management
+            - Checkpoints and recovery
+            - Git isolation
+            - MCP integration
+            - Model configuration
+            - Resource limits
+
+            Use documentation matching the installed version.
+            Never invent unsupported attributes or APIs.
+
+            Write a compact capability reference:
+            .fabro/fabro-capabilities.md
+
+            Do not repeat project discovery.
+            Use English internally and Russian for user reports.
+        "
+    ]
+
+    architect [
+        label="Engineering Pipeline Architecture",
+        prompt="
+            Read:
+            - .fabro/migration-state.md
+            - .fabro/fabro-capabilities.md
+
+            Design an autonomous engineering pipeline for Vetka.
+
+            Preserve the complete product scope and existing
+            Definition of Done.
+
+            Start with M5 gate closure, then M6-M9.
+
+            Design:
+            - Milestone dependencies
+            - Task decomposition
+            - Parallel execution of independent tasks
+            - Explicit file ownership
+            - Integration strategy
+            - Independent code review
+            - Security review
+            - Architecture verification
+            - Deterministic build and test gates
+            - Bounded defect correction loops
+            - Git checkpoints
+            - Failure recovery
+            - Context isolation
+            - Resource and token budgets
+            - Final acceptance criteria
+
+            Use established software engineering methodologies.
+            Assign responsibilities based on actual competencies,
+            not simulated job titles.
+
+            Do not require human approval for routine decisions.
+            Preserve mandatory real-world acceptance gates.
+
+            Write:
+            .fabro/production-design.md
+
+            Keep artifacts concise and actionable.
+            Use English internally and Russian for user reports.
+        "
+    ]
+
+    generate [
+        label="Generate Production Workflows",
+        prompt="
+            Implement the approved pipeline architecture as
+            executable Fabro workflows.
+
+            Read the existing migration artifacts and relevant
+            OpenCode workflow definitions.
+
+            Create:
+            .fabro/workflows/production/workflow.fabro
+
+            Add supporting workflow configuration, prompts,
+            scripts and child workflows where appropriate.
+
+            Model:
+            gigachat-708b
+
+            Provider:
+            litellm
+
+            Mandatory requirements:
+
+            1. Recover and close M5 before starting M6.
+            2. Resolve new compiler warnings without hiding them.
+            3. Fix known UI/domain architecture violations.
+            4. Perform independent review and defect correction.
+            5. Run deterministic Cargo verification commands.
+            6. Preserve milestone dependencies through M9.
+            7. Use bounded repair loops.
+            8. Prevent conflicting concurrent file modifications.
+            9. Use compact artifacts between stages.
+            10. Preserve verified progress through Git checkpoints.
+            11. Never report skipped tests as passed.
+            12. Never reduce the original product scope.
+            13. Never bypass mandatory acceptance criteria.
+
+            Reuse existing project documentation instead of
+            duplicating requirements in every prompt.
+
+            Prefer deterministic scripts over LLM calls whenever
+            a task does not require reasoning.
+
+            Keep agent prompts focused on their assigned scope.
+
+            Do not modify application source code.
+            Do not execute the production workflow.
+            Use English for all internal prompts and artifacts.
+            Require Russian user-facing reports.
+        "
+    ]
+
+    review [
+        label="Independent Pipeline Review",
+        prompt="
+            Independently review the generated production pipeline.
+
+            Compare it against:
+            - Original milestone scope
+            - HANDOFF.md
+            - AGENTS.md
+            - Existing OpenCode workflow definitions
+            - Fabro 0.254.0 documentation
+
+            Review:
+            - Scope completeness
+            - Graph correctness
+            - Transition conditions
+            - Failure handling
+            - Parallel execution safety
+            - File ownership
+            - Context consumption
+            - Retry limits
+            - Test gates
+            - Git recovery
+            - Security boundaries
+            - False-success scenarios
+
+            Fix discovered workflow defects.
+
+            Ensure no milestone can advance without verified
+            completion of its mandatory gates.
+
+            Ensure real-world pilot requirements remain explicit
+            external acceptance gates.
+
+            Do not modify application source code.
+            Do not execute the production workflow.
+
+            Use concise English engineering artifacts.
+            Report important findings in Russian.
+        "
+    ]
+
+    validate [
+        label="Validate Production Workflow",
+        shape=parallelogram,
+        script="fabro validate .fabro/workflows/production/workflow.fabro",
+        goal_gate=true,
+        retry_target="repair",
+        retry_policy="none",
+        max_visits=4
+    ]
+
+    repair [
+        label="Repair Workflow",
+        max_visits=3,
+        prompt="
+            Inspect the actual validation failure.
+
+            Fix only the affected workflow configuration,
+            graph syntax or missing references.
+
+            Consult version-specific Fabro documentation
+            when necessary.
+
+            Do not repeat project discovery.
+            Do not regenerate the entire pipeline.
+            Do not modify application source code.
+            Do not execute the production workflow.
+
+            Keep changes minimal and evidence-driven.
+        "
+    ]
+
+    finalize [
+        label="Migration Handoff",
+        prompt="
+            Prepare .fabro/README.md containing:
+
+            - Pipeline architecture
+            - Workflow structure
+            - Exact launch command
+            - Monitoring instructions
+            - Recovery instructions
+            - Model and provider configuration
+            - Resource limits
+            - Known limitations
+            - External acceptance requirements
+
+            Confirm that the production workflow passed
+            actual CLI validation.
+
+            Report unresolved issues honestly.
+            Do not claim production readiness.
+
+            Preserve all existing application source code.
+            Do not execute the production workflow.
+
+            Write technical documentation in English.
+            Provide a concise final report in Russian.
+        "
+    ]
+
+    start -> recovery
+    recovery -> research
+    research -> architect
+    architect -> generate
+    generate -> review
+    review -> validate
+
+    validate -> finalize [
+        label="Passed",
+        condition="outcome=succeeded"
+    ]
+
+    validate -> repair [
+        label="Repair Required"
+    ]
+
+    repair -> validate
+    finalize -> exit
+}

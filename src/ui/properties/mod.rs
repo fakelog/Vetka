@@ -45,7 +45,7 @@ pub use ou::show_ou_properties;
 pub use resource::show_resource_properties;
 pub use user::show_user_properties;
 
-use crate::app::contracts::{AdAttributes, AttributeValue, ObjectKind};
+use crate::app::contracts::{AdAttributes, ObjectKind};
 
 pub use crate::app::properties::{DraftCopy, update_attribute_in_attrs};
 
@@ -826,6 +826,7 @@ pub fn specialized_tab_rows(kind: ObjectKind) -> Vec<(&'static str, &'static str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::contracts::AttributeValue;
     use crate::directory::{
         DemoDirectory, DirectoryEditor, DirectoryReader, Entry, ObjectId, ObjectKind,
     };

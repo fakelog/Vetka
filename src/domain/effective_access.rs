@@ -8,7 +8,7 @@
 //! SDProp/AdminSDHolder evaluation, object vs attribute ACEs, property sets,
 //! validated writes and control access rights.
 
-use crate::domain::{Ace, AceType, ObjectId, SecurityDescriptor};
+use crate::domain::{Ace, AceType, ObjectId};
 
 /// Built-in principals whose full control is modelled in the demo directory
 /// without a real DC lookup.
@@ -120,6 +120,7 @@ pub fn calculate_effective_access(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::SecurityDescriptor;
 
     fn owner_sd(owner: &str) -> SecurityDescriptor {
         SecurityDescriptor {

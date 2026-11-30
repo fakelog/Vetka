@@ -1,10 +1,10 @@
 //! Effective-access renderer for Vetka M5 (B-owned).
 //!
-//! Renders `domain::security::EffectiveAccess` (the port result) as user-visible lines,
+//! Renders the application port's effective-access report as user-visible lines,
 //! including the explicitly surfaced limitations (what cannot be computed
 //! without a real DC).
 
-use crate::domain::security::EffectiveAccess;
+use crate::app::contracts::EffectiveAccess;
 
 /// Render the effective-access result as display lines.
 pub fn render_effective_access(access: &EffectiveAccess) -> Vec<String> {

@@ -1,4 +1,4 @@
-use crate::domain::security::SecurityDescriptor;
+use crate::app::contracts::SecurityDescriptor;
 
 pub fn render_owner_tab(sd: &SecurityDescriptor) -> String {
     format!("Owner: {}", sd.owner)

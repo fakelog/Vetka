@@ -1,4 +1,4 @@
-use crate::domain::security::{Ace, AceType, SecurityDescriptor};
+use crate::domain::security::{Ace, SecurityDescriptor};
 
 pub fn apply_owner(sd: &mut SecurityDescriptor, new_owner: String) {
     sd.owner = new_owner;
@@ -24,6 +24,7 @@ pub fn propagate_inheritance(sd: &mut SecurityDescriptor) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::security::AceType;
 
     #[test]
     fn apply_owner_flips_owner_on_demo_entry() {

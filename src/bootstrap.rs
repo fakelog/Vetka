@@ -12,7 +12,6 @@ use crate::app::{
     ports::DirectoryLifecycle,
     session::Session,
 };
-use crate::infra::demo::compat::SessionDirectory;
 
 pub(crate) struct DirectoryRuntime<
     P: crate::app::ports::DirectoryReadPort
@@ -117,6 +116,7 @@ mod tests {
     use crate::{
         app::contracts::{EntryPatch, LoadState, ObjectId, PropertiesCommand, WindowId},
         directory_contracts::{DirectoryEditor, DirectoryReader},
+        infra::demo::compat::SessionDirectory,
     };
 
     fn description(runtime: &DirectoryRuntime<SessionDirectory>) -> String {

@@ -6,7 +6,7 @@ pub use super::routing::{
 };
 pub use crate::domain::{
     AdAttributes, AttributeValue, DomainInfo, EffectiveAccess, Entry, ObjectId, ObjectKind,
-    SavedQuery,
+    SavedQuery, SecurityDescriptor,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

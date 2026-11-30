@@ -1,0 +1,166 @@
+// Vetka production engineering pipeline (Fabro 0.254.0).
+//
+// Closes the open M5 gate, then runs M6->M7->M8->M9 in strict dependency
+// order. Each milestone is a child workflow (milestones/milestone.fabro)
+// parameterized by context. Milestones are SEQUENTIAL because each owns
+// files the next milestone must not touch while live (hard file ownership,
+// AGENTS.md inward layer boundary, no concurrent writers to the same file).
+digraph VetkaProduction {
+    graph [
+        goal="Close the M5 gate, then deliver M6-M9 preserving milestone dependencies, independent review, bounded repair loops, deterministic cargo gates and git checkpoints.",
+        default_model="gigachat-708b",
+        default_provider="litellm",
+        default_fidelity="compact",
+        max_node_visits=0,
+        stall_timeout="1800s"
+    ]
+
+    rankdir=TB
+
+    start [shape=Mdiamond, label="Start"]
+    exit  [shape=Msquare, label="Exit"]
+
+    preflight [
+        label="Pipeline Preflight",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/preflight.sh",
+        goal_gate=true,
+        retry_target="preflight_repair",
+        retry_policy="none",
+        max_visits=3
+    ]
+
+    preflight_repair [
+        label="Preflight Repair",
+        prompt="@prompts/preflight-repair.md",
+        max_visits=2
+    ]
+
+    m5_baseline [
+        label="Capture M5 Baseline",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/capture-baseline.sh m5",
+        goal_gate=true,
+        retry_target="m5_baseline_repair",
+        retry_policy="none",
+        max_visits=3
+    ]
+
+    m5_baseline_repair [
+        label="M5 Baseline Repair",
+        prompt="@prompts/baseline-repair.md",
+        max_visits=2
+    ]
+
+    m5 [
+        label="M5 Gate Closure",
+        shape=house,
+        stack.child_workflow="milestones/milestone.fabro",
+        manager.max_cycles="1000",
+        prompt="@prompts/m5-launch.md"
+    ]
+
+    m6 [
+        label="M6 Domain/DC/RODC/FSMO",
+        shape=house,
+        stack.child_workflow="milestones/milestone.fabro",
+        manager.max_cycles="1000",
+        prompt="@prompts/m6-launch.md"
+    ]
+
+    m7 [
+        label="M7 Extensions & Platforms",
+        shape=house,
+        stack.child_workflow="milestones/milestone.fabro",
+        manager.max_cycles="1000",
+        prompt="@prompts/m7-launch.md"
+    ]
+
+    m8 [
+        label="M8 Release Candidate",
+        shape=house,
+        stack.child_workflow="milestones/milestone.fabro",
+        manager.max_cycles="1000",
+        prompt="@prompts/m8-launch.md"
+    ]
+
+    m9 [
+        label="M9 Pilot & Replacement",
+        shape=house,
+        stack.child_workflow="milestones/milestone.fabro",
+        manager.max_cycles="1000",
+        prompt="@prompts/m9-launch.md"
+    ]
+
+    milestone_failed [
+        label="Milestone Failed",
+        prompt="@prompts/milestone-failed.md"
+    ]
+
+    final_review [
+        label="Cross-Milestone Review",
+        prompt="@prompts/final-review.md"
+    ]
+
+    handoff [
+        label="Production Handoff",
+        prompt="@prompts/handoff.md"
+    ]
+
+    start -> preflight
+    preflight -> m5_baseline [
+        label="OK",
+        condition="outcome=succeeded"
+    ]
+    preflight -> preflight_repair [
+        label="Failed"
+    ]
+    preflight_repair -> preflight
+
+    m5_baseline -> m5 [
+        label="Captured",
+        condition="outcome=succeeded"
+    ]
+    m5_baseline -> m5_baseline_repair [
+        label="Failed"
+    ]
+    m5_baseline_repair -> m5_baseline
+
+    m5 -> m6 [
+        label="M5 Gate Closed",
+        condition="outcome=succeeded"
+    ]
+    m5 -> milestone_failed [label="M5 Failed"]
+
+    m6 -> m7 [
+        label="M6 Landed",
+        condition="outcome=succeeded"
+    ]
+    m6 -> milestone_failed [label="M6 Failed"]
+
+    m7 -> m8 [
+        label="M7 Landed",
+        condition="outcome=succeeded"
+    ]
+    m7 -> milestone_failed [label="M7 Failed"]
+
+    m8 -> m9 [
+        label="M8 Landed",
+        condition="outcome=succeeded"
+    ]
+    m8 -> milestone_failed [label="M8 Failed"]
+
+    m9 -> final_review [
+        label="M9 Landed",
+        condition="outcome=succeeded"
+    ]
+    m9 -> milestone_failed [label="M9 Failed"]
+
+    final_review -> handoff [
+        label="Reviewed",
+        condition="outcome=succeeded"
+    ]
+    final_review -> milestone_failed [label="Review Failed"]
+
+    handoff -> exit
+}

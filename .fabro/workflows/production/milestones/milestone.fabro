@@ -1,0 +1,124 @@
+// Reusable per-milestone child workflow.
+// Driven by the parent production workflow via stack.child_workflow; the
+// milestone identity (M5..M9), prior commit, owned file set and contract are
+// passed through the run context by the parent's milestone launcher node.
+//
+// Phases mirror the legacy vetka-m*.js contract:
+//   Discovery -> Implement (parallel, file-owned) -> Integrate -> Review
+//   -> (bounded repair loop) -> Docs -> Cargo gate (goal_gate).
+digraph VetkaMilestone {
+    graph [
+        goal="Close one Vetka milestone (M5-M9) without reverting earlier work."
+    ]
+    rankdir=TB
+
+    start [shape=Mdiamond, label="Start"]
+    exit  [shape=Msquare, label="Exit"]
+
+    discovery [
+        label="Milestone Discovery",
+        prompt="@../prompts/discovery.md"
+    ]
+
+    implement_a [label="Implement A", prompt="@../prompts/implement-a.md"]
+    implement_b [label="Implement B", prompt="@../prompts/implement-b.md"]
+    implement_c [label="Implement C", prompt="@../prompts/implement-c.md"]
+
+    implement_fan_in [
+        label="Implement Fan-in",
+        shape=tripleoctagon
+    ]
+
+    integrate [
+        label="Integrate + Cargo Gate",
+        prompt="@../prompts/integrate.md",
+        goal_gate=true,
+        retry_target="integrate_repair",
+        max_visits=4
+    ]
+
+    integrate_repair [
+        label="Integrate Repair",
+        prompt="@../prompts/integrate-repair.md",
+        max_visits=3
+    ]
+
+    review [
+        label="Independent Review",
+        prompt="@../prompts/review.md"
+    ]
+
+    review_repair [
+        label="Review Defect Repair",
+        prompt="@../prompts/review-repair.md",
+        max_visits=3
+    ]
+
+    docs [
+        label="Docs Update",
+        prompt="@../prompts/docs.md"
+    ]
+
+    cargo_gate [
+        label="Cargo Verification Gate",
+        shape=parallelogram,
+        script="bash ../scripts/cargo-gate.sh",
+        goal_gate=true,
+        retry_target="cargo_repair",
+        retry_policy="none",
+        max_visits=4
+    ]
+
+    cargo_repair [
+        label="Cargo Gate Repair",
+        prompt="@../prompts/cargo-repair.md",
+        max_visits=3
+    ]
+
+    final_commit [
+        label="Atomic Commit",
+        prompt="@../prompts/final-commit.md"
+    ]
+
+    start -> discovery
+    discovery -> implement_a
+    discovery -> implement_b
+    discovery -> implement_c
+
+    implement_a -> implement_fan_in
+    implement_b -> implement_fan_in
+    implement_c -> implement_fan_in
+
+    implement_fan_in -> integrate
+
+    integrate -> review [
+        label="Gate Clean",
+        condition="outcome=succeeded"
+    ]
+    integrate -> integrate_repair [
+        label="Repair Needed"
+    ]
+    integrate_repair -> integrate
+
+    review -> docs [
+        label="Pass",
+        condition="outcome=succeeded"
+    ]
+    review -> review_repair [
+        label="Defects Found"
+    ]
+    review_repair -> docs
+
+    docs -> cargo_gate
+
+    cargo_gate -> final_commit [
+        label="Passed",
+        condition="outcome=succeeded"
+    ]
+    cargo_gate -> cargo_repair [
+        label="Gate Failed"
+    ]
+    cargo_repair -> cargo_gate
+
+    final_commit -> exit
+}

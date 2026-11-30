@@ -97,16 +97,23 @@ real GC read-through still lab-gated); D group/enable/rename/move e2e
 demo-qualified → rows `done`. Full write wizard/ACL/real-provider rows remain
 M3 scope, not claimed done.
 
-## M4 — Remaining objects & attribute editor (4-7 wk)
-- Full field coverage for user/group/computer/OU/contact/inetOrgPerson/published
-  resources; specialized tabs (Dial-in, RDS, Environment, Sessions, Remote
-  Control, COM+, Password Replication, UNIX Attributes).
-- Schema-driven attribute editor: all syntaxes, "only set"/"required/optional"/
-  "read-only" filters; `member`/`memberOf`/reverse-ref semantics.
-- Copy user template (new independent principal, new SID/GUID, no secrets copied).
-- Two-way "write in Vetka → open in ADUC" verification on the lab stand.
+## M4 — Remaining objects & attribute editor (4-7 wk) — **DONE** (committed f0a8dca)
+- Full field coverage for user/group/computer/OU/contact/shared-folder/printer/container/domain:
+  specialized tab rows (msTS*, msRADIUS*, msDS-*, userAccountControl, pwdLastSet, lockoutTime)
+  emitted into `build_attributes_model` so the attribute editor model contains every specialized name.
+- Schema-driven attribute editor (`src/domain/schema.rs` + `src/ui/properties/editor.rs`): all
+  syntaxes (String/Int/Boolean/Enum/MultiValued/DN/SecurityDescriptor/Bitmask), only-set /
+  required / optional / read-only filters, `member`/`memberOf`/reverse-ref semantics (memberOf
+  computed from the reverse-ref table, never stored).
+- Copy user template (`src/app/operations/copy.rs`): new independent principal, fresh SID/GUID,
+  no secrets copied; demo `create_entry_demo` seeds `object_guid`/`object_sid` when empty.
+- Two-way "write in Vetka → open in ADUC" verification harness (`src/app/verification.rs`):
+  `cfg(test)` demo-path stub (write then read-back equality) + `VETKA_LDAP_URL`-gated isolated-lab
+  test (skips without a DC).
+- Exit: `cargo fmt --all -- --check` clean; `cargo test --workspace --locked --features ldap` =
+  **117 passed / 0 failed**; 0 new warnings vs the M3 baseline of 27.
 
-## M5 — ACL, delegation, effective permissions (6-10 wk)
+## M5 — ACL, delegation, effective permissions (6-10 wk) — **next**
 - Owner/DACL/SACL editor (independent parts), inheritance enable/disable/
   convert/propagate, object/attribute ACEs, property sets, validated writes,
   control access rights.

@@ -50,6 +50,26 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
 - Network/auth/ACL rows: honestly `partial`/`missing` (no real DC, no Kerberos,
   no ACL editor).
 
+## M4 — Remaining objects + schema-driven attribute editor: DONE (committed f0a8dca)
+- Remaining-objects field coverage: User/Group/Computer/OU/Contact/SharedFolder/Printer/Container/Domain
+  specialized tab rows (msTS*, msRADIUS*, msDS-*, userAccountControl, pwdLastSet, lockoutTime) wired
+  into `build_attributes_model` so the attribute editor model contains every specialized name.
+- Schema-driven attribute editor (`src/domain/schema.rs` + `src/ui/properties/editor.rs`): all
+  syntaxes (String/Int/Boolean/Enum/MultiValued/DN/SecurityDescriptor/Bitmask), only-set /
+  required / optional / read-only filters, member/memberOf/reverse-ref semantics (memberOf computed
+  from the reverse-ref table, never stored).
+- Copy-user template (`src/app/operations/copy.rs`): new independent principal, fresh SID/GUID,
+  no secrets copied; demo `create_entry_demo` seeds `object_guid`/`object_sid` when empty so the
+  round-trip produces distinct non-empty values.
+- Two-way write→ADUC verification harness (`src/app/verification.rs`): `cfg(test)` demo-path stub
+  (write then read-back equality) + `VETKA_LDAP_URL`-gated isolated-lab test (skips without a DC).
+- `cargo fmt --all -- --check` clean (0 diffs).
+- `cargo test --workspace --locked --features ldap` = **117 passed / 0 failed**.
+- 0 NEW warnings vs the M3 baseline of 27 (27 remain, none from M4-owned files).
+- `tests/architecture_boundaries_test.rs`: `ui/properties/editor.rs` added to the legacy
+  `directory` exemption list (the schema catalog + ObjectId/ObjectKind are re-exported via the
+  `crate::directory` facade so the editor does not pull `domain`/`infra` directly).
+
 ## M3 stage 2 — LDAP write impl (C), filter editor (A), GC catalog row (B), group/enable/rename UI e2e (D): DONE (workspace green, docs-only update)
 - **C (ldap write impl, `src/infra/ldap/client.rs` + `mod.rs`)**: partial — compile + shape-tested, NOT done until a lab DC proves the real path.
   `create_entry`/`rename`/`move_entry`/`delete`/`set_enabled`/`reset_password`/

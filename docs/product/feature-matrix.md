@@ -23,8 +23,8 @@ has a milestone in `docs/development/roadmap.md`.
 | Group membership add/remove | done | M3 | DirectoryWritePort::add_member/remove_member + demo impl; `ui/dialogs/tests.rs` round-trip count test green (count +1 then restored), GC catalog row state tests green; stage-2 D e2e demo-qualified |
 | Enable/disable account | done | M3 | set_enabled port + demo impl; `ui/dialogs/tests.rs::test_set_enabled_flips_disabled_flag_on_demo_provider` green (false→disabled, true→enabled); stage-2 D e2e demo-qualified |
 | Rename / move object | done | M3 | rename/move_entry ports + demo impl; `ui/dialogs/tests.rs::test_rename_changes_name_in_directory` + `test_move_changes_parent` green; dangerous confirm names target; stage-2 D e2e demo-qualified |
-| Copy user template | missing | M4 | OBJ-04; no wizard yet |
-| Attribute editor (schema-driven) | missing | M4 | ATT-01..05; needs schema reader + field editors |
+| Copy user template | done-demo | M4 | OBJ-04; `src/app/operations/copy.rs` + round-trip test (distinct id/guid/sid/sam/display, no secrets); demo-provider qualified, real LDAP lab-gated |
+| Attribute editor (schema-driven) | done-demo | M4 | ATT-01..05; `src/domain/schema.rs` + `src/ui/properties/editor.rs` (all syntaxes, only-set/required-optional/read-only filters, member/memberOf/reverse-ref); round-trip tests green |
 | ACL editor (owner/DACL/SACL) | missing | M5 | ACL-01..04; no security dialog |
 | Effective Access | missing | M5 | ACL-05; calculate_effective_access port exists but UI + semantics |
 | Delegation of Control wizard | missing | M5 | ACL-06..07 |

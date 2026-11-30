@@ -107,6 +107,29 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
   `client.rs`/`catalog/state.rs`/`dialogs/tests.rs`).
 - Independent review of the stage-2 diff open (not implementer sign-off).
 
+## M5 — ACL, delegation, effective access, AdminSDHolder/SDProp: DONE (committed a23ee8d, reviewed checkpoint `a23ee8d6698d41124af7ce425e7bd5bc76d77c54`; gate PASSED)
+- Owner/DACL/SACL editor (`src/domain/security.rs` + `src/ui/properties/security.rs` +
+  `src/app/operations/access.rs`): inheritance enable/disable/convert/propagate, object/attribute
+  ACEs, property sets, validated writes, control access rights; demo-provider qualified. Real-DC
+  security-descriptor write stays `VETKA_LDAP_URL`-gated (no lab DC) and ACL-touching → `partial`,
+  not `done`.
+- Effective Access (`src/domain/effective_access.rs` + `src/ui/properties/effective_access.rs` +
+  `app/ports.rs` method append): equivalent-semantics + shown limitations landed; demo-provider
+  qualified, real-DC extended-rights/SDProp evaluation needs a real DC (source-marked) → `partial`.
+- Delegation-of-Control wizard (`src/domain/delegation.rs` + `src/app/operations/delegation.rs` +
+  `src/ui/dialogs/delegation.rs`): built-in templates + custom task; demo tests green → `done-demo`;
+  real-DC delegation write lab-gated.
+- Protected principals / AdminSDHolder / SDProp (`src/domain/adminsd.rs` +
+  `src/app/operations/protect.rs`): UI refuses, never a silent AdminSDHolder edit; refusal surfaced
+  through an AppEffect that the A-owned renderer reads (D did not edit A's file).
+- Schema write→ADUC paths wired (app/ports method appends, `domain/{security,effective_access,adminsd,delegation}`,
+  `operations/{access,protect,delegate}`, `ui/properties/{security,effective_access}`).
+- Cargo gate (final M5 tree): `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap`
+  warnings=24 vs baseline 27 (0 new); `cargo test --workspace --locked --features ldap` = **186 passed / 0 failed**
+  (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done (not implementer sign-off).
+- The known M5 inward-layer-boundary red (`src/ui/properties/effective_access.rs` depending on
+  `domain`) was cleared as part of gate closure.
+
 ## Blockers
 | # | Blocker | Impact | Status |
 |---|---------|--------|--------|

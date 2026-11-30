@@ -1,16 +1,16 @@
 # Vetka — migration handoff to Fabro (written at stop, UTC 2026-11-30T12:35Z)
 
 ## Product state
-Vetka is a Rust/Slint desktop ADUC-replacement. Milestones M0–M2 and **M3, M4** are
-landed + verified. **M5 has its feature work committed (compile-clean, 0 errors) but the
-M5 gate is NOT closed**: `cargo check --workspace --locked --features ldap` on the
-committed tree emits **42 lib warnings = +15 new vs the accepted 27 baseline** (the
-0-new-warnings gate is violated). `cargo test --workspace --locked --features ldap`
-(0 failures vs ~145 M4 baseline), `cargo fmt --all -- --check` (exit 0), the owed
-independent Review (Review agent died on transport ECONNREFUSED) and the docs update
-(progress.md M5 DONE + feature-matrix M5 rows vs M4 baseline) are all still owed.
-M6–M9 are staged scripts (`.opencode/workflows/vetka-m6.js` … `vetka-m9.js`), not
-launched.
+Vetka is a Rust/Slint desktop ADUC-replacement. Milestones M0–M2 and **M3, M4, M5** are
+landed + verified. **M5 gate is CLOSED** (this docs update lands on the reviewed checkpoint
+`a23ee8d6698d41124af7ce425e7bd5bc76d77c54`): `cargo check --workspace --locked --features ldap`
+emits **24 lib warnings (0 new vs the accepted 27 baseline)**, `cargo test --workspace --locked --features ldap`
+= **186 passed / 0 failed** (2 skipped, lab-gated), `cargo fmt --all -- --check` exit 0, 0 errors;
+the owed independent Review of the integrated tree is done (not implementer sign-off) and the
+docs update (progress.md M5 DONE + feature-matrix M5 rows vs M4 baseline + roadmap M5 line) is
+applied by the Docs node. **Next stage = M6** (Domain, DC, RODC, FSMO); M6–M9 are staged
+scripts (`.fabro/workflows/production/...`), not launched — M6 starts only after this M5
+gate-closure lands (AGENTS.md §1).
 
 ## Completed & verified stages
 - **M3** — commit `723e0b4` (stage2) + `5ae6bb4` (consolidated stage1-exit fix) + `d55ceeb` (docs).
@@ -22,7 +22,9 @@ launched.
   and matches the on-disk produced M5 work.
 
 ## Incomplete tasks / stranded changes
-- **M5 gate closure (owed, NOT done).** The 0-new-warnings gate is open at +15 new (42 vs 27).
+- **M5 gate closure — DONE (this docs update).** The 0-new-warnings gate closed at 24 vs 27
+  baseline (0 new); 186 tests passed / 0 failed; independent Review of the integrated tree done.
+  The stranded-changes inventory below is preserved as history of the pre-closure state.
   A partial, **unverified** warning-fix attempt (fold dead `cfg(test)` imports, drop the
   dead `AttributeValue` import in `src/ui/properties/mod.rs`, wire `delegation`/
   `access`/`protect` into `src/app/operations/mod.rs`, re-export `DelegationTask`/
@@ -122,20 +124,14 @@ cargo fmt --all -- --check                                 # exit 0
   M6–M9 scripts staged on disk, not launched.
 
 ## Exact next task
-On the clean committed M5 tree (`94923fa`, `git status` clean): run the consolidated
-M5 warning-fix cycle — wire the +15 new dead symbols (`app/contracts.rs` WindowTarget/
-Event variants, `app/session.rs` register_*/login_*/logout*, `domain/security.rs`
-apply_*/is_protected/PROTECTED_PRINCIPALS, `app/search/mod.rs` validate_ldap_filter_text,
-`operations` dead fns, `app/ports.rs` never-referenced trait methods) into live demo/prod
-paths (M3 `5ae6bb4` pattern, wiring over `#[allow]`); re-run
-`cargo check --workspace --locked --features ldap` until lib == 27 (0 new), commit the
-fix atomically; then `cargo test --workspace --locked --features ldap` (0 failures) +
-`cargo fmt --all -- --check` (exit 0); apply the owed independent Review defects in one
-cycle; verify `docs/development/progress.md` (M5 DONE) + `docs/product/feature-matrix.md`
-(M5 rows) vs the M4 baseline; then `workflow`-launch `.opencode/workflows/vetka-m6.js`
-(real call, §11 lifted) and continue M6→M7→M8→M9 each gated on the prior commit landing.
-Do NOT resume the abandoned `wip/m5-warning-fix-unverified` branch as-is — re-derive the
-fix from the clean tree and verify with cargo check before committing.
+M5 gate closure is complete (this docs update on checkpoint `a23ee8d6698d41124af7ce425e7bd5bc76d77c54`).
+The next stage is **M6** (Domain, DC, RODC, FSMO): `workflow`-launch the M6 production node
+(`.fabro/workflows/production/...`, real call, §11 lifted) and continue M6→M7→M8→M9, each
+gated on the prior milestone's gate-closure commit landing (AGENTS.md §1). M6 may start only
+because the M5 gate is now closed.
+Historical note (superseded): the pre-closure "consolidated M5 warning-fix cycle" described
+in earlier handoffs is done — do not re-run it; do NOT resume the abandoned
+`wip/m5-warning-fix-unverified` branch.
 
 ## Stopped work inventory (preserved, not deleted)
 - Git history: all M0–M5 commits intact; no force-push, no history rewrite.

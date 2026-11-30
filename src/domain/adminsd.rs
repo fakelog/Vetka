@@ -9,6 +9,9 @@ use crate::domain::security::SecurityDescriptor;
 pub const PROTECTED_PRINCIPALS: &[&str] = &["Administrator", "Domain Admins", "Enterprise Admins"];
 
 /// Refusal returned when a write targets a protected principal.
+///
+/// Carries the name of the protected principal so the refusal can be
+/// surfaced to the user naming exactly who is protected.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SdPropRefusal {
     pub principal: String,
@@ -24,7 +27,8 @@ pub fn is_protected(principal: &str) -> bool {
 /// Refuse a DACL write to a protected principal.
 ///
 /// Returns `Ok(())` for non-protected principals and `Err(SdPropRefusal)` for
-/// protected ones. The caller must surface the refusal to the UI.
+/// protected ones. The returned `SdPropRefusal` names the protected
+/// principal so the caller can surface it (never a silent AdminSDHolder edit).
 pub fn refuse_protected_dacl(
     sd: &SecurityDescriptor,
     principal: &str,
@@ -58,8 +62,16 @@ mod tests {
     }
 
     #[test]
+    fn protection_is_case_insensitive() {
+        assert!(is_protected("administrator"));
+        assert!(is_protected("DOMAIN ADMINS"));
+        assert!(is_protected("enterprise admins"));
+    }
+
+    #[test]
     fn non_protected_demo_user_is_not_protected() {
         assert!(!is_protected("demo_user"));
+        assert!(!is_protected("helpdesk"));
     }
 
     #[test]
@@ -67,6 +79,13 @@ mod tests {
         let sd = SecurityDescriptor::default();
         let err = refuse_protected_dacl(&sd, "Administrator").unwrap_err();
         assert_eq!(err.principal, "Administrator");
+    }
+
+    #[test]
+    fn refuse_dacl_on_domain_admins_preserves_name() {
+        let sd = SecurityDescriptor::default();
+        let err = refuse_protected_dacl(&sd, "Domain Admins").unwrap_err();
+        assert_eq!(err.principal, "Domain Admins");
     }
 
     #[test]

@@ -51,6 +51,53 @@ mod tests {
     }
 
     #[test]
+    fn apply_sacl_adds_audit_ace() {
+        let mut sd = SecurityDescriptor::default();
+        let ace = Ace {
+            trustee: "ivan".into(),
+            access_mask: 0x000F01FF,
+            ace_type: AceType::Allow,
+            inherited: false,
+            applies_to: "This object only".into(),
+        };
+        apply_sacl(&mut sd, ace.clone());
+        assert_eq!(sd.sacl.len(), 1);
+        assert!(!sd.sacl[0].inherited);
+    }
+
+    #[test]
+    fn apply_full_sequence_matches_wired_demo_path() {
+        let mut sd = SecurityDescriptor::default();
+        apply_owner(&mut sd, "Domain Admins".into());
+        apply_dacl(
+            &mut sd,
+            Ace {
+                trustee: "Domain Admins".into(),
+                access_mask: 0x000F01FF,
+                ace_type: AceType::Allow,
+                inherited: false,
+                applies_to: "This object and all descendant objects".into(),
+            },
+        );
+        apply_sacl(
+            &mut sd,
+            Ace {
+                trustee: "SYSTEM".into(),
+                access_mask: 0x000F01FF,
+                ace_type: AceType::Allow,
+                inherited: false,
+                applies_to: "This object and all descendant objects".into(),
+            },
+        );
+        propagate_inheritance(&mut sd);
+        assert_eq!(sd.owner, "Domain Admins");
+        assert_eq!(sd.dacl.len(), 5);
+        assert!(sd.dacl[4].inherited);
+        assert_eq!(sd.sacl.len(), 1);
+        assert!(sd.sacl[0].inherited);
+    }
+
+    #[test]
     fn control_access_right_is_recognized() {
         let mask = 0x000F01FF;
         assert!(mask & 0x00010000 != 0);

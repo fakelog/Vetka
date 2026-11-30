@@ -113,14 +113,13 @@ M3 scope, not claimed done.
 - Exit: `cargo fmt --all -- --check` clean; `cargo test --workspace --locked --features ldap` =
   **117 passed / 0 failed**; 0 new warnings vs the M3 baseline of 27.
 
-## M5 — ACL, delegation, effective permissions (6-10 wk) — **next**
-- Owner/DACL/SACL editor (independent parts), inheritance enable/disable/
-  convert/propagate, object/attribute ACEs, property sets, validated writes,
-  control access rights.
-- Effective Access with equivalent semantics + shown limitations.
-- Delegation of Control wizard (built-in templates + custom task).
-- Protected principals / AdminSDHolder / SDProp — no hidden bypass; UI reports
-  refusal, never a silent AdminSDHolder edit.
+## M5 — ACL, delegation, effective permissions (6-10 wk) — **DONE** (committed a23ee8d, reviewed checkpoint `a23ee8d6698d41124af7ce425e7bd5bc76d77c54`; gate PASSED)
+- Owner/DACL/SACL editor + inheritance enable/disable/convert/propagate, object/attribute ACEs, property sets, validated writes, control access rights (`src/domain/security.rs`, `src/ui/properties/security.rs`, `src/app/operations/access.rs`); demo-provider qualified, real-DC SD write `VETKA_LDAP_URL`-gated → `partial-lab-gated`.
+- Effective Access equivalent-semantics + shown limitations (`src/domain/effective_access.rs`, `src/ui/properties/effective_access.rs`, `app/ports.rs` method append); real-DC extended-rights/SDProp evaluation needs a real DC → `partial-lab-gated`.
+- Delegation-of-Control wizard (built-in templates + custom task, `src/domain/delegation.rs` + `src/app/operations/delegation.rs` + `src/ui/dialogs/delegation.rs`); demo tests green → `done-demo`, real-DC delegation write lab-gated.
+- Protected principals / AdminSDHolder / SDProp (`src/domain/adminsd.rs` + `src/app/operations/protect.rs`): UI refuses, never a silent AdminSDHolder edit; refusal surfaced via AppEffect read by the A-owned renderer (D did not edit A's file).
+- Gate: `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap` warnings=24 vs 27 baseline (0 new); `cargo test --workspace --locked --features ldap` = 186 passed / 0 failed (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done.
+- The known M5 inward-layer-boundary red (`src/ui/properties/effective_access.rs` depending on `domain`) was cleared as part of gate closure. M6 remains the next stage.
 
 ## M6 — Domain, DC, RODC, FSMO (5-9 wk)
 - Domain properties, DFL/FFL pages, RID/PDC/Infrastructure transfer with confirm

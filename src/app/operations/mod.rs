@@ -1,6 +1,7 @@
 pub mod bulk;
 pub(crate) mod bulk_delete;
 pub(crate) mod copy;
+pub(crate) mod delegation;
 
 pub(crate) mod domain;
 pub(crate) mod objects;

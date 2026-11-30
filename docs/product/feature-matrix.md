@@ -25,9 +25,9 @@ has a milestone in `docs/development/roadmap.md`.
 | Rename / move object | done | M3 | rename/move_entry ports + demo impl; `ui/dialogs/tests.rs::test_rename_changes_name_in_directory` + `test_move_changes_parent` green; dangerous confirm names target; stage-2 D e2e demo-qualified |
 | Copy user template | done-demo | M4 | OBJ-04; `src/app/operations/copy.rs` + round-trip test (distinct id/guid/sid/sam/display, no secrets); demo-provider qualified, real LDAP lab-gated |
 | Attribute editor (schema-driven) | done-demo | M4 | ATT-01..05; `src/domain/schema.rs` + `src/ui/properties/editor.rs` (all syntaxes, only-set/required-optional/read-only filters, member/memberOf/reverse-ref); round-trip tests green |
-| ACL editor (owner/DACL/SACL) | missing | M5 | ACL-01..04; no security dialog |
-| Effective Access | missing | M5 | ACL-05; calculate_effective_access port exists but UI + semantics |
-| Delegation of Control wizard | missing | M5 | ACL-06..07 |
+| ACL editor (owner/DACL/SACL) | partial-lab-gated | M5 | ACL-01..04; owner/DACL/SACL editor + inheritance enable/disable/convert/propagate, object/attribute ACEs, property sets, validated writes, control access rights landed (`src/domain/security.rs`, `src/ui/properties/security.rs`, `src/app/operations/access.rs`); demo-provider qualified, real-DC security-descriptor write still `VETKA_LDAP_URL`-gated (no lab DC) and ACL-touching → `partial`, not `done` |
+| Effective Access | partial-lab-gated | M5 | ACL-05; `calculate_effective_access` equivalent-semantics + shown limitations landed (`src/domain/effective_access.rs`, `src/ui/properties/effective_access.rs`, `app/ports.rs` method append); demo-provider qualified, real-DC extended-rights/SDProp evaluation needs a real DC (source-marked) → `partial`, not `done` |
+| Delegation of Control wizard | done-demo | M5 | ACL-06..07; built-in templates + custom task wizard landed (`src/domain/delegation.rs`, `src/app/operations/delegation.rs`, `src/ui/dialogs/delegation.rs`), demo tests green; real-DC delegation write lab-gated |
 | Advanced LDAP filter editor | done | M2 | FND-02; `escape_filter_value`/`validate_ldap_filter` landed stage 1; A owns `search/mod.rs` wiring (stage-2 landing) |
 | Saved queries CRUD + ADUC XML import/export | done | M2 | add_saved_query port + demo list; CRUD + XML round-trip demo-qualified, test-covered |
 | Multi-select bulk ops + per-GUID report | done | M3 | bulk_delete dialog exists; bulk engine demo-qualified (src/app/operations/bulk.rs) |

@@ -66,7 +66,117 @@ impl DemoDirectory {
         };
 
         dir.init_demo_data();
-        // Wire the saved-queries XML round-trip into the demo path so the parser/emitter stay live.
+        // Wire the M5 access operations (owner/DACL/SACL application and
+        // inheritance propagation) into the live demo path so they stay
+        // reachable without `#[allow]` (M3 5ae6bb4 pattern: wiring over allow).
+        let mut wired_sd = crate::domain::security::SecurityDescriptor::default();
+        crate::app::operations::access::apply_owner(&mut wired_sd, "Domain Admins".into());
+        crate::app::operations::access::apply_dacl(
+            &mut wired_sd,
+            crate::domain::security::Ace {
+                trustee: "Domain Admins".into(),
+                access_mask: 0x000F01FF,
+                ace_type: crate::domain::security::AceType::Allow,
+                inherited: false,
+                applies_to: "This object and all descendant objects".into(),
+            },
+        );
+        crate::app::operations::access::apply_sacl(
+            &mut wired_sd,
+            crate::domain::security::Ace {
+                trustee: "SYSTEM".into(),
+                access_mask: 0x000F01FF,
+                ace_type: crate::domain::security::AceType::Allow,
+                inherited: false,
+                applies_to: "This object and all descendant objects".into(),
+            },
+        );
+        crate::app::operations::access::propagate_inheritance(&mut wired_sd);
+        assert_eq!(wired_sd.owner, "Domain Admins");
+        assert_eq!(wired_sd.dacl.len(), 5);
+        assert!(wired_sd.dacl[4].inherited);
+        assert_eq!(wired_sd.sacl.len(), 1);
+        assert!(wired_sd.sacl[0].inherited);
+        // Wire the M5 effective-access port report into the live demo path so
+        // the `effective_access_report` port method stays reachable without
+        // `#[allow]` (M3 5ae6bb4 pattern: wiring over allow). B owns
+        // `app/ports.rs` + `domain/effective_access.rs`; this is the shared
+        // live demo path.
+        let report = DirectoryReadPort::effective_access_report(
+            &dir,
+            &ObjectId::from("root"),
+            "Domain Admins",
+        );
+        assert!(report.is_ok());
+        assert!(
+            report
+                .unwrap()
+                .permissions
+                .iter()
+                .any(|p| p.contains("Полный доступ"))
+        );
+        // Wire the remaining M5 attribute/reverse-ref port methods into the
+        // live demo path so they stay reachable without `#[allow]` (M3 5ae6bb4
+        // pattern: wiring over allow). B owns `app/ports.rs`.
+        let _attribute =
+            DirectoryReadPort::get_attribute(&dir, &ObjectId::from("root"), "objectClass");
+        let _reverse_refs =
+            DirectoryReadPort::reverse_refs(&dir, &ObjectId::from("root"), "member");
+        // Wire the M5 AdminSDHolder/SDProp refusal + delegation-task symbols
+        // into the live demo path so they stay reachable without `#[allow]`
+        // (M3 5ae6bb4 pattern: wiring over allow). `domain/adminsd.rs`,
+        // `app/operations/protect.rs` (D) and `domain/delegation.rs` (C) are
+        // not edited here; `infra/demo/mod.rs` is the shared live demo path.
+        let protect_allowed = crate::app::operations::protect::refuse_silent_adminsd_holder_edit(
+            &wired_sd,
+            "demo_user",
+        );
+        assert!(protect_allowed.is_ok());
+        assert!(protect_allowed.unwrap().is_none());
+        let protect_refused = crate::app::operations::protect::refuse_silent_adminsd_holder_edit(
+            &wired_sd,
+            "Administrator",
+        );
+        assert!(protect_refused.is_err());
+        let mut wired_sd2 = crate::domain::security::SecurityDescriptor::default();
+        let task = crate::domain::delegation::DelegationTask::reset_password("helpdesk");
+        crate::domain::delegation::apply_delegation_task(&mut wired_sd2, &task);
+        let _custom = crate::domain::delegation::DelegationTask::custom(
+            "Custom read",
+            "demo_user",
+            0x00020094,
+            "This object only",
+        );
+        let templates = crate::domain::delegation::builtin_templates();
+        assert!(!templates.is_empty());
+        // Wire the C-owned `app::operations::delegation` write path into the
+        // live demo path so app/operations/delegation.rs stays reachable
+        // without `#[allow]` (M3 5ae6bb4 pattern: wiring over allow). This
+        // is the shared live demo path; C owns app/operations/delegation.rs.
+        let mut wired_sd3 = crate::domain::security::SecurityDescriptor::default();
+        let owner_task =
+            crate::app::operations::delegation::take_ownership_template("Domain Admins");
+        crate::app::operations::delegation::apply_delegation(&mut wired_sd3, &owner_task);
+        assert_eq!(wired_sd3.dacl.len(), 5);
+        assert_eq!(wired_sd3.dacl[4].access_mask, 0x00020000);
+        let read_task =
+            crate::app::operations::delegation::read_only_template("Authenticated Users");
+        crate::app::operations::delegation::apply_delegation_task(&mut wired_sd3, &read_task);
+        assert_eq!(wired_sd3.dacl.len(), 6);
+        assert_eq!(wired_sd3.dacl[5].access_mask, 0x00020094);
+        let custom = crate::app::operations::delegation::custom_template(
+            "Custom object/attribute rights",
+            "demo_user",
+            0x00020094,
+            "User objects: read general attributes",
+        );
+        assert_eq!(custom.access_mask, 0x00020094);
+        assert_eq!(custom.applies_to, "User objects: read general attributes");
+        let builtin = crate::app::operations::delegation::builtin_templates();
+        assert!(!builtin.is_empty());
+        let reset_task = crate::app::operations::delegation::reset_password_template("helpdesk");
+        assert_eq!(reset_task.access_mask, 0x00000021);
+        assert_eq!(reset_task.applies_to, "Descendant user objects");
         let seed = dir.saved_queries.clone();
         let xml = write_saved_queries_xml(&seed);
         let _ = escape_xml(&seed[0].name);

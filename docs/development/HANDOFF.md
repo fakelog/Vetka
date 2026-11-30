@@ -1,15 +1,16 @@
 # Vetka — migration handoff to Fabro (written at stop, UTC 2026-11-30T12:35Z)
 
 ## Product state
-Vetka is a Rust/Slint desktop ADUC-replacement. Milestones M0–M2 and **M3, M4, M5** are
-landed + verified. **M5 gate is CLOSED** (this docs update lands on the reviewed checkpoint
-`a23ee8d6698d41124af7ce425e7bd5bc76d77c54`): `cargo check --workspace --locked --features ldap`
+Vetka is a Rust/Slint desktop ADUC-replacement. Milestones M0–M2 and **M3, M4, M5, M6** are
+landed + verified. **M5 gate is CLOSED** (docs update landed on the reviewed checkpoint
+`a23ee8d6698d41124af7ce425e7bd5bc76d77c54`); **M6 gate is CLOSED** (this docs update lands on the
+reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`): `cargo check --workspace --locked --features ldap`
 emits **24 lib warnings (0 new vs the accepted 27 baseline)**, `cargo test --workspace --locked --features ldap`
-= **186 passed / 0 failed** (2 skipped, lab-gated), `cargo fmt --all -- --check` exit 0, 0 errors;
+= **235 passed / 0 failed** (2 skipped, lab-gated), `cargo fmt --all -- --check` exit 0, 0 errors;
 the owed independent Review of the integrated tree is done (not implementer sign-off) and the
-docs update (progress.md M5 DONE + feature-matrix M5 rows vs M4 baseline + roadmap M5 line) is
-applied by the Docs node. **Next stage = M6** (Domain, DC, RODC, FSMO); M6–M9 are staged
-scripts (`.fabro/workflows/production/...`), not launched — M6 starts only after this M5
+docs update (progress.md M6 DONE + feature-matrix M6 rows vs M5 baseline + roadmap M6 line) is
+applied by the Docs node. **Next stage = M7** (Extensions & platforms: LAPS/BitLocker); M7–M9 are
+staged scripts (`.fabro/workflows/production/...`), not launched — M7 starts only after this M6
 gate-closure lands (AGENTS.md §1).
 
 ## Completed & verified stages
@@ -20,10 +21,16 @@ gate-closure lands (AGENTS.md §1).
 - **M5 feature commit** — `94923fa` (17 files, +834/−33, 0 compile errors) + sync commit
   `e16dbb3` (1 doc-comment line). Tree is clean (git status non-doc/non-script dirty = 0)
   and matches the on-disk produced M5 work.
+- **M6** — integrated tree reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9` (domain/DFL/FFL page
+  model + FSMO transfer write path; RODC pre-create/PRP/prefill/decommission model + write path;
+  in-forest cross-domain move model + write path; metadata-cleanup platform mechanism; demo-path
+  wiring). 235 tests green, 0 new warnings vs 27, fmt clean, independent Review done.
 
 ## Incomplete tasks / stranded changes
-- **M5 gate closure — DONE (this docs update).** The 0-new-warnings gate closed at 24 vs 27
-  baseline (0 new); 186 tests passed / 0 failed; independent Review of the integrated tree done.
+- **M5 gate closure — DONE.** The 0-new-warnings gate closed at 24 vs 27 baseline (0 new); 186
+  tests passed / 0 failed; independent Review of the integrated tree done.
+- **M6 gate closure — DONE (this docs update).** The 0-new-warnings gate closed at 24 vs 27
+  baseline (0 new); 235 tests passed / 0 failed; independent Review of the integrated tree done.
   The stranded-changes inventory below is preserved as history of the pre-closure state.
   A partial, **unverified** warning-fix attempt (fold dead `cfg(test)` imports, drop the
   dead `AttributeValue` import in `src/ui/properties/mod.rs`, wire `delegation`/
@@ -124,11 +131,11 @@ cargo fmt --all -- --check                                 # exit 0
   M6–M9 scripts staged on disk, not launched.
 
 ## Exact next task
-M5 gate closure is complete (this docs update on checkpoint `a23ee8d6698d41124af7ce425e7bd5bc76d77c54`).
-The next stage is **M6** (Domain, DC, RODC, FSMO): `workflow`-launch the M6 production node
-(`.fabro/workflows/production/...`, real call, §11 lifted) and continue M6→M7→M8→M9, each
-gated on the prior milestone's gate-closure commit landing (AGENTS.md §1). M6 may start only
-because the M5 gate is now closed.
+M6 gate closure is complete (this docs update on checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`).
+The next stage is **M7** (Extensions & platforms: LAPS tab + BitLocker Recovery Password Viewer):
+`workflow`-launch the M7 production node (`.fabro/workflows/production/...`, real call, §11
+lifted) and continue M7→M8→M9, each gated on the prior milestone's gate-closure commit landing
+(AGENTS.md §1). M7 may start only because the M6 gate is now closed.
 Historical note (superseded): the pre-closure "consolidated M5 warning-fix cycle" described
 in earlier handoffs is done — do not re-run it; do NOT resume the abandoned
 `wip/m5-warning-fix-unverified` branch.

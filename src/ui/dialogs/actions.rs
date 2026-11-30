@@ -239,7 +239,7 @@ impl ResetPasswordDialogController {
                         .submit(provider, &user_id)
                     });
                     match res {
-                        Ok(()) => {
+                        Ok(_message) => {
                             let _ = d.hide();
                             on_success();
                         }
@@ -356,7 +356,7 @@ impl MoveDialogController {
                         ObjectChange::Move(&target).submit(provider, &object_id)
                     });
                     match res {
-                        Ok(()) => {
+                        Ok(_message) => {
                             let _ = d.hide();
                             on_success();
                         }
@@ -447,7 +447,7 @@ impl RenameDialogController {
                         ObjectChange::Rename(&new_name).submit(provider, &object_id)
                     });
                     match res {
-                        Ok(()) => {
+                        Ok(_message) => {
                             let _ = d.hide();
                             on_success();
                         }
@@ -528,7 +528,7 @@ impl DeleteConfirmDialogController {
                         ObjectChange::Delete(mode).submit(provider, &object_id)
                     });
                     match res {
-                        Ok(()) => {
+                        Ok(_message) => {
                             let _ = d.hide();
                             on_success();
                         }
@@ -586,14 +586,20 @@ impl FsmoDialogController {
                 if let Some(d) = d.upgrade() {
                     let target_dc = d.get_active_dc().to_string();
                     let res = run_write(&mut *dir.borrow_mut(), |provider| {
+                        let confirm = match role_name.as_str() {
+                            "rid_master" => "RID Master",
+                            "pdc_emulator" => "PDC Emulator",
+                            "infrastructure_master" => "Infrastructure Master",
+                            _ => role_name.as_str(),
+                        };
                         DomainChange::TransferRole {
                             role: role_name.as_str(),
                             target: &target_dc,
                         }
-                        .submit(provider)
+                        .submit(provider, confirm)
                     });
                     match res {
-                        Ok(()) => {
+                        Ok(_message) => {
                             let info = dir.borrow().domain_info();
                             d.set_rid_master(info.fsmo.rid_master.into());
                             d.set_pdc_emulator(info.fsmo.pdc_emulator.into());
@@ -711,10 +717,10 @@ impl RaiseDflDialogController {
                     let levels = d.get_available_levels();
                     if let Some(level) = levels.row_data(idx as usize) {
                         let res = run_write(&mut *dir.borrow_mut(), |provider| {
-                            DomainChange::RaiseLevel(level.as_str()).submit(provider)
+                            DomainChange::RaiseLevel(level.as_str()).submit(provider, "")
                         });
                         match res {
-                            Ok(()) => {
+                            Ok(_message) => {
                                 d.set_current_level(level);
                                 d.set_status_message(
                                     "Функциональный уровень домена успешно повышен.".into(),

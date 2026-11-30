@@ -27,16 +27,20 @@ slint::slint! {
 }
 
 pub mod computer;
+pub mod domain;
 pub mod editor;
 pub mod effective_access;
 pub mod group;
 pub mod multi;
 pub mod ou;
 pub mod resource;
+pub mod rodc;
 pub mod security;
 pub mod user;
 
+pub use domain::{domain_role_model, forest_role_rows, known_levels, role_count};
 pub use effective_access::{render_effective_access, render_effective_access_summary};
+pub use rodc::{decommission_branches, prp_decisions, rodc_page_model};
 
 pub use computer::show_computer_properties;
 pub use group::show_group_properties;

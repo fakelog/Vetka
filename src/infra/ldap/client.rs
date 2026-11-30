@@ -723,7 +723,6 @@ impl DirectoryWritePort for LdapDirectory {
             DirectoryErrorCode::Unsupported,
         ))
     }
-
     fn raise_dfl(&mut self, _new_level: &str) -> Result<(), DirectoryError> {
         // M6 scope: rewriting msDS-Behavior-Version needs a real DC. Stage 2
         // reports Unsupported.

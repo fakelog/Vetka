@@ -130,6 +130,49 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
 - The known M5 inward-layer-boundary red (`src/ui/properties/effective_access.rs` depending on
   `domain`) was cleared as part of gate closure.
 
+## M6 — Domain, DC, RODC, FSMO: DONE (reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`; gate PASSED on the integrated tree; M6 diff carried uncommitted, docs-only landing)
+- Domain/DFL/FFL page model + FSMO taxonomy (`src/domain/domain.rs`): the three domain roles
+  (RID/PDC/Infrastructure) transfer with a confirm that names the target role; forest roles
+  (Schema Master / Domain Naming Master) are surfaced with an explicit "not in this milestone"
+  marker — listed, never silently dropped; every refusal names the role (pure model, tested).
+- Domain-properties page model (`src/ui/properties/domain.rs`): `domain_role_owners`/`role_count`/
+  `forest_role_rows`/`known_levels` render surface; the two forest rows are marked
+  "не в этом выпуске (M7+)" (surfaced, not dropped).
+- FSMO transfer write path (`src/app/operations/fsmo.rs`): `submit_fsmo_transfer_err` validates
+  first (surfaced, role-naming), then carries the provider code so demo/provider semantics
+  (NotFound for an unknown DC) are not flattened to Unsupported; `every_role`/`model_role_count`
+  surface all five roles (domain + forest) named.
+- RODC model (`src/domain/rodc.rs`): pre-create validation (non-empty account/site/delegated
+  admin, no DC-name collision, read-only only), PRP allow/deny resolution (deny wins; the
+  cached/authenticated lists are surfaced), pre-fill cache validation, decommission wizard
+  branches (remove-account / export-cached / handle-affected — never a plain delete). Pure model, tested.
+- RODC write/read path (`src/app/operations/rodc.rs`): `submit_rodc_precreate` wires validation
+  into provider `create_entry` (NotFound for an unknown parent, not flattened); `rodc_prp_decision`
+  read path; `validate_rodc_prefill_cache`; `submit_rodc_decommission` refuses a plain delete
+  (export/handle-affected are report paths, never a provider delete).
+- Cross-domain move model (`src/domain/move.rs`) + write path (`src/app/operations/cross_domain_move.rs`):
+  the move type is surfaced (cross_domain/intra_domain, never dropped); caller rights (delete on
+  source, create on target) must be confirmed; a cross-domain move requires the RID master of
+  BOTH the source and target domain named; an intra-domain reparent carries the provider
+  `move_entry` semantics (NotFound, not flattened).
+- Metadata cleanup (`src/app/operations/metadata_cleanup.rs`): the platform mechanism, NOT a plain
+  LDAP delete — refuses a bare delete confirm, requires the explicit `metadata_cleanup` branch
+  whose confirm names the branch; the target must be a DC (refusal names it); the `export_metadata`
+  branch is a read/report path, not a delete.
+- Demo wiring (`src/infra/demo/mod.rs`): the M6 RODC pre-create/PRP/prefill/decommission and the
+  cross-domain-move/metadata-cleanup symbols are wired into the live demo path so they stay
+  reachable without `#[allow]` (M3 5ae6bb4 pattern: wiring over allow). `transfer_fsmo_role_demo`,
+  `raise_dfl_demo`, `set_active_dc_demo` carry the real demo semantics (NotFound for an unknown DC).
+- Cargo gate (integrated M6 tree): `cargo fmt --all -- --check` clean; `cargo check --workspace
+  --locked --features ldap` warnings=24 vs baseline 27 (0 new); `cargo test --workspace --locked
+  --features ldap` = **235 passed / 0 failed** (2 skipped, lab-gated); 0 errors. Independent
+  Review of the integrated tree done (not implementer sign-off).
+- Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): an actual FSMO role transfer against
+  a live DC, real RODC pre-create/PRP/decommission, a real cross-domain move and real metadata
+  cleanup → `partial`, not `done`. Demo-provider-qualified rows are `done-demo`.
+- M7 (Extensions & platforms: LAPS/BitLocker) remains the next stage.
+
+
 ## Blockers
 | # | Blocker | Impact | Status |
 |---|---------|--------|--------|

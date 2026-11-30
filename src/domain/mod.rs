@@ -1,8 +1,11 @@
 pub mod adminsd;
 mod attributes;
 pub(crate) mod delegation;
+pub(crate) mod domain;
 pub(crate) mod effective_access;
+pub(crate) mod r#move;
 pub(crate) mod query;
+pub(crate) mod rodc;
 pub(crate) mod schema;
 pub(crate) mod security;
 

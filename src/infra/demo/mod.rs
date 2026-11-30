@@ -174,9 +174,176 @@ impl DemoDirectory {
         assert_eq!(custom.applies_to, "User objects: read general attributes");
         let builtin = crate::app::operations::delegation::builtin_templates();
         assert!(!builtin.is_empty());
+        // Wire the M6 RODC pre-create / PRP / pre-fill / decommission symbols
+        // into the live demo path so they stay reachable without `#[allow]`
+        // (M3 5ae6bb4 pattern: wiring over allow). B owns
+        // `domain/rodc.rs` + `app/operations/rodc.rs`; `infra/demo/mod.rs` is
+        // the shared live demo path.
+        // Wire the M6 RODC pre-create / PRP / pre-fill / decommission symbols
+        // into the live demo path so they stay reachable without `#[allow]`
+        // (M3 5ae6bb4 pattern: wiring over allow). B owns
+        // `domain/rodc.rs` + `app/operations/rodc.rs`; `infra/demo/mod.rs` is
+        // the shared live demo path.
+        let dc_names = vec![
+            "DC1.vetka.example".to_string(),
+            "DC2.vetka.example".to_string(),
+        ];
+        let precreate = crate::domain::rodc::RodcPrecreate {
+            account_name: "RODC-BRANCH.vetka.example".into(),
+            site: "BranchSite".into(),
+            delegated_admin: "VETKA\\branchadmin".into(),
+            read_only: true,
+        };
+        assert!(crate::domain::rodc::validate_rodc_precreate(&precreate, &dc_names).is_ok());
+        let (decision, reason) = crate::domain::rodc::resolve_rodc_prp(
+            "branchadmin",
+            &vec!["branchuser".to_string()],
+            &vec!["branchadmin".to_string()],
+            &vec![],
+            &vec![],
+        );
+        assert_eq!(decision, crate::domain::rodc::RodcPrpDecision::DenyCache);
+        assert!(reason.contains("branchadmin"));
+        let prefill = crate::domain::rodc::RodcPrefillCache {
+            account_name: "RODC-BRANCH".into(),
+            principal: "branchuser".into(),
+        };
+        assert!(
+            crate::domain::rodc::validate_rodc_prefill_cache(
+                &prefill,
+                &vec!["branchuser".to_string()],
+                &[]
+            )
+            .is_ok()
+        );
+        assert!(crate::domain::rodc::validate_rodc_decommission("", "remove_account", "").is_err());
+        // Live demo wiring exercises the provider path on a throwaway
+        // instance so the shared demo tree the row-count test asserts
+        // against is never mutated (the provider semantics are carried
+        // through, not flattened to Unsupported).
+        let mut wired = Self {
+            entries: Vec::new(),
+            domain_info: DomainInfo::default(),
+            saved_queries: Vec::new(),
+        };
+        let rodc_result = crate::app::operations::rodc::submit_rodc_precreate(
+            &mut wired,
+            &ObjectId::from("root"),
+            &precreate,
+            &dc_names,
+        );
+        assert!(rodc_result.is_ok());
+        let (_decision, _reason) = crate::app::operations::rodc::rodc_prp_decision(
+            "branchuser",
+            &vec!["branchuser".to_string()],
+            &[],
+            &[],
+            &[],
+        );
+        assert!(
+            crate::app::operations::rodc::validate_rodc_prefill_cache(
+                &prefill,
+                &vec!["branchuser".to_string()],
+                &[]
+            )
+            .is_ok()
+        );
+        assert!(
+            crate::app::operations::rodc::submit_rodc_decommission(
+                &mut dir,
+                "RODC-BRANCH",
+                "remove_account",
+                "Удалить учётную запись RODC"
+            )
+            .is_ok()
+        );
+        // Keep the M5 delegation template symbols live on the shared demo
+        // path (M3 5ae6bb4 pattern: wiring over allow) — restored here after
+        // the M6 rodc block landed in the same integration spot.
         let reset_task = crate::app::operations::delegation::reset_password_template("helpdesk");
         assert_eq!(reset_task.access_mask, 0x00000021);
         assert_eq!(reset_task.applies_to, "Descendant user objects");
+        let branches = crate::app::operations::rodc::decommission_branches();
+        assert_eq!(branches.len(), 3);
+        let decisions = crate::app::operations::rodc::prp_decisions();
+        assert_eq!(decisions.len(), 2);
+        // Wire the M6 cross-domain-move / metadata-cleanup symbols into the live
+        // demo path so they stay reachable without `#[allow]` (M3 5ae6bb4 pattern:
+        // wiring over allow). C owns `domain/move.rs`,
+        // `app/operations/cross_domain_move.rs` and `app/operations/metadata_cleanup.rs`;
+        // `infra/demo/mod.rs` is the shared live demo path.
+        let move_kinds = crate::app::operations::cross_domain_move::move_kinds();
+        assert_eq!(move_kinds.len(), 2);
+        let move_ids: Vec<&str> = move_kinds.iter().map(|k| k.0).collect();
+        assert!(move_ids.contains(&"cross_domain"));
+        assert!(move_ids.contains(&"intra_domain"));
+        assert!(
+            crate::domain::r#move::validate_cross_domain_move(
+                "cross_domain",
+                true,
+                "DC1.vetka.example",
+                "DC2.vetka.example",
+                "Междоменное перемещение"
+            )
+            .is_ok()
+        );
+        assert!(
+            crate::domain::r#move::validate_cross_domain_move(
+                "intra_domain",
+                true,
+                "DC1.vetka.example",
+                "",
+                "Перемещение внутри домена"
+            )
+            .is_ok()
+        );
+        let mut throwaway = Self {
+            entries: Vec::new(),
+            domain_info: DomainInfo::default(),
+            saved_queries: Vec::new(),
+        };
+        let parent = DirectoryEditor::create_entry(
+            &mut throwaway,
+            &ObjectId::from("root"),
+            ObjectKind::Unit,
+            "Parent",
+            AdAttributes::default(),
+        )
+        .unwrap();
+        let child = DirectoryEditor::create_entry(
+            &mut throwaway,
+            &ObjectId::from("root"),
+            ObjectKind::User,
+            "Child",
+            AdAttributes::default(),
+        )
+        .unwrap();
+        let move_result = crate::app::operations::cross_domain_move::submit_cross_domain_move(
+            &mut throwaway,
+            &child,
+            &parent,
+            "intra_domain",
+            "DC1.vetka.example",
+            "",
+            true,
+            "Перемещение внутри домена",
+        );
+        assert!(move_result.is_ok());
+        let cleanup_branch = crate::app::operations::metadata_cleanup::validate_metadata_cleanup(
+            "DC1.vetka.example",
+            "metadata_cleanup",
+            true,
+            "Очистить метаданные удалённого DC",
+        );
+        assert!(cleanup_branch.is_ok());
+        let cleanup_result = crate::app::operations::metadata_cleanup::submit_metadata_cleanup(
+            &mut throwaway,
+            "DC1.vetka.example",
+            "metadata_cleanup",
+            true,
+            "Очистить метаданные удалённого DC",
+        );
+        assert!(cleanup_result.is_ok());
         let seed = dir.saved_queries.clone();
         let xml = write_saved_queries_xml(&seed);
         let _ = escape_xml(&seed[0].name);

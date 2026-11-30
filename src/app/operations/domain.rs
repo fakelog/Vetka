@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use crate::app::{
     contracts::{DirectoryError, ObjectId, WindowId, WindowResult},
+    operations::fsmo,
     ports::DirectoryWritePort,
 };
 
@@ -14,10 +15,17 @@ impl DomainChange<'_> {
     pub(crate) fn submit(
         self,
         provider: &mut impl DirectoryWritePort,
-    ) -> Result<(), DirectoryError> {
+        confirm: &str,
+    ) -> Result<String, DirectoryError> {
         match self {
-            Self::TransferRole { role, target } => provider.transfer_fsmo_role(role, target),
-            Self::RaiseLevel(level) => provider.raise_dfl(level),
+            Self::TransferRole { role, target } => {
+                let _message = fsmo::submit_fsmo_transfer_err(provider, role, target, confirm)?;
+                Ok(_message)
+            }
+            Self::RaiseLevel(level) => {
+                provider.raise_dfl(level)?;
+                Ok(format!("Функциональный уровень домена повышен до {level}"))
+            }
         }
     }
 }
@@ -66,7 +74,7 @@ mod tests {
             role: "pdc_emulator",
             target,
         }
-        .submit(&mut demo)
+        .submit(&mut demo, "PDC Emulator")
         .unwrap();
         assert_eq!(
             DirectoryReadPort::domain_info(&demo)
@@ -76,7 +84,9 @@ mod tests {
             target
         );
         let level = "Windows Server 2025";
-        DomainChange::RaiseLevel(level).submit(&mut demo).unwrap();
+        DomainChange::RaiseLevel(level)
+            .submit(&mut demo, "")
+            .unwrap();
         assert_eq!(DirectoryReadPort::domain_info(&demo).unwrap().dfl, level);
     }
 
@@ -107,7 +117,7 @@ mod tests {
                 role: "pdc_emulator",
                 target: ""
             }
-            .submit(&mut demo)
+            .submit(&mut demo, "PDC Emulator")
             .unwrap_err()
             .code,
             DirectoryErrorCode::NotFound

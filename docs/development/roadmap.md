@@ -121,13 +121,16 @@ M3 scope, not claimed done.
 - Gate: `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap` warnings=24 vs 27 baseline (0 new); `cargo test --workspace --locked --features ldap` = 186 passed / 0 failed (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done.
 - The known M5 inward-layer-boundary red (`src/ui/properties/effective_access.rs` depending on `domain`) was cleared as part of gate closure. M6 remains the next stage.
 
-## M6 — Domain, DC, RODC, FSMO (5-9 wk)
-- Domain properties, DFL/FFL pages, RID/PDC/Infrastructure transfer with confirm
-  (forest roles tracked, not in this milestone).
-- RODC pre-create, PRP (allow/deny cache, cached/Authenticated list), pre-fill
-  cache, RODC decommission wizard branches.
-- Metadata cleanup for removed DC (platform mechanism, not plain LDAP delete).
-- Cross-domain move in-forest: type, rights, RID-Master both domains.
+## M6 — Domain, DC, RODC, FSMO (5-9 wk) — **DONE** (reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`; gate PASSED on the integrated tree; M6 diff carried uncommitted, docs-only landing)
+- Domain/DFL/FFL page model + FSMO taxonomy (`src/domain/domain.rs`): three domain roles (RID/PDC/Infrastructure) transfer with a confirm naming the target role; forest roles (Schema/Domain-Naming) surfaced with an explicit "not in this milestone" marker — never silently dropped; every refusal names the role (pure model, tested).
+- Domain-properties page model (`src/ui/properties/domain.rs`): `domain_role_owners`/`role_count`/`forest_role_rows`/`known_levels` render surface; the two forest rows marked "не в этом выпуске (M7+)".
+- FSMO transfer write path (`src/app/operations/fsmo.rs`): validation-first, role-naming refusals; provider `transfer_fsmo_role` semantics carried (NotFound for an unknown DC, not flattened to Unsupported); all five roles surfaced named.
+- RODC model (`src/domain/rodc.rs`) + write/read path (`src/app/operations/rodc.rs`): pre-create validation (non-empty account/site/delegated admin, no DC-name collision, read-only only), PRP allow/deny resolution (deny wins; cached/authenticated lists surfaced), pre-fill cache validation, decommission wizard branches (remove-account/export-cached/handle-affected — never a plain delete). Demo tests green.
+- Cross-domain move model (`src/domain/move.rs`) + write path (`src/app/operations/cross_domain_move.rs`): move type surfaced (cross_domain/intra_domain, never dropped); caller rights (delete-source/create-target) must be confirmed; cross-domain move requires the RID master of BOTH domains named; intra-domain reparent carries provider `move_entry` NotFound semantics.
+- Metadata cleanup (`src/app/operations/metadata_cleanup.rs`): platform mechanism, NOT a plain LDAP delete — refuses a bare delete confirm, requires the explicit `metadata_cleanup` branch whose confirm names the branch; target must be a DC (refusal names it); `export_metadata` is a read/report path.
+- Demo wiring (`src/infra/demo/mod.rs`): M6 RODC pre-create/PRP/prefill/decommission and cross-domain-move/metadata-cleanup symbols wired into the live demo path (reachable without `#[allow]`).
+- Gate: `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap` warnings=24 vs 27 baseline (0 new); `cargo test --workspace --locked --features ldap` = 235 passed / 0 failed (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done.
+- Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): actual FSMO transfer, real RODC pre-create/PRP/decommission, real cross-domain move, real metadata cleanup → `partial`, not `done`. M7 remains the next stage.
 
 ## M7 — Extensions & platforms (6-12 wk)
 - LAPS tab (read/copy/expiry/expire-now; encrypted variant rights).

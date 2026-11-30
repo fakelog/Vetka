@@ -366,7 +366,6 @@ impl DirectoryWritePort for SessionDirectory {
             DirectoryWritePort::transfer_fsmo_role(provider, role_name, target_dc)
         })
     }
-
     fn raise_dfl(&mut self, new_level: &str) -> Result<(), DirectoryError> {
         self.write(DirectoryOperation::RaiseDfl, |provider| {
             DirectoryWritePort::raise_dfl(provider, new_level)

@@ -45,6 +45,7 @@ impl DemoDirectory {
                     include_subcontainers: true,
                     ldap_filter:
                         "(&(objectClass=user)(userAccountControl:1.2.840.113556.1.4.803:=2))".into(),
+                    folder: None,
                 },
                 SavedQuery {
                     id: "sq_it_staff".into(),
@@ -53,6 +54,7 @@ impl DemoDirectory {
                     root_container: ObjectId::from("root"),
                     include_subcontainers: true,
                     ldap_filter: "(&(objectClass=user)(department=ИТ*))".into(),
+                    folder: None,
                 },
             ],
         };
@@ -994,6 +996,62 @@ impl DemoDirectory {
         self.saved_queries.push(query);
         Ok(())
     }
+
+    fn rename_saved_query_demo(&mut self, id: &str, new_name: &str) -> Result<(), DemoError> {
+        crate::domain::query::update_saved_query(
+            &mut self.saved_queries,
+            id,
+            Some(new_name),
+            None,
+            None,
+            None,
+        )
+        .map_err(|message| {
+            if message.contains("not found") {
+                DemoError::new(
+                    DirectoryOperation::RenameSavedQuery,
+                    DirectoryErrorCode::NotFound,
+                    "Сохранённый запрос не найден",
+                )
+            } else {
+                DemoError::new(
+                    DirectoryOperation::RenameSavedQuery,
+                    DirectoryErrorCode::Unexpected,
+                    message,
+                )
+            }
+        })
+    }
+
+    fn move_saved_query_folder_demo(
+        &mut self,
+        id: &str,
+        folder: Option<&str>,
+    ) -> Result<(), DemoError> {
+        let query = self
+            .saved_queries
+            .iter_mut()
+            .find(|q| q.id == id)
+            .ok_or_else(|| {
+                DemoError::new(
+                    DirectoryOperation::MoveSavedQueryFolder,
+                    DirectoryErrorCode::NotFound,
+                    "Сохранённый запрос не найден",
+                )
+            })?;
+        query.folder = folder.map(|s| s.to_string());
+        Ok(())
+    }
+
+    fn delete_saved_query_demo(&mut self, id: &str) -> Result<(), DemoError> {
+        crate::domain::query::delete_saved_query(&mut self.saved_queries, id).map_err(|message| {
+            DemoError::new(
+                DirectoryOperation::DeleteSavedQuery,
+                DirectoryErrorCode::NotFound,
+                message,
+            )
+        })
+    }
 }
 
 impl DirectoryEditor for DemoDirectory {
@@ -1090,6 +1148,21 @@ impl DirectoryEditor for DemoDirectory {
         self.add_saved_query_demo(query)
             .map_err(|error| error.legacy_message)
     }
+
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), String> {
+        self.rename_saved_query_demo(id, new_name)
+            .map_err(|error| error.legacy_message)
+    }
+
+    fn move_saved_query_folder(&mut self, id: &str, folder: Option<&str>) -> Result<(), String> {
+        self.move_saved_query_folder_demo(id, folder)
+            .map_err(|error| error.legacy_message)
+    }
+
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), String> {
+        self.delete_saved_query_demo(id)
+            .map_err(|error| error.legacy_message)
+    }
 }
 
 impl DirectoryWritePort for DemoDirectory {
@@ -1176,6 +1249,25 @@ impl DirectoryWritePort for DemoDirectory {
 
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError> {
         self.add_saved_query_demo(query)
+            .map_err(|error| error.error)
+    }
+
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), DirectoryError> {
+        self.rename_saved_query_demo(id, new_name)
+            .map_err(|error| error.error)
+    }
+
+    fn move_saved_query_folder(
+        &mut self,
+        id: &str,
+        folder: Option<&str>,
+    ) -> Result<(), DirectoryError> {
+        self.move_saved_query_folder_demo(id, folder)
+            .map_err(|error| error.error)
+    }
+
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), DirectoryError> {
+        self.delete_saved_query_demo(id)
             .map_err(|error| error.error)
     }
 }

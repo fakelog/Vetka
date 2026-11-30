@@ -13,7 +13,7 @@ export const meta = {
   ],
 };
 
-const MODEL = "gigachat/GigaChat-4-708B-A41B";
+const MODEL = "gigachat/gigachat-708b";
 const REPO = "/home/fakelog/Проекты/Vetka";
 
 const CONTRACT = `
@@ -54,8 +54,9 @@ const implement = await parallel([
   () =>
     agent(
       `Vetka M3 stage 2 - YOUR FILES: src/ui/dialogs/actions.rs + src/ui/properties/group.rs + src/ui/dialogs/tests.rs ONLY. ${CONTRACT} Step 0: git diff HEAD --stat; preserve stage-1 saved-queries + dangerous-confirm naming changes (ADD, never revert). Tasks: (1) group membership card: add_member/remove_member buttons wired through existing DirectoryWritePort methods (pattern: add_saved_query at actions.rs:153); e2e test on demo provider: add member -> group member count +1, remove -> back. (2) enable/disable toggle: set_enabled wired to a checkbox/toggle; e2e: toggle off -> entry disabled flag flips, toggle on -> back. (3) rename/move: rename + move_entry wired with a confirm naming the target object; e2e: rename -> new name in list, move -> parent id changes. (4) every confirm message (remember stage 1 already named targets for FSMO/password/bulk-delete) must contain the target name; add a test asserting the message string contains the object name. Run the dialog test suite, paste result lines. Do NOT touch domain/query.rs, search/mod.rs, catalog/, infra/ldap, app/operations/bulk.rs.`,
-      { label: "impl-group-enable-rename-ui", phase: "Implement", model: MODEL },
-    ]),
+      { label: "impl-group-enable-rename-ui", phase: "Implement", model: MODEL }
+    )
+  ]
 );
 
 phase("Integrate");

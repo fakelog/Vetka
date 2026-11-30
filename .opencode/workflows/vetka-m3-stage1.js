@@ -13,7 +13,7 @@ export const meta = {
   ],
 };
 
-const MODEL = "gigachat/GigaChat-4-708B-A41B";
+const MODEL = "gigachat/gigachat-708b";
 const REPO = "/home/fakelog/Проекты/Vetka";
 
 const CONTRACT = `
@@ -66,8 +66,9 @@ Tasks: make the committed AuthSession/AuthKind live in the demo path: (1) find w
     agent(
       `Vetka M3 stage 1 — YOUR FILES: src/app/operations/bulk.rs (NEW) + src/app/operations/mod.rs (add pub mod bulk) ONLY. ${CONTRACT}
 Tasks: implement the bulk engine: BulkOp enum, PerGuidReport struct (outcome enum Changed/Skipped/Denied/Unknown + detail String), run_bulk(dir: &mut dyn DirectoryWritePort, targets: &[ObjectId], op: &BulkOp) -> Vec<PerGuidReport> mapping DirectoryError code PermissionDenied=>Denied, NotFound/NoData=>Skipped, other Err=>Unknown, Ok=>Changed. Compose ONLY existing port methods (update/reset_password/set_enabled/add_member/remove_member already exist on DemoDirectory — do NOT touch demo/mod.rs). Tests in the same file (cfg(test) mod): describe on 3 demo users (2 changed, 1 missing=>skipped), set_enabled disabled, reset_password with must_change+unlock, add_member/denied path (construct a DirectoryError with PermissionDenied and a fake dir impl — simplest: a minimal in-file test double implementing DirectoryWritePort that returns PermissionDenied for one guid, Ok for others; avoid touching demo/mod.rs). Run cargo test -p vetka --lib app::operations::bulk and paste result lines.`,
-      { label: "impl-bulk-engine", phase: "Implement", model: MODEL },
-    ]),
+      { label: "impl-bulk-engine", phase: "Implement", model: MODEL }
+    )
+  ]
 );
 
 phase("Integrate");

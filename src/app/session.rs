@@ -41,6 +41,16 @@ impl AuthSession {
         !matches!(self.kind, AuthKind::None) && !self.binding
     }
 
+    pub fn login_sso_for_demo(&mut self) {
+        self.kind = AuthKind::Sso;
+        self.display_name = "Vetka demo (SSO)".into();
+        self.binding = false;
+    }
+
+    pub fn logout_demo(&mut self) {
+        self.logout();
+    }
+
     pub fn login_sso(&mut self, display_name: String) {
         self.kind = AuthKind::Sso;
         self.display_name = display_name;
@@ -110,14 +120,27 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     pub(crate) fn auth_mut(&mut self) -> &mut AuthSession {
         &mut self.auth
     }
+
+    fn require_auth(&self) -> Result<(), AppError> {
+        if self.auth.is_authenticated() {
+            return Ok(());
+        }
+        Err(AppError::OperationFailed {
+            operation: DirectoryOperation::Update,
+            code: DirectoryErrorCode::PermissionDenied,
+            recovery: Recovery::Close,
+        })
+    }
 }
 
 impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     pub(crate) fn new(id: SessionId, provider: P) -> Self {
+        let mut auth = AuthSession::new();
+        auth.login_sso_for_demo();
         Self {
             id,
             provider,
-            auth: AuthSession::new(),
+            auth,
             catalog_handler: None,
             properties_handler: None,
             search_handler: None,
@@ -224,6 +247,9 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     }
 
     fn dispatch_operations(&mut self, command: OperationsCommand) -> AppUpdate {
+        if let Err(error) = self.require_auth() {
+            return show_error(error);
+        }
         match command {
             OperationsCommand::StoreSelection { ids, cut } => {
                 if ids.is_empty() {
@@ -819,6 +845,29 @@ fn bulk_snapshot(
 mod tests {
     use super::*;
     use crate::infra::demo::DemoDirectory;
+
+    #[test]
+    fn demo_login_logout_round_trip_clears_auth() {
+        let mut session = Session::new(SessionId(1), DemoDirectory::new());
+        assert!(session.auth().is_authenticated());
+        assert!(matches!(session.auth().kind, AuthKind::Sso));
+        assert_eq!(session.auth().display_name, "Vetka demo (SSO)");
+
+        session.auth_mut().begin_bind();
+        assert!(!session.auth().is_authenticated());
+        session.auth_mut().end_bind();
+        assert!(session.auth().is_authenticated());
+
+        let mut auth = AuthSession::new();
+        auth.login_upn("user@realm".into());
+        assert!(matches!(auth.kind, AuthKind::Upn(_)));
+        auth.login_domain_user("DOMAIN".into(), "user".into());
+        assert!(matches!(auth.kind, AuthKind::DomainUser { .. }));
+        auth.logout_demo();
+        assert!(matches!(auth.kind, AuthKind::None));
+        assert!(auth.display_name.is_empty());
+        assert!(!auth.binding);
+    }
 
     fn request_bulk_delete(
         session: &mut Session<DemoDirectory>,
@@ -1505,6 +1554,22 @@ mod tests {
         }
 
         fn add_saved_query(&mut self, _query: SavedQuery) -> Result<(), DirectoryError> {
+            unreachable!()
+        }
+
+        fn rename_saved_query(&mut self, _id: &str, _new_name: &str) -> Result<(), DirectoryError> {
+            unreachable!()
+        }
+
+        fn move_saved_query_folder(
+            &mut self,
+            _id: &str,
+            _folder: Option<&str>,
+        ) -> Result<(), DirectoryError> {
+            unreachable!()
+        }
+
+        fn delete_saved_query(&mut self, _id: &str) -> Result<(), DirectoryError> {
             unreachable!()
         }
     }

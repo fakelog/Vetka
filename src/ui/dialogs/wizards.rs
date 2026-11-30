@@ -681,7 +681,8 @@ mod tests {
         slint::platform::set_platform(Box::new(Headless)).unwrap();
         let mut demo = DemoDirectory::new();
         let parent = ObjectId::from("people");
-        demo.create_entry(
+        DirectoryEditor::create_entry(
+            &mut demo,
             &parent,
             ObjectKind::User,
             "Existing user",

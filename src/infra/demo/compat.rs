@@ -220,6 +220,18 @@ impl DirectoryEditor for SessionDirectory {
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), String> {
         self.write_legacy(|provider| DirectoryEditor::add_saved_query(provider, query))
     }
+
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), String> {
+        self.write_legacy(|provider| DirectoryEditor::rename_saved_query(provider, id, new_name))
+    }
+
+    fn move_saved_query_folder(&mut self, id: &str, folder: Option<&str>) -> Result<(), String> {
+        self.write_legacy(|provider| DirectoryEditor::move_saved_query_folder(provider, id, folder))
+    }
+
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), String> {
+        self.write_legacy(|provider| DirectoryEditor::delete_saved_query(provider, id))
+    }
 }
 
 impl DirectoryLifecycle for SessionDirectory {
@@ -370,6 +382,28 @@ impl DirectoryWritePort for SessionDirectory {
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError> {
         self.write(DirectoryOperation::AddSavedQuery, |provider| {
             DirectoryWritePort::add_saved_query(provider, query)
+        })
+    }
+
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), DirectoryError> {
+        self.write(DirectoryOperation::RenameSavedQuery, |provider| {
+            DirectoryWritePort::rename_saved_query(provider, id, new_name)
+        })
+    }
+
+    fn move_saved_query_folder(
+        &mut self,
+        id: &str,
+        folder: Option<&str>,
+    ) -> Result<(), DirectoryError> {
+        self.write(DirectoryOperation::MoveSavedQueryFolder, |provider| {
+            DirectoryWritePort::move_saved_query_folder(provider, id, folder)
+        })
+    }
+
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), DirectoryError> {
+        self.write(DirectoryOperation::DeleteSavedQuery, |provider| {
+            DirectoryWritePort::delete_saved_query(provider, id)
         })
     }
 }

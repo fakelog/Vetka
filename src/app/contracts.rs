@@ -128,6 +128,9 @@ pub enum DirectoryOperation {
     RaiseDfl,
     SetActiveDc,
     AddSavedQuery,
+    RenameSavedQuery,
+    MoveSavedQueryFolder,
+    DeleteSavedQuery,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

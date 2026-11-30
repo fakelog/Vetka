@@ -42,4 +42,7 @@ pub trait DirectoryEditor {
     fn raise_dfl(&mut self, new_level: &str) -> Result<(), String>;
     fn set_active_dc(&mut self, dc_name: &str) -> Result<(), String>;
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), String>;
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), String>;
+    fn move_saved_query_folder(&mut self, id: &str, folder: Option<&str>) -> Result<(), String>;
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), String>;
 }

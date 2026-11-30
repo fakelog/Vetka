@@ -378,6 +378,31 @@ impl DirectoryWritePort for LdapDirectory {
             DirectoryErrorCode::Unsupported,
         ))
     }
+
+    fn rename_saved_query(&mut self, _id: &str, _new_name: &str) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::RenameSavedQuery,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
+
+    fn move_saved_query_folder(
+        &mut self,
+        _id: &str,
+        _folder: Option<&str>,
+    ) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::MoveSavedQueryFolder,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
+
+    fn delete_saved_query(&mut self, _id: &str) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::DeleteSavedQuery,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
 }
 
 #[cfg(test)]

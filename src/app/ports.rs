@@ -57,6 +57,13 @@ pub(crate) trait DirectoryWritePort {
     fn raise_dfl(&mut self, new_level: &str) -> Result<(), DirectoryError>;
     fn set_active_dc(&mut self, dc_name: &str) -> Result<(), DirectoryError>;
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError>;
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), DirectoryError>;
+    fn move_saved_query_folder(
+        &mut self,
+        id: &str,
+        folder: Option<&str>,
+    ) -> Result<(), DirectoryError>;
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), DirectoryError>;
 }
 
 /// Lifecycle bridge shared by every directory provider (demo and real).
@@ -192,5 +199,22 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
     }
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError> {
         std::rc::Rc::get_mut(self).unwrap().add_saved_query(query)
+    }
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .rename_saved_query(id, new_name)
+    }
+    fn move_saved_query_folder(
+        &mut self,
+        id: &str,
+        folder: Option<&str>,
+    ) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .move_saved_query_folder(id, folder)
+    }
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), DirectoryError> {
+        std::rc::Rc::get_mut(self).unwrap().delete_saved_query(id)
     }
 }

@@ -7,8 +7,8 @@ use super::{
 };
 use crate::app::{
     contracts::{
-        AdAttributes, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation,
-        EntryPatch, ObjectKind, SavedQuery,
+        AdAttributes, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation, Entry,
+        EntryPatch, ObjectId, ObjectKind, SavedQuery,
     },
     operations::{
         domain::DomainChange,
@@ -16,7 +16,7 @@ use crate::app::{
     },
     ports::DirectoryWritePort,
 };
-use crate::directory::{DirectoryEditor, DirectoryReader, Entry, ObjectId};
+use crate::directory::{DirectoryEditor, DirectoryReader};
 
 // The public controllers still accept a legacy editor. Keep its exact diagnostic
 // for the existing dialog while passing typed failures through the use case.
@@ -25,7 +25,7 @@ pub(super) struct LegacyWrites<'a, D> {
     message: Option<String>,
 }
 
-impl<D: DirectoryEditor + DirectoryReader> LegacyWrites<'_, D> {
+impl<D: crate::directory::DirectoryEditor + crate::directory::DirectoryReader> LegacyWrites<'_, D> {
     fn apply<T>(
         &mut self,
         operation: DirectoryOperation,
@@ -53,7 +53,9 @@ pub(super) fn run_write<D: DirectoryEditor + DirectoryReader, T>(
     })
 }
 
-impl<D: DirectoryEditor + DirectoryReader> DirectoryWritePort for LegacyWrites<'_, D> {
+impl<D: crate::directory::DirectoryEditor + crate::directory::DirectoryReader> DirectoryWritePort
+    for LegacyWrites<'_, D>
+{
     fn update(&mut self, _id: ObjectId, _patch: EntryPatch) -> Result<(), DirectoryError> {
         Err(DirectoryError::new(
             DirectoryOperation::Update,
@@ -153,6 +155,28 @@ impl<D: DirectoryEditor + DirectoryReader> DirectoryWritePort for LegacyWrites<'
     fn add_saved_query(&mut self, query: SavedQuery) -> Result<(), DirectoryError> {
         self.apply(DirectoryOperation::AddSavedQuery, |directory| {
             directory.add_saved_query(query)
+        })
+    }
+
+    fn rename_saved_query(&mut self, id: &str, new_name: &str) -> Result<(), DirectoryError> {
+        self.apply(DirectoryOperation::RenameSavedQuery, |directory| {
+            directory.rename_saved_query(id, new_name)
+        })
+    }
+
+    fn move_saved_query_folder(
+        &mut self,
+        id: &str,
+        folder: Option<&str>,
+    ) -> Result<(), DirectoryError> {
+        self.apply(DirectoryOperation::MoveSavedQueryFolder, |directory| {
+            directory.move_saved_query_folder(id, folder)
+        })
+    }
+
+    fn delete_saved_query(&mut self, id: &str) -> Result<(), DirectoryError> {
+        self.apply(DirectoryOperation::DeleteSavedQuery, |directory| {
+            directory.delete_saved_query(id)
         })
     }
 }

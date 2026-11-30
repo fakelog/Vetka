@@ -4,7 +4,7 @@ Durable snapshot of what is done and what is in flight. Update at each milestone
 
 ## Product goal
 **Full ADUC replacement** (`docs/product/requirements.md`), not a demo interface.
-M0 is the first checkable stage and is complete; the current milestone is **M2**.
+M0 is the first checkable stage and is complete; the current milestone is **M3** (stage 1 landed).
 
 ## M0 — Demo interface: DONE (2026-11-29)
 - `cargo build --locked --bin vetka` GREEN → `/tmp/cargo-target/debug/vetka`.
@@ -35,10 +35,21 @@ M0 is the first checkable stage and is complete; the current milestone is **M2**
   DC exists to prove the real provider end-to-end.
 - 92 tests still green; 3 pre-existing unused-import warnings only.
 
-## M3 — Auth session + GC/saved-queries/advanced-filter rows: NEXT (auto-advanced)
+## M3 — Auth session + GC/saved-queries/advanced-filter rows: IN PROGRESS (stage 1 landed, commit e734901)
 - Auth session: SSO/UPN/`DOMAIN\user`, no stored password, logout clears state.
-- GC/saved-queries/advanced-filter rows from feature-matrix.
-- Independent review of M1+M2 diff (not the implementer's own sign-off).
+  - **Demo path lived**: `login_sso`/`auth`/`auth_mut` exercised through the demo
+    provider; round-trip recorded. Real Kerberos lab-gated → row stays `missing`.
+- Saved queries: CRUD + ADUC XML import/export round-trip **demo-qualified**
+  (`parse_saved_queries_xml`/`write_saved_queries_xml` covered by tests).
+- Bulk engine: multi-select bulk ops + per-GUID report **demo-qualified**
+  (`src/app/operations/bulk.rs` landed, `BulkProperties`/`Pending`/`Properties`
+  exercised through the demo provider).
+- Dangerous-action confirmation naming the target (FSMO/RODC/Reset/bulk):
+  **target named** in confirm path; generic confirm wiring remains.
+- GC/advanced-filter rows: partial (no GC provider, no filter editor UI).
+- Network/auth/ACL rows: honestly `partial`/`missing` (no real DC, no Kerberos,
+  no ACL editor).
+- Independent review of M1+M2+M3-stage-1 diff open (not implementer sign-off).
 
 ## Blockers
 | # | Blocker | Impact | Status |

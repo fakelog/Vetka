@@ -1,17 +1,17 @@
-Launch the M5 gate-closure child workflow (milestones/milestone.fabro).
+# M5 milestone scope
 
 M5 is the ACTIVE milestone: its feature work is committed (94923fa) but the
-exit gate is OPEN (cargo check lib warnings ≈42, ≈+14 new vs the 27 baseline).
+exit gate remains open. Re-derive current diagnostics with the Cargo gate.
 M5 must be closed before M6 can start.
 
-Pass to the child context:
+Scope and dependencies:
 - milestone = M5
 - prior_commit = the landed M5 feature commit (verify on the tree, do not
   trust a stale hash)
 - owned files: A = src/domain/security.rs + src/ui/properties/security.rs +
   src/app/operations/access.rs; B = src/domain/effective_access.rs +
   src/ui/properties/effective_access.rs + a NEW method on src/app/ports.rs;
-  C = src/ui/dialogs/delegation.rs + src/app/operations/delegate.rs +
+  C = src/ui/dialogs/delegation.rs + src/app/operations/delegation.rs +
   src/domain/delegation.rs; D = src/domain/adminsd.rs +
   src/app/operations/protect.rs (refusal surfaced through an AppEffect that
   A's renderer reads — D must NOT edit A's file).

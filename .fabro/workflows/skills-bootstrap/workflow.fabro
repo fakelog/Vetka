@@ -1,0 +1,129 @@
+digraph EngineeringSkillsBootstrap {
+    graph [
+        goal="Equip the existing Vetka production pipeline with reusable, validated engineering skills."
+    ]
+
+    rankdir=TB
+
+    start [shape=Mdiamond, label="Start"]
+    exit [shape=Msquare, label="Exit"]
+
+    skills [
+        label="Engineering Skills",
+        prompt="
+            Inspect the existing Fabro production pipeline,
+            project architecture, migration artifacts and
+            installed Agent Skills.
+
+            Discover skills in:
+            - ~/.fabro/skills/
+            - .fabro/skills/
+            - skills/
+
+            Use the installed Superpowers skills where appropriate.
+            Adapt incompatible instructions to Fabro.
+
+            Identify missing project-specific competencies:
+            - Rust engineering
+            - Slint native UI engineering
+            - Active Directory and LDAP
+            - Kerberos and authentication
+            - ACL and delegation
+            - Security engineering
+            - Integration testing
+            - UX and accessibility
+            - Performance engineering
+            - Release engineering
+            - Context optimization
+
+            Create only genuinely missing skills in
+            .fabro/skills/<skill-name>/SKILL.md.
+
+            Follow the Agent Skills specification.
+            Use concise English instructions, progressive
+            disclosure, authoritative references and
+            objective verification criteria.
+
+            Do not duplicate existing skills.
+            Do not install untrusted executable scripts.
+            Do not modify application source code.
+
+            Create a compact skill inventory.
+        "
+    ]
+
+    integration [
+        label="Pipeline Integration",
+        prompt="
+            Integrate the available engineering skills into
+            the existing production and milestone workflows.
+
+            Require relevant skills to be loaded through
+            the native use_skill tool when applicable.
+
+            Restore essential project engineering rules
+            from existing documentation and migration artifacts.
+
+            Create a concise project-level AGENTS.md.
+            Do not invent missing historical requirements.
+
+            Configure appropriate context isolation.
+            Avoid redundant discovery and repeated file reads.
+
+            Review existing MCP requirements for FigCraft
+            and Serena. Use only supported configuration
+            syntax for Fabro 0.254.0.
+
+            Check that production workflows preserve all
+            milestone dependencies and acceptance gates.
+
+            Do not weaken existing security constraints.
+            Do not change application source code.
+            Do not launch the production workflow.
+        "
+    ]
+
+    review [
+        label="Independent Engineering Review",
+        prompt="
+            Independently review the production pipeline,
+            project skills, AGENTS.md and gate scripts.
+
+            Verify:
+            - Correct skill activation
+            - No conflicting instructions
+            - No unnecessary human approval gates
+            - No duplicated engineering processes
+            - Bounded agent and repair loops
+            - Deterministic verification
+            - Safe parallel file ownership
+            - Correct compiler warning baseline comparison
+            - Failure propagation from Cargo commands
+            - No skipped tests reported as passed
+            - No false production readiness claims
+
+            Fix discovered configuration defects.
+
+            Execute both Fabro graph validation commands.
+            Inspect the actual gate scripts.
+
+            Preserve application source code.
+            Produce a concise report in Russian.
+        "
+    ]
+
+    validate [
+        label="Validate Pipeline",
+        shape=parallelogram,
+        script="fabro validate .fabro/workflows/production/workflow.fabro && fabro validate .fabro/workflows/production/milestones/milestone.fabro",
+        goal_gate=true,
+        retry_target="review",
+        retry_policy="none",
+        max_visits=3
+    ]
+
+    start -> skills -> integration -> review -> validate
+
+    validate -> exit [condition="outcome=succeeded"]
+    validate -> review
+}

@@ -1,68 +1,95 @@
 #!/usr/bin/env bash
-# Deterministic Cargo verification gate (no LLM). Used by the milestone
-# Cargo Verification Gate node (goal_gate=true).
-# Exits 0 ONLY when ALL of:
-#   cargo fmt --all -- --check            -> exit 0
-#   cargo check --workspace --locked --features ldap  warning count <= 27 (0 new)
-#   cargo test --workspace --locked --features ldap  -> 0 failures
-# Skipped tests are NEVER reported as passed.
+# Run the milestone gate or the build/test floor used before independent re-review.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "$0")/../../../.." && pwd)"
-cd "$REPO"
-export RUSTFLAGS="-D warnings"
-fail=0
-note() { printf '[cargo-gate] %s\n' "$1"; }
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+cd "$script_dir/../../../.."
+mode="${1:-gate}"
+case "$mode" in
+    gate|verify) ;;
+    *) printf 'Unknown Cargo gate mode: %s\n' "$mode" >&2; exit 2 ;;
+esac
 
-BASELINE_WARNINGS=27
+logs="$(mktemp -d "${TMPDIR:-/tmp}/vetka-cargo-${mode}.XXXXXX")"
+note() { printf '[cargo-%s] %s\n' "$mode" "$*"; }
+note "Cargo outputs: $logs"
+export CARGO_TERM_COLOR=never
 
-# 1. fmt
-note "cargo fmt --all -- --check"
-if cargo fmt --all -- --check >/tmp/cargo-fmt.out 2>&1; then
-    note "fmt: clean (exit 0)"
+status=0
+run_cargo() {
+    local name="$1" result
+    shift
+    note "cargo $*"
+    if cargo "$@" >"$logs/$name.out" 2>&1; then
+        return 0
+    else
+        result=$?
+    fi
+    note "$name exited $result"
+    tail -n 80 "$logs/$name.out"
+    if (( status == 0 )); then status=$result; fi
+}
+reject() {
+    note "$*"
+    if (( status == 0 )); then status=1; fi
+}
+
+run_cargo fmt fmt --all -- --check
+run_cargo check check --workspace --locked --features ldap
+run_cargo all-targets check --workspace --locked --features ldap --all-targets
+if grep -Eq '^error(\[[^]]+\])?:' "$logs/check.out" "$logs/all-targets.out"; then
+    reject "Cargo check reported compile errors"
+fi
+
+if [[ "$mode" == gate ]]; then
+    baseline="$script_dir/cargo-gate-baseline.txt"
+    warning_count="$(awk '/^warning:/ { count++ } END { print count+0 }' "$logs/check.out")"
+    note "check warnings=$warning_count baseline=27"
+    if (( warning_count > 27 )); then
+        reject "Warning count exceeds the accepted M4 baseline"
+    fi
+    if [[ ! -s "$baseline" ]]; then
+        reject "M4 warning-identity baseline missing: $baseline"
+    else
+        LC_ALL=C sort "$baseline" >"$logs/baseline.txt"
+        awk '/^warning:/ && !/^warning: `[^`]+` .* generated [0-9]+ warnings?([ (]|$)/' \
+            "$logs/check.out" | LC_ALL=C sort >"$logs/warnings.txt"
+        LC_ALL=C comm -13 "$logs/baseline.txt" "$logs/warnings.txt" >"$logs/new-warnings.txt"
+        if [[ -s "$logs/new-warnings.txt" ]]; then
+            reject "NEW WARNING IDENTITIES"
+            cat "$logs/new-warnings.txt"
+        fi
+    fi
+fi
+
+run_cargo test test --workspace --locked --features ldap -- --show-output
+# libtest reports environment-gated early returns as passed. These two suites
+# emit explicit skip markers, so report them separately from genuine passes.
+if totals="$(awk '
+    /^test result: (ok|FAILED)\. [0-9]+ passed; [0-9]+ failed; [0-9]+ ignored;/ {
+        suites++; passed += $4; failed += $6; ignored += $8
+        for (i = 10; i < NF; i++) {
+            if ($(i+1) == "skipped;") skipped += $i
+            if ($(i+1) == "measured;") measured += $i
+        }
+    }
+    /^skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_(URL|BIND) not set$/ ||
+    /^VETKA_LDAP_URL not set — skipping isolated-lab test$/ { lab_skipped++ }
+    END {
+        if (!suites || passed < lab_skipped) exit 1
+        printf "%d %d %d %d %d\n", passed-lab_skipped, failed, ignored, skipped+lab_skipped, measured
+    }
+' "$logs/test.out")"; then
+    read -r passed failed ignored skipped measured <<< "$totals"
+    note "passed=$passed failed=$failed ignored=$ignored skipped=$skipped measured=$measured"
+    if (( failed != 0 )); then reject "TEST FAILURES PRESENT"; fi
+    if (( passed == 0 && failed == 0 )); then reject "No tests executed"; fi
 else
-    note "fmt: DIFFS PRESENT (exit $?)"
-    cat /tmp/cargo-fmt.out
-    fail=1
+    reject "No valid test harness results"
 fi
 
-# 2. check warning count vs baseline
-note "cargo check --workspace --locked --features ldap"
-check_out="$(cargo check --workspace --locked --features ldap 2>&1 || true)"
-check_exit=$?
-# count actual warning lines (lib + any test/other targets), excluding the summary "warning: " count line nuance
-warn_lines="$(printf '%s\n' "$check_out" | grep -c '^warning:' || true)"
-note "check exit=$check_exit  '^warning:' lines=$warn_lines  baseline=$BASELINE_WARNINGS"
-if [[ $check_exit -ne 0 ]]; then
-    note "cargo check had ERRORS"
-    printf '%s\n' "$check_out" | grep '^error' | head -40
-    fail=1
+if (( status != 0 )); then
+    note "FAILED"
+    exit "$status"
 fi
-if [[ $warn_lines -gt $BASELINE_WARNINGS ]]; then
-    note "NEW WARNINGS: $warn_lines vs baseline $BASELINE_WARNINGS"
-    printf '%s\n' "$check_out" | grep '^warning:' | head -60
-    fail=1
-fi
-
-# 3. test: 0 failures. Skipped != passed.
-note "cargo test --workspace --locked --features ldap"
-test_out="$(cargo test --workspace --locked --features ldap 2>&1 || true)"
-test_exit=$?
-printf '%s\n' "$test_out" | grep 'test result:' || true
-fail_count="$(printf '%s\n' "$test_out" | sed -n 's/.*test result: \([0-9]*\) passed.* \([0-9]*\) failed.*/\2/p' | awk '{s+=$1} END {print s+0}')"
-# also count a plain 'failed;' form
-fail_count2="$(printf '%s\n' "$test_out" | sed -n 's/.*test result: \([0-9]*\) passed; \([0-9]*\) failed.*/\2/p' | awk '{s+=$1} END {print s+0}')"
-fails=$(( fail_count + fail_count2 ))
-note "test exit=$test_exit  aggregated_failures=$fails"
-if [[ $test_exit -ne 0 ]] || [[ $fails -gt 0 ]]; then
-    note "TEST FAILURES PRESENT (skipped tests are NOT counted as passed)"
-    printf '%s\n' "$test_out" | grep -E 'FAILED|panicked|test result:' | head -40
-    fail=1
-fi
-
-if [[ $fail -eq 0 ]]; then
-    note "cargo gate PASSED (fmt clean, $warn_lines warnings <= $BASELINE_WARNINGS, $fails test failures)"
-    exit 0
-fi
-note "cargo gate FAILED"
-exit 1
+note "PASSED"

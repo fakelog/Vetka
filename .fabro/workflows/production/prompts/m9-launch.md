@@ -1,8 +1,8 @@
-Launch the M9 child workflow (milestones/milestone.fabro). M9 is the FINAL
-stage; it runs ONLY after the M8 commit landed (verify on the tree first). M9
-closes the overall M3->M9 Definition of Done.
+# M9 milestone scope
 
-Pass to the child context:
+M9 begins after the M8 gate closure is on HEAD ancestry.
+
+Scope and dependencies:
 - milestone = M9
 - prior_commit = the landed M8 commit (verify on the tree).
 - owned files (NEW only): A = src/app/pilot.rs + src/app/operations/pilot_ops.rs

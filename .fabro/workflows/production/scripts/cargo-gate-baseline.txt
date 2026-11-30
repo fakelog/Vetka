@@ -1,0 +1,26 @@
+warning: function `validate_ldap_filter_text` is never used
+warning: method `submit` is never used
+warning: method `write_legacy_checked` is never used
+warning: methods `calculate_effective_access`, `get_attribute`, and `reverse_refs` are never used
+warning: methods `legacy_directory` and `legacy_directory_mut` are never used
+warning: methods `logout_demo`, `login_upn`, `login_domain_user`, `logout`, `begin_bind`, and `end_bind` are never used
+warning: methods `register_properties`, `register_search`, and `register_operations` are never used
+warning: methods `set_active_dc`, `add_saved_query`, `rename_saved_query`, `move_saved_query_folder`, `delete_saved_query`, and `set_attribute` are never used
+warning: multiple variants are never constructed
+warning: multiple variants are never constructed
+warning: struct `CopyTemplate` is never constructed
+warning: unused import: `AttributeValue`
+warning: unused import: `crate::infra::demo::compat::SessionDirectory`
+warning: variant `Invalid` is never constructed
+warning: variant `Pending` is never constructed
+warning: variant `Properties` is never constructed
+warning: variant `RequestDeleteSelection` is never constructed
+warning: variant `SearchCriteria` is never constructed
+warning: variant `Window` is never constructed
+warning: variants `BulkProperties` and `Search` are never constructed
+warning: variants `DomainInfo`, `CalculateEffectiveAccess`, `SavedQueries`, and `AddSavedQuery` are never constructed
+warning: variants `Form` and `Domain` are never constructed
+warning: variants `Fsmo`, `RaiseFunctionalLevel`, and `Delegate` are never constructed
+warning: variants `Open`, `Apply`, `Edit`, `Accept`, and `Cancel` are never constructed
+warning: variants `Properties` and `Search` are never constructed
+warning: variants `Upn` and `DomainUser` are never constructed

@@ -1,7 +1,8 @@
-Launch the M8 child workflow (milestones/milestone.fabro). M8 runs ONLY after
-the M7 commit landed (verify on the tree first).
+# M8 milestone scope
 
-Pass to the child context:
+M8 begins after the M7 gate closure is on HEAD ancestry.
+
+Scope and dependencies:
 - milestone = M8
 - prior_commit = the landed M7 commit (verify on the tree).
 - owned files (NEW only): A = src/app/matrix.rs + src/app/load.rs +

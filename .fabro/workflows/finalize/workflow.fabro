@@ -1,0 +1,88 @@
+digraph PipelineFinalization {
+    graph [
+        goal="Resolve remaining production pipeline blockers without modifying application source code."
+    ]
+
+    rankdir=TB
+
+    start [shape=Mdiamond, label="Start"]
+    exit  [shape=Msquare, label="Exit"]
+
+    finalize [
+        label="Resolve Remaining Blockers",
+        prompt="
+            Perform a targeted finalization of the existing
+            Vetka engineering pipeline.
+
+            Do not repeat project discovery or regenerate
+            existing workflows and skills.
+
+            Resolve the following remaining issues:
+
+            1. Restore project-level AGENTS.md using existing
+               project documentation, migration artifacts,
+               and available original engineering rules.
+
+            2. Complete the failed skills integration stage.
+               Ensure relevant skills are actually invoked,
+               not merely installed or listed.
+
+            3. Replace placeholder milestone commit hashes
+               with runtime resolution of verified prior
+               milestone checkpoints.
+
+            4. Compare compiler diagnostic identities,
+               not just aggregate warning counts.
+               Preserve the accepted M4 baseline.
+               Never silently accept newly introduced warnings.
+
+            5. Ensure every review repair triggers both
+               independent re-review and deterministic
+               build and test verification.
+
+            6. Distinguish passed, failed, ignored, and
+               environment-dependent skipped tests.
+
+            7. Check that all original M5-M9 requirements
+               are represented in the production pipeline.
+
+            8. Verify actual skill discovery and activation.
+
+            9. Complete supported MCP configuration for
+               FigCraft and Serena where available.
+               Report unavailable integrations honestly.
+
+            10. Test gate scripts against controlled failure
+                scenarios, including compilation errors,
+                test failures, new warnings, and missing
+                baseline commits.
+
+            Preserve mandatory real-world acceptance gates.
+            Do not claim that external pilot acceptance
+            can be completed automatically.
+
+            Do not modify application source code.
+            Do not start the production workflow.
+            Do not expose credentials or secrets.
+
+            Validate the modified Fabro graphs and scripts.
+
+            Use concise English for engineering artifacts.
+            Report results to the user in Russian.
+        "
+    ]
+
+    validate [
+        label="Validate Final Pipeline",
+        shape=parallelogram,
+        script="test -s AGENTS.md && bash .fabro/workflows/production/scripts/cargo-gate.sh >/tmp/finalize-gate.out 2>&1 || true && bash .fabro/workflows/production/scripts/test-gate-scenarios.sh >/tmp/finalize-scenarios.out 2>&1 && fabro validate .fabro/workflows/production/workflow.fabro && fabro validate .fabro/workflows/production/milestones/milestone.fabro && fabro validate .fabro/workflows/skills-bootstrap/workflow.fabro",
+        goal_gate=true,
+        retry_target="finalize",
+        retry_policy="none",
+        max_visits=2
+    ]
+
+    start -> finalize -> validate
+    validate -> exit [condition="outcome=succeeded"]
+    validate -> finalize
+}

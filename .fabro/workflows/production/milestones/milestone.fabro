@@ -1,124 +1,72 @@
-// Reusable per-milestone child workflow.
-// Driven by the parent production workflow via stack.child_workflow; the
-// milestone identity (M5..M9), prior commit, owned file set and contract are
-// passed through the run context by the parent's milestone launcher node.
-//
-// Phases mirror the legacy vetka-m*.js contract:
-//   Discovery -> Implement (parallel, file-owned) -> Integrate -> Review
-//   -> (bounded repair loop) -> Docs -> Cargo gate (goal_gate).
+// Imported once per milestone. Use sequential implementers until integration
+// of every branch and isolated checkouts can be tested on the installed engine.
 digraph VetkaMilestone {
-    graph [
-        goal="Close one Vetka milestone (M5-M9) without reverting earlier work."
-    ]
+    graph [goal="Close the active Vetka milestone on the current Git tree."]
     rankdir=TB
+    start [shape=Mdiamond]
+    exit [shape=Msquare]
 
-    start [shape=Mdiamond, label="Start"]
-    exit  [shape=Msquare, label="Exit"]
-
-    discovery [
-        label="Milestone Discovery",
-        prompt="@../prompts/discovery.md"
-    ]
-
+    discovery [label="Milestone Discovery", prompt="@../prompts/discovery.md"]
     implement_a [label="Implement A", prompt="@../prompts/implement-a.md"]
     implement_b [label="Implement B", prompt="@../prompts/implement-b.md"]
     implement_c [label="Implement C", prompt="@../prompts/implement-c.md"]
-
-    implement_fan_in [
-        label="Implement Fan-in",
-        shape=tripleoctagon
-    ]
-
-    integrate [
-        label="Integrate + Cargo Gate",
-        prompt="@../prompts/integrate.md",
-        goal_gate=true,
-        retry_target="integrate_repair",
-        max_visits=4
-    ]
-
-    integrate_repair [
-        label="Integrate Repair",
-        prompt="@../prompts/integrate-repair.md",
-        max_visits=3
-    ]
-
-    review [
-        label="Independent Review",
-        prompt="@../prompts/review.md"
-    ]
-
-    review_repair [
-        label="Review Defect Repair",
-        prompt="@../prompts/review-repair.md",
-        max_visits=3
-    ]
-
-    docs [
-        label="Docs Update",
-        prompt="@../prompts/docs.md"
-    ]
+    integrate [label="Integrate", prompt="@../prompts/integrate.md"]
 
     cargo_gate [
         label="Cargo Verification Gate",
         shape=parallelogram,
-        script="bash ../scripts/cargo-gate.sh",
-        goal_gate=true,
-        retry_target="cargo_repair",
+        script="bash .fabro/workflows/production/scripts/cargo-gate.sh",
+        retry_policy="none",
+        max_visits=5
+    ]
+    cargo_repair [label="Cargo Gate Repair", prompt="@../prompts/cargo-repair.md", max_visits=3]
+    review [label="Independent Review", prompt="@../prompts/review.md", max_visits=4]
+    review_repair [label="Review Defect Repair", prompt="@../prompts/review-repair.md", max_visits=3]
+    cargo_verify [
+        label="Repair Build and Test Verification",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/cargo-verify.sh",
         retry_policy="none",
         max_visits=4
     ]
-
-    cargo_repair [
-        label="Cargo Gate Repair",
-        prompt="@../prompts/cargo-repair.md",
-        max_visits=3
-    ]
-
+    docs [label="Docs Update", prompt="@../prompts/docs.md"]
     final_commit [
-        label="Atomic Commit",
-        prompt="@../prompts/final-commit.md"
+        label="Verify and Commit Milestone",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/commit-milestone.sh",
+        retry_policy="none"
     ]
+    completed [shape=parallelogram, script="printf 'Milestone checkpoint verified.\n'"]
+
+    stop [shape=parallelogram, script="echo 'Milestone blocked. Inspect the previous stage.' >&2; exit 1", retry_policy="none"]
 
     start -> discovery
-    discovery -> implement_a
-    discovery -> implement_b
-    discovery -> implement_c
-
-    implement_a -> implement_fan_in
-    implement_b -> implement_fan_in
-    implement_c -> implement_fan_in
-
-    implement_fan_in -> integrate
-
-    integrate -> review [
-        label="Gate Clean",
-        condition="outcome=succeeded"
-    ]
-    integrate -> integrate_repair [
-        label="Repair Needed"
-    ]
-    integrate_repair -> integrate
-
-    review -> docs [
-        label="Pass",
-        condition="outcome=succeeded"
-    ]
-    review -> review_repair [
-        label="Defects Found"
-    ]
-    review_repair -> docs
-
-    docs -> cargo_gate
-
-    cargo_gate -> final_commit [
-        label="Passed",
-        condition="outcome=succeeded"
-    ]
-    cargo_gate -> cargo_repair [
-        label="Gate Failed"
-    ]
-    cargo_repair -> cargo_gate
-
-    final_commit -> exit
+    discovery -> stop
+    discovery -> implement_a [condition="outcome=succeeded"]
+    implement_a -> stop
+    implement_a -> implement_b [condition="outcome=succeeded"]
+    implement_b -> stop
+    implement_b -> implement_c [condition="outcome=succeeded"]
+    implement_c -> stop
+    implement_c -> integrate [condition="outcome=succeeded"]
+    integrate -> stop
+    integrate -> cargo_gate [condition="outcome=succeeded"]
+    cargo_gate -> stop
+    cargo_gate -> review [condition="outcome=succeeded"]
+    cargo_gate -> cargo_repair [condition="outcome=failed"]
+    cargo_repair -> stop
+    cargo_repair -> cargo_verify [condition="outcome=succeeded"]
+    review -> stop
+    review -> docs [condition="outcome=succeeded && context.last_response matches ^APPROVED:"]
+    review -> review_repair [condition="outcome=succeeded && context.last_response matches ^CHANGES_REQUIRED:"]
+    review_repair -> stop
+    review_repair -> cargo_verify [condition="outcome=succeeded"]
+    cargo_verify -> stop
+    cargo_verify -> cargo_gate [condition="outcome=succeeded"]
+    cargo_verify -> cargo_repair [condition="outcome=failed"]
+    docs -> stop
+    docs -> final_commit [condition="outcome=succeeded"]
+    final_commit -> stop
+    final_commit -> completed [condition="outcome=succeeded"]
+    completed -> exit
 }

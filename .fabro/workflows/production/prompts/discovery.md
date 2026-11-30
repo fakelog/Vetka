@@ -1,27 +1,17 @@
-You are the Discovery agent for one Vetka milestone (M5-M9).
+Identify the active milestone with:
+`bash .fabro/workflows/production/scripts/capture-baseline.sh --active`.
+Run the same script with that milestone ID to verify its dependency on HEAD.
+If either command fails, report the blocker with evidence.
 
-Read the authoritative scope from existing project documentation — do NOT
-restate it in your output:
-- .fabro/migration-state.md (verified on-disk state, exact owed scope, gate status)
-- docs/development/HANDOFF.md (commit ids, exact next task, known defects)
-- docs/development/progress.md (what each prior milestone landed)
-- docs/development/roadmap.md (milestone order)
-- docs/product/feature-matrix.md (rows this milestone must close)
-- The matching .opencode/workflows/vetka-<milestone>.js contract (file ownership
-  per implementer, cargo gate, review/doc responsibilities)
+Read AGENTS.md, docs/development/HANDOFF.md, the relevant rows in
+docs/development/progress.md and docs/product/feature-matrix.md, and the
+matching .fabro/workflows/production/prompts/<milestone>-launch.md and
+.opencode/workflows/vetka-<milestone>.js for scope and file ownership.
+Activate matching project skills via the native use_skill tool.
 
-Confirm on the real tree (git log --oneline -6; git diff HEAD --stat) that the
-prior milestone's commit landed and that no writer for files this milestone
-owns is still live. List the exact files this milestone owns (NEW files only;
-later stages append NEW methods to app/ports.rs, never reorder earlier code).
-
-Return concise TEXT:
-1. The prior milestone commit hash (evidence the dependency is satisfied).
-2. The exact file set this milestone owns, per implementer (A/B/C).
-3. Which symbols are currently dead-code that this milestone must make live
-   (re-derive from cargo check, do not trust a stale list).
-4. The cargo gate command and the warning baseline (27) this milestone must hit.
-5. Anything owed-but-missing from the prior milestone.
-
-Do not edit any file. Do not run cargo yet (the Integrate node owns the gate).
-Use English. Report user-facing notes in Russian.
+Record the verified dependency SHA, outstanding acceptance criteria, and an
+exact disjoint file assignment for A, B and C. M5's separate AdminSDHolder
+implementer owns its two files. Assign shared integration files to Integrate.
+Later milestones may append new port methods without reordering earlier code.
+List demo-testable and lab-gated criteria with the expected evidence.
+Do not edit files. Use English.

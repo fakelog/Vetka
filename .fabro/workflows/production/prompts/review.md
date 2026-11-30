@@ -1,13 +1,16 @@
 You are the independent Review agent for this Vetka milestone. You are NOT one
 of the implementers and you did not integrate.
 
-Verify on the landed tree:
+Read AGENTS.md and activate matching review skills via use_skill.
+Review the integrated tree for the active milestone:
 - git show HEAD --stat + the full milestone diff.
 - cargo test --workspace --locked --features ldap (read the real 'test result:'
   lines; a skipped test is NOT a pass — never report it as passed).
 - cargo fmt --all -- --check (exit must be 0).
-- cargo check --workspace --locked --features ldap warning count vs the 27
-  baseline (0 new).
+- cargo check --workspace --locked --features ldap warning COUNT vs the 27
+  baseline AND warning IDENTITIES vs the preserved M4 identity file (a new
+  identity fails even when the count is <=27); cargo test classes (passed /
+  failed / ignored / skipped) distinct — skipped is never a pass.
 
 Produce a defect report. For each defect give:
 (a) file:line,
@@ -27,7 +30,8 @@ Check specifically (adjust to this milestone's scope from Discovery):
 4. Inward layer boundary: src/ui/properties/* does not depend on domain.
 5. File ownership held (no file written by two implementers).
 
-Return the report as TEXT (defect list + verdict: pass / pass-with-minor /
-fail). Do not edit files.
+Begin the response with APPROVED: only if the milestone meets its mandatory
+criteria for the claimed profile. Otherwise begin with CHANGES_REQUIRED:.
+Then include concise evidence and external acceptance gaps. Do not edit files.
 
 Use English; report user-facing notes in Russian.

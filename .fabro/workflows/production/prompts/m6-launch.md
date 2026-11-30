@@ -1,7 +1,8 @@
-Launch the M6 child workflow (milestones/milestone.fabro). M6 runs ONLY after
-the M5 gate has closed and its commit landed (verify on the tree first).
+# M6 milestone scope
 
-Pass to the child context:
+M6 begins after the M5 gate closure is on HEAD ancestry.
+
+Scope and dependencies:
 - milestone = M6
 - prior_commit = the landed M5 gate-closure commit (verify on the tree).
 - owned files (NEW only; earlier files committed by launch time): A =

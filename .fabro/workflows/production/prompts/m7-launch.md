@@ -1,7 +1,8 @@
-Launch the M7 child workflow (milestones/milestone.fabro). M7 runs ONLY after
-the M6 commit landed (verify on the tree first).
+# M7 milestone scope
 
-Pass to the child context:
+M7 begins after the M6 gate closure is on HEAD ancestry.
+
+Scope and dependencies:
 - milestone = M7
 - prior_commit = the landed M6 commit (verify on the tree).
 - owned files (NEW only): A = src/domain/laps.rs + src/ui/properties/laps.rs +

@@ -63,4 +63,5 @@ impl Default for SecurityDescriptor {
 pub struct EffectiveAccess {
     pub trustee: String,
     pub permissions: Vec<String>,
+    pub limitations: Vec<String>,
 }

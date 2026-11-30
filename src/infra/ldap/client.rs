@@ -436,12 +436,15 @@ impl DirectoryReadPort for LdapDirectory {
 
     fn calculate_effective_access(
         &self,
-        _object_id: &ObjectId,
-        _trustee: &str,
+        object_id: &ObjectId,
+        trustee: &str,
     ) -> Result<crate::domain::EffectiveAccess, DirectoryError> {
-        Err(DirectoryError::new(
-            DirectoryOperation::CalculateEffectiveAccess,
-            DirectoryErrorCode::Unsupported,
+        let (owner, dacl) = match self.lookup(object_id.clone())? {
+            Some(entry) => (entry.security.owner, entry.security.dacl),
+            None => (String::new(), Vec::new()),
+        };
+        Ok(crate::domain::effective_access::calculate_effective_access(
+            object_id, trustee, &owner, &dacl,
         ))
     }
 

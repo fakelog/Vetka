@@ -16,6 +16,14 @@ pub(crate) trait DirectoryReadPort {
         object_id: &ObjectId,
         trustee: &str,
     ) -> Result<EffectiveAccess, DirectoryError>;
+    /// Effective-access report with explicit lab-gated limitations.
+    fn effective_access_report(
+        &self,
+        object_id: &ObjectId,
+        trustee: &str,
+    ) -> Result<EffectiveAccess, DirectoryError> {
+        self.calculate_effective_access(object_id, trustee)
+    }
     fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError>;
     /// Attribute read port: returns the current wire value for `attr` on `id`.
     fn get_attribute(&self, id: &ObjectId, attr: &str) -> Result<Option<String>, DirectoryError> {
@@ -146,6 +154,13 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
         trustee: &str,
     ) -> Result<EffectiveAccess, DirectoryError> {
         (**self).calculate_effective_access(object_id, trustee)
+    }
+    fn effective_access_report(
+        &self,
+        object_id: &ObjectId,
+        trustee: &str,
+    ) -> Result<EffectiveAccess, DirectoryError> {
+        (**self).effective_access_report(object_id, trustee)
     }
     fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
         (**self).saved_queries()

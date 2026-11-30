@@ -1,11 +1,15 @@
+pub mod adminsd;
 mod attributes;
+pub(crate) mod delegation;
+pub(crate) mod effective_access;
 pub(crate) mod query;
 pub(crate) mod schema;
-mod security;
+pub(crate) mod security;
 
 pub use attributes::{AdAttributes, AttributeValue, BitlockerKeyInfo, GroupScope, GroupType};
 pub use query::{SavedQuery, escape_filter_value, validate_ldap_filter};
-pub use security::{Ace, AceType, EffectiveAccess, SecurityDescriptor};
+pub use security::EffectiveAccess;
+pub use security::{Ace, AceType, SecurityDescriptor};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ObjectId(String);

@@ -1473,6 +1473,14 @@ mod tests {
             unreachable!()
         }
 
+        fn effective_access_report(
+            &self,
+            _object_id: &ObjectId,
+            _trustee: &str,
+        ) -> Result<crate::domain::EffectiveAccess, DirectoryError> {
+            unreachable!()
+        }
+
         fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
             unreachable!()
         }

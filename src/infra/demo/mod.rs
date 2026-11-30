@@ -628,33 +628,20 @@ impl DirectoryReader for DemoDirectory {
         self.domain_info.clone()
     }
 
-    fn calculate_effective_access(&self, _object_id: &ObjectId, trustee: &str) -> EffectiveAccess {
-        let trustee_lower = trustee.to_lowercase();
-        let permissions = if trustee_lower.contains("admin") || trustee_lower.contains("iorlov") {
-            vec![
-                "Полный доступ (Full Control)".into(),
-                "Чтение всех свойств (Read all properties)".into(),
-                "Запись всех свойств (Write all properties)".into(),
-                "Сброс пароля (Reset Password)".into(),
-                "Изменение членства (Write Membership)".into(),
-                "Удаление объекта (Delete)".into(),
-            ]
-        } else if trustee_lower.contains("helpdesk") || trustee_lower.contains("dserov") {
-            vec![
-                "Чтение общих свойств (Read general properties)".into(),
-                "Сброс пароля (Reset Password)".into(),
-                "Разблокировка учётной записи (Unlock account)".into(),
-            ]
-        } else {
-            vec![
-                "Чтение общих свойств (Read general properties)".into(),
-                "Чтение членства в группах (Read group membership)".into(),
-            ]
-        };
-
+    fn calculate_effective_access(&self, object_id: &ObjectId, trustee: &str) -> EffectiveAccess {
+        let (owner, dacl) = self
+            .entries
+            .iter()
+            .find(|e| &e.id == object_id)
+            .map(|e| (e.security.owner.clone(), e.security.dacl.clone()))
+            .unwrap_or_default();
+        let report = crate::domain::effective_access::calculate_effective_access(
+            object_id, trustee, &owner, &dacl,
+        );
         EffectiveAccess {
-            trustee: trustee.into(),
-            permissions,
+            trustee: report.trustee,
+            permissions: report.permissions,
+            limitations: report.limitations,
         }
     }
 

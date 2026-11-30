@@ -28,11 +28,15 @@ slint::slint! {
 
 pub mod computer;
 pub mod editor;
+pub mod effective_access;
 pub mod group;
 pub mod multi;
 pub mod ou;
 pub mod resource;
+pub mod security;
 pub mod user;
+
+pub use effective_access::{render_effective_access, render_effective_access_summary};
 
 pub use computer::show_computer_properties;
 pub use group::show_group_properties;

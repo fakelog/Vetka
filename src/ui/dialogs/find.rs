@@ -578,6 +578,13 @@ mod tests {
         ) -> Result<EffectiveAccess, DirectoryError> {
             DirectoryReadPort::calculate_effective_access(&self.0, id, trustee)
         }
+        fn effective_access_report(
+            &self,
+            id: &ObjectId,
+            trustee: &str,
+        ) -> Result<crate::domain::EffectiveAccess, DirectoryError> {
+            DirectoryReadPort::effective_access_report(&self.0, id, trustee)
+        }
         fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
             DirectoryReadPort::saved_queries(&self.0)
         }

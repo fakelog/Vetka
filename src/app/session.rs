@@ -54,7 +54,10 @@ impl AuthSession {
     }
 
     pub fn login_domain_user(&mut self, domain: String, user: String) {
-        self.kind = AuthKind::DomainUser { domain: domain.clone(), user: user.clone() };
+        self.kind = AuthKind::DomainUser {
+            domain: domain.clone(),
+            user: user.clone(),
+        };
         self.display_name = format!("{domain}\\{user}");
         self.binding = false;
     }
@@ -176,7 +179,10 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     }
 
     pub(crate) fn open_search(&mut self, origin: WindowId) {
-        self.state.search_states.entry(origin).or_insert_with(|| SearchState::new(origin));
+        self.state
+            .search_states
+            .entry(origin)
+            .or_insert_with(|| SearchState::new(origin));
     }
 
     pub(crate) fn register_operations(
@@ -199,8 +205,12 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
                     PropertiesCommand::Apply { window, changes } => {
                         self.apply_properties(window, changes)
                     }
-                    PropertiesCommand::Edit { window, changes } => self.edit_properties(window, changes),
-                    PropertiesCommand::Accept { window, changes } => self.accept_properties(window, changes),
+                    PropertiesCommand::Edit { window, changes } => {
+                        self.edit_properties(window, changes)
+                    }
+                    PropertiesCommand::Accept { window, changes } => {
+                        self.accept_properties(window, changes)
+                    }
                     PropertiesCommand::Cancel { window } => self.cancel_properties(window),
                 },
             },
@@ -635,8 +645,20 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
 
     fn dispatch_search(&mut self, command: SearchCommand) -> AppUpdate {
         let origin = match &command {
-            SearchCommand::Run(_) => self.state.search_states.keys().copied().next().unwrap_or(WindowId(0)),
-            SearchCommand::Clear => self.state.search_states.keys().copied().next().unwrap_or(WindowId(0)),
+            SearchCommand::Run(_) => self
+                .state
+                .search_states
+                .keys()
+                .copied()
+                .next()
+                .unwrap_or(WindowId(0)),
+            SearchCommand::Clear => self
+                .state
+                .search_states
+                .keys()
+                .copied()
+                .next()
+                .unwrap_or(WindowId(0)),
             SearchCommand::ResolveNames { origin, .. } => *origin,
             SearchCommand::AcceptResolved { origin } => *origin,
         };
@@ -657,7 +679,10 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
                     target: WindowTarget::ChooseObjects,
                 }));
                 update.find = next_snapshot;
-                update.effects.push(AppEffect::WindowResult { route: route_id, result });
+                update.effects.push(AppEffect::WindowResult {
+                    route: route_id,
+                    result,
+                });
                 update
             }
             Ok(None) => AppUpdate {
@@ -674,7 +699,10 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
         };
         let previous = properties.clone();
         let description = changes.description.as_ref().or_else(|| {
-            changes.attributes.as_ref().map(|attributes| &attributes.description)
+            changes
+                .attributes
+                .as_ref()
+                .map(|attributes| &attributes.description)
         });
         if let Some(description) = description {
             properties.description_draft.clone_from(description);
@@ -717,8 +745,16 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
 
     fn accept_properties(&mut self, window: WindowId, changes: EntryPatch) -> AppUpdate {
         let mut update = self.apply_properties(window, changes);
-        if update.properties.is_some() || update.effects.iter().any(|effect| matches!(effect, AppEffect::ShowError(_))) {
-            update.effects.extend(self.dispatch_window(WindowCommand::CloseOrigin(window)).effects);
+        if update.properties.is_some()
+            || update
+                .effects
+                .iter()
+                .any(|effect| matches!(effect, AppEffect::ShowError(_)))
+        {
+            update.effects.extend(
+                self.dispatch_window(WindowCommand::CloseOrigin(window))
+                    .effects,
+            );
         }
         update
     }

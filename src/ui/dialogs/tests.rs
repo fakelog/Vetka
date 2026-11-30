@@ -1,10 +1,10 @@
-use std::{cell::RefCell, rc::Rc};
+use slint::Model;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
-use slint::Model;
+use std::{cell::RefCell, rc::Rc};
 
-use crate::directory::{DemoDirectory, DirectoryEditor, DirectoryReader, ObjectId, ObjectKind};
 use super::*;
+use crate::directory::{DemoDirectory, DirectoryEditor, DirectoryReader, ObjectId, ObjectKind};
 
 struct Headless;
 
@@ -68,7 +68,10 @@ fn test_new_user_wizard_flow() {
     // Finish
     wizard.invoke_finish();
     let id = created_id.borrow().clone().expect("User should be created");
-    let entry = dir.borrow().lookup(&id).expect("Created user not found in directory");
+    let entry = dir
+        .borrow()
+        .lookup(&id)
+        .expect("Created user not found in directory");
     assert_eq!(entry.name, "Петров Петр");
     assert_eq!(entry.attributes.sam_account_name, "petrov");
     assert_eq!(entry.attributes.user_principal_name, "petrov@vetka.example");
@@ -97,10 +100,13 @@ fn test_new_group_dialog() {
     assert_eq!(dialog.get_pre_win2000_name(), "DevOps");
 
     dialog.set_group_scope(2); // Universal
-    dialog.set_group_type(0);  // Security
+    dialog.set_group_type(0); // Security
     dialog.invoke_ok();
 
-    let id = created_id.borrow().clone().expect("Group should be created");
+    let id = created_id
+        .borrow()
+        .clone()
+        .expect("Group should be created");
     let entry = dir.borrow().lookup(&id).expect("Group not found");
     assert_eq!(entry.name, "DevOps");
     assert_eq!(entry.kind, ObjectKind::Group);
@@ -158,7 +164,10 @@ fn test_new_computer_dialog() {
 
     dialog.invoke_ok();
 
-    let id = created_id.borrow().clone().expect("Computer should be created");
+    let id = created_id
+        .borrow()
+        .clone()
+        .expect("Computer should be created");
     let entry = dir.borrow().lookup(&id).expect("Computer not found");
     assert_eq!(entry.name, "WS-TEST-99");
     assert_eq!(entry.attributes.sam_account_name, "WS-TEST-99$");
@@ -172,14 +181,11 @@ fn test_reset_password_dialog() {
     let done = Rc::new(RefCell::new(false));
 
     let done_clone = done.clone();
-    let dialog = ResetPasswordDialogController::show(
-        ObjectId::from("ivan"),
-        dir.clone(),
-        move || {
+    let dialog =
+        ResetPasswordDialogController::show(ObjectId::from("ivan"), dir.clone(), move || {
             *done_clone.borrow_mut() = true;
-        },
-    )
-    .expect("Failed to create reset password dialog");
+        })
+        .expect("Failed to create reset password dialog");
 
     assert_eq!(dialog.get_user_display_name(), "Иван Орлов");
 
@@ -202,13 +208,9 @@ fn test_move_dialog() {
     let moved = Rc::new(RefCell::new(false));
 
     let moved_clone = moved.clone();
-    let dialog = MoveDialogController::show(
-        ObjectId::from("ivan"),
-        dir.clone(),
-        move || {
-            *moved_clone.borrow_mut() = true;
-        },
-    )
+    let dialog = MoveDialogController::show(ObjectId::from("ivan"), dir.clone(), move || {
+        *moved_clone.borrow_mut() = true;
+    })
     .expect("Failed to create move dialog");
 
     assert_eq!(dialog.get_object_name(), "Иван Орлов");
@@ -230,13 +232,9 @@ fn test_rename_dialog() {
     let renamed = Rc::new(RefCell::new(false));
 
     let renamed_clone = renamed.clone();
-    let dialog = RenameDialogController::show(
-        ObjectId::from("ivan"),
-        dir.clone(),
-        move || {
-            *renamed_clone.borrow_mut() = true;
-        },
-    )
+    let dialog = RenameDialogController::show(ObjectId::from("ivan"), dir.clone(), move || {
+        *renamed_clone.borrow_mut() = true;
+    })
     .expect("Failed to create rename dialog");
 
     assert_eq!(dialog.get_current_name(), "Иван Орлов");
@@ -256,14 +254,11 @@ fn test_delete_confirm_dialog_prevents_protected_ou() {
 
     // "people" OU is protected from accidental deletion in DemoDirectory
     let deleted_clone = deleted.clone();
-    let dialog = DeleteConfirmDialogController::show(
-        ObjectId::from("people"),
-        dir.clone(),
-        move || {
+    let dialog =
+        DeleteConfirmDialogController::show(ObjectId::from("people"), dir.clone(), move || {
             *deleted_clone.borrow_mut() = true;
-        },
-    )
-    .expect("Failed to create delete dialog");
+        })
+        .expect("Failed to create delete dialog");
 
     assert!(dialog.get_is_protected());
     dialog.invoke_confirm();
@@ -323,13 +318,8 @@ fn test_find_window_search() {
     init_test_platform();
     let dir = Rc::new(RefCell::new(DemoDirectory::new()));
 
-    let find = FindWindowController::show(
-        dir.clone(),
-        |_id| {},
-        |_id| {},
-        |_id| {},
-    )
-    .expect("Failed to create find window");
+    let find = FindWindowController::show(dir.clone(), |_id| {}, |_id| {}, |_id| {})
+        .expect("Failed to create find window");
 
     // Standard search for "Орлов"
     find.set_find_type_index(0); // Users, contacts, groups

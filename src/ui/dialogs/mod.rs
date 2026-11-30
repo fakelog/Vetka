@@ -58,6 +58,6 @@ pub use actions::{
 };
 pub use find::{FindWindowController, ObjectPickerDialogController};
 pub use wizards::{
-    DelegationWizardController, NewComputerDialogController,
-    NewGroupDialogController, NewOuDialogController, NewUserWizardController,
+    DelegationWizardController, NewComputerDialogController, NewGroupDialogController,
+    NewOuDialogController, NewUserWizardController,
 };

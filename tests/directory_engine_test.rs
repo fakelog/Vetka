@@ -6,7 +6,7 @@ use vetka::directory::{
 fn test_create_and_lookup_user() {
     let mut dir = DemoDirectory::new();
     let parent = ObjectId::from("people");
-    
+
     let mut attrs = AdAttributes::default();
     attrs.first_name = "Пётр".into();
     attrs.last_name = "Петров".into();
@@ -54,7 +54,11 @@ fn test_accidental_deletion_protection() {
     // Try deleting protected unit without force/override
     let result = dir.delete_entry(&it_unit, false);
     assert!(result.is_err(), "Protected OU must not be deleted");
-    assert!(result.unwrap_err().contains("защищён от случайного удаления"));
+    assert!(
+        result
+            .unwrap_err()
+            .contains("защищён от случайного удаления")
+    );
 
     // Turn off protection
     let mut entry = dir.lookup(&it_unit).unwrap();
@@ -74,7 +78,8 @@ fn test_group_membership_operations() {
     let user_id = ObjectId::from("denis");
 
     // Add denis to admins
-    dir.add_member(&group_id, &user_id).expect("Failed to add member");
+    dir.add_member(&group_id, &user_id)
+        .expect("Failed to add member");
 
     let group_entry = dir.lookup(&group_id).unwrap();
     assert!(group_entry.attributes.members.contains(&user_id));
@@ -83,7 +88,8 @@ fn test_group_membership_operations() {
     assert!(user_entry.attributes.member_of.contains(&group_id));
 
     // Remove member
-    dir.remove_member(&group_id, &user_id).expect("Failed to remove member");
+    dir.remove_member(&group_id, &user_id)
+        .expect("Failed to remove member");
 
     let group_after = dir.lookup(&group_id).unwrap();
     assert!(!group_after.attributes.members.contains(&user_id));
@@ -126,12 +132,21 @@ fn domain_legacy_facade_round_trip() {
         ..Default::default()
     };
     let id = demo
-        .create_entry(&parent, ObjectKind::User, "Facade compatibility test", attributes)
+        .create_entry(
+            &parent,
+            ObjectKind::User,
+            "Facade compatibility test",
+            attributes,
+        )
         .expect("Failed to create user through the directory facade");
 
     let found = demo
         .lookup(&id)
         .expect("Failed to find the created user through the directory facade");
     assert_eq!(found.id, id);
-    assert!(demo.search("facade_test").iter().any(|entry| entry.id == id));
+    assert!(
+        demo.search("facade_test")
+            .iter()
+            .any(|entry| entry.id == id)
+    );
 }

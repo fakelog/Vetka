@@ -1,10 +1,8 @@
-use std::{cell::RefCell, rc::Rc};
+use slint::Model;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
-use slint::Model;
-use vetka::directory::{
-    DemoDirectory, DirectoryEditor, DirectoryReader, ObjectId,
-};
+use std::{cell::RefCell, rc::Rc};
+use vetka::directory::{DemoDirectory, DirectoryEditor, DirectoryReader, ObjectId};
 use vetka::ui::dialogs::{
     DeleteConfirmDialogController, FindWindowController, FsmoDialogController,
     NewOuDialogController, NewUserWizardController, ObjectPickerDialogController,
@@ -61,7 +59,10 @@ fn test_e2e_user_creation_and_properties_lifecycle() {
 
     // Verify user was created in DemoDirectory
     let user_id = created_id.borrow().clone().expect("User should be created");
-    let user_entry = dir.borrow().lookup(&user_id).expect("User must exist in directory");
+    let user_entry = dir
+        .borrow()
+        .lookup(&user_id)
+        .expect("User must exist in directory");
     assert_eq!(user_entry.name, "Волков Сергей");
     assert_eq!(user_entry.attributes.sam_account_name, "svolkov");
     assert!(user_entry.attributes.must_change_pwd);
@@ -125,16 +126,16 @@ fn test_e2e_group_and_ou_creation_with_accidental_deletion_protection() {
     // 2. Attempt accidental deletion
     let deleted = Rc::new(RefCell::new(false));
     let deleted_flag = deleted.clone();
-    let delete_dialog = DeleteConfirmDialogController::show(
-        ou_id.clone(),
-        dir.clone(),
-        move || {
+    let delete_dialog =
+        DeleteConfirmDialogController::show(ou_id.clone(), dir.clone(), move || {
             *deleted_flag.borrow_mut() = true;
-        },
-    )
-    .expect("Failed to create delete dialog");
+        })
+        .expect("Failed to create delete dialog");
 
-    assert!(delete_dialog.get_is_protected(), "Delete dialog must detect protected status");
+    assert!(
+        delete_dialog.get_is_protected(),
+        "Delete dialog must detect protected status"
+    );
     delete_dialog.invoke_confirm();
     assert!(!*deleted.borrow(), "Protected OU must not be deleted");
 
@@ -152,14 +153,11 @@ fn test_e2e_group_and_ou_creation_with_accidental_deletion_protection() {
     // 4. Now delete should be permitted
     let deleted2 = Rc::new(RefCell::new(false));
     let deleted_flag2 = deleted2.clone();
-    let delete_dialog2 = DeleteConfirmDialogController::show(
-        ou_id.clone(),
-        dir.clone(),
-        move || {
+    let delete_dialog2 =
+        DeleteConfirmDialogController::show(ou_id.clone(), dir.clone(), move || {
             *deleted_flag2.borrow_mut() = true;
-        },
-    )
-    .expect("Failed to create delete dialog");
+        })
+        .expect("Failed to create delete dialog");
 
     assert!(!delete_dialog2.get_is_protected());
     delete_dialog2.invoke_confirm();
@@ -178,18 +176,17 @@ fn test_e2e_password_reset_and_unlock() {
     // Setup user to be locked
     let mut entry = dir.borrow().lookup(&user_id).unwrap();
     entry.attributes.is_locked = true;
-    dir.borrow_mut().update_attributes(&user_id, entry.attributes).unwrap();
+    dir.borrow_mut()
+        .update_attributes(&user_id, entry.attributes)
+        .unwrap();
 
     let done = Rc::new(RefCell::new(false));
     let done_flag = done.clone();
-    let reset_dialog = ResetPasswordDialogController::show(
-        user_id.clone(),
-        dir.clone(),
-        move || {
+    let reset_dialog =
+        ResetPasswordDialogController::show(user_id.clone(), dir.clone(), move || {
             *done_flag.borrow_mut() = true;
-        },
-    )
-    .expect("Failed to create reset password dialog");
+        })
+        .expect("Failed to create reset password dialog");
 
     reset_dialog.set_new_password("BrandNewSecurePassword2026!".into());
     reset_dialog.set_confirm_password("BrandNewSecurePassword2026!".into());
@@ -223,7 +220,10 @@ fn test_e2e_fsmo_role_transfer_and_dfl_raise() {
     // Transfer PDC role to DC2
     fsmo_dialog.invoke_transfer_role("pdc_emulator".into());
     assert!(*transferred.borrow());
-    assert_eq!(dir.borrow().domain_info().fsmo.pdc_emulator, "DC2.vetka.example");
+    assert_eq!(
+        dir.borrow().domain_info().fsmo.pdc_emulator,
+        "DC2.vetka.example"
+    );
 
     // Raise DFL
     let raised = Rc::new(RefCell::new(false));
@@ -246,13 +246,8 @@ fn test_e2e_find_window_and_object_picker() {
     let dir = Rc::new(RefCell::new(DemoDirectory::new()));
 
     // Search dialog
-    let find_win = FindWindowController::show(
-        dir.clone(),
-        |_id| {},
-        |_id| {},
-        |_id| {},
-    )
-    .expect("Failed to create find window");
+    let find_win = FindWindowController::show(dir.clone(), |_id| {}, |_id| {}, |_id| {})
+        .expect("Failed to create find window");
 
     find_win.set_find_type_index(0); // Users, contacts, groups
     find_win.set_name_filter("Орлов".into());

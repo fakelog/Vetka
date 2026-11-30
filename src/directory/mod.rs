@@ -15,7 +15,11 @@ pub use crate::infra::demo::DemoDirectory;
 /// The env gate is enforced here so the constructor is inert unless the caller
 /// actually sets VETKA_LDAP_URL (and VETKA_LDAP_BIND when a bind is required).
 #[cfg(feature = "ldap")]
-pub fn open_real(_url: &str, _bind: &str, tls: bool) -> Result<crate::infra::ldap::LdapDirectory, String> {
+pub fn open_real(
+    _url: &str,
+    _bind: &str,
+    tls: bool,
+) -> Result<crate::infra::ldap::LdapDirectory, String> {
     let url = match std::env::var("VETKA_LDAP_URL") {
         Ok(v) if !v.trim().is_empty() => v,
         _ => return Err("VETKA_LDAP_URL is not set; real LDAP/AD provider is inert without an isolated lab DC URL".to_string()),
@@ -25,6 +29,10 @@ pub fn open_real(_url: &str, _bind: &str, tls: bool) -> Result<crate::infra::lda
 }
 
 #[cfg(not(feature = "ldap"))]
-pub fn open_real(_url: &str, _bind: &str, _tls: bool) -> Result<crate::infra::ldap::LdapDirectory, String> {
+pub fn open_real(
+    _url: &str,
+    _bind: &str,
+    _tls: bool,
+) -> Result<crate::infra::ldap::LdapDirectory, String> {
     crate::infra::ldap::LdapDirectory::open("", "", false)
 }

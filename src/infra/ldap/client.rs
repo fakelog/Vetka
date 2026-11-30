@@ -16,13 +16,11 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use ldap3::{
-    LdapConn, LdapConnSettings, SearchEntry, Scope as LdapScope, SearchResult,
-};
+use ldap3::{LdapConn, LdapConnSettings, Scope as LdapScope, SearchEntry, SearchResult};
 
 use crate::app::contracts::{
-    ContainerId, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation,
-    EntryPatch, ObjectId, ObjectKind, SavedQuery, SearchSpec,
+    ContainerId, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation, EntryPatch,
+    ObjectId, ObjectKind, SavedQuery, SearchSpec,
 };
 use crate::app::ports::{DirectoryReadPort, DirectoryWritePort};
 use crate::domain::{AdAttributes, DomainInfo, Entry, FsmoRoles};
@@ -76,8 +74,7 @@ impl LdapDirectory {
         };
 
         // RootDSE read *before* bind (anonymous is allowed for RootDSE on AD).
-        let (naming_contexts, default_naming_context, is_gc, dc_fqdn) =
-            read_rootdse(&mut conn)?;
+        let (naming_contexts, default_naming_context, is_gc, dc_fqdn) = read_rootdse(&mut conn)?;
 
         // Bind. Password stays in memory only; empty bind = anonymous.
         if !bind.trim().is_empty() {
@@ -103,8 +100,18 @@ impl LdapDirectory {
     }
 
     fn entry_from_search_entry(&self, se: SearchEntry, parent: Option<ObjectId>) -> Entry {
-        let name = se.attrs.get("name").and_then(|v| v.first()).cloned().unwrap_or_default();
-        let description = se.attrs.get("description").and_then(|v| v.first()).cloned().unwrap_or_default();
+        let name = se
+            .attrs
+            .get("name")
+            .and_then(|v| v.first())
+            .cloned()
+            .unwrap_or_default();
+        let description = se
+            .attrs
+            .get("description")
+            .and_then(|v| v.first())
+            .cloned()
+            .unwrap_or_default();
         Entry {
             id: Self::dn_to_object_id(&se.dn),
             parent,
@@ -119,7 +126,12 @@ impl LdapDirectory {
 
 fn read_rootdse(conn: &mut LdapConn) -> Result<(Vec<String>, String, bool, String), String> {
     let SearchResult(entries, _result) = conn
-        .search("", LdapScope::Base, "(objectClass=*)", ROOT_DSE_ATTRS.to_vec())
+        .search(
+            "",
+            LdapScope::Base,
+            "(objectClass=*)",
+            ROOT_DSE_ATTRS.to_vec(),
+        )
         .map_err(|e| format!("RootDSE read failed: {e}"))?;
     let entry = entries
         .into_iter()
@@ -159,11 +171,12 @@ impl DirectoryReadPort for LdapDirectory {
             .conn
             .borrow_mut()
             .search(&dn, LdapScope::Base, "(objectClass=*)", vec!["objectClass"])
-            .map_err(|_| DirectoryError::new(DirectoryOperation::Root, DirectoryErrorCode::Unavailable))?;
-        let entry = entries
-            .into_iter()
-            .next()
-            .ok_or_else(|| DirectoryError::new(DirectoryOperation::Root, DirectoryErrorCode::NotFound))?;
+            .map_err(|_| {
+                DirectoryError::new(DirectoryOperation::Root, DirectoryErrorCode::Unavailable)
+            })?;
+        let entry = entries.into_iter().next().ok_or_else(|| {
+            DirectoryError::new(DirectoryOperation::Root, DirectoryErrorCode::NotFound)
+        })?;
         let se = SearchEntry::construct(entry);
         Ok(Entry {
             id: Self::dn_to_object_id(&se.dn),
@@ -181,11 +194,23 @@ impl DirectoryReadPort for LdapDirectory {
         let SearchResult(entries, _result) = self
             .conn
             .borrow_mut()
-            .search(&dn, LdapScope::OneLevel, "(objectClass=*)", vec!["objectClass", "name", "description"])
-            .map_err(|_| DirectoryError::new(DirectoryOperation::Children, DirectoryErrorCode::Unavailable))?;
+            .search(
+                &dn,
+                LdapScope::OneLevel,
+                "(objectClass=*)",
+                vec!["objectClass", "name", "description"],
+            )
+            .map_err(|_| {
+                DirectoryError::new(
+                    DirectoryOperation::Children,
+                    DirectoryErrorCode::Unavailable,
+                )
+            })?;
         Ok(entries
             .into_iter()
-            .map(|e| self.entry_from_search_entry(SearchEntry::construct(e), Some(container.0.clone())))
+            .map(|e| {
+                self.entry_from_search_entry(SearchEntry::construct(e), Some(container.0.clone()))
+            })
             .collect())
     }
 
@@ -194,8 +219,15 @@ impl DirectoryReadPort for LdapDirectory {
         let SearchResult(entries, _result) = self
             .conn
             .borrow_mut()
-            .search(&dn, LdapScope::Base, "(objectClass=*)", vec!["objectClass", "name", "description"])
-            .map_err(|_| DirectoryError::new(DirectoryOperation::Lookup, DirectoryErrorCode::Unavailable))?;
+            .search(
+                &dn,
+                LdapScope::Base,
+                "(objectClass=*)",
+                vec!["objectClass", "name", "description"],
+            )
+            .map_err(|_| {
+                DirectoryError::new(DirectoryOperation::Lookup, DirectoryErrorCode::Unavailable)
+            })?;
         let Some(entry) = entries.into_iter().next() else {
             return Ok(None);
         };
@@ -204,7 +236,10 @@ impl DirectoryReadPort for LdapDirectory {
     }
 
     fn find(&self, _spec: SearchSpec) -> Result<Vec<Entry>, DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::Find, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::Find,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
 
     fn domain_info(&self) -> Result<DomainInfo, DirectoryError> {
@@ -228,7 +263,10 @@ impl DirectoryReadPort for LdapDirectory {
         _object_id: &ObjectId,
         _trustee: &str,
     ) -> Result<crate::domain::EffectiveAccess, DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::CalculateEffectiveAccess, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::CalculateEffectiveAccess,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
 
     fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
@@ -239,43 +277,106 @@ impl DirectoryReadPort for LdapDirectory {
 #[cfg(feature = "ldap")]
 impl DirectoryWritePort for LdapDirectory {
     fn update(&mut self, _id: ObjectId, _patch: EntryPatch) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::Update, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::Update,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn delete(&mut self, _id: ObjectId, _mode: DeleteMode) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::Delete, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::Delete,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
-    fn create_entry(&mut self, _parent: &ObjectId, _kind: ObjectKind, _name: &str, _attributes: AdAttributes) -> Result<ObjectId, DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::CreateEntry, DirectoryErrorCode::Unsupported))
+    fn create_entry(
+        &mut self,
+        _parent: &ObjectId,
+        _kind: ObjectKind,
+        _name: &str,
+        _attributes: AdAttributes,
+    ) -> Result<ObjectId, DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::CreateEntry,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
-    fn reset_password(&mut self, _id: &ObjectId, _new_pwd: &str, _must_change: bool, _unlock: bool) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::ResetPassword, DirectoryErrorCode::Unsupported))
+    fn reset_password(
+        &mut self,
+        _id: &ObjectId,
+        _new_pwd: &str,
+        _must_change: bool,
+        _unlock: bool,
+    ) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::ResetPassword,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn set_enabled(&mut self, _id: &ObjectId, _enabled: bool) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::SetEnabled, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::SetEnabled,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn rename(&mut self, _id: &ObjectId, _new_name: &str) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::Rename, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::Rename,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn move_entry(&mut self, _id: &ObjectId, _new_parent: &ObjectId) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::MoveEntry, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::MoveEntry,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
-    fn add_member(&mut self, _group_id: &ObjectId, _member_id: &ObjectId) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::AddMember, DirectoryErrorCode::Unsupported))
+    fn add_member(
+        &mut self,
+        _group_id: &ObjectId,
+        _member_id: &ObjectId,
+    ) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::AddMember,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
-    fn remove_member(&mut self, _group_id: &ObjectId, _member_id: &ObjectId) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::RemoveMember, DirectoryErrorCode::Unsupported))
+    fn remove_member(
+        &mut self,
+        _group_id: &ObjectId,
+        _member_id: &ObjectId,
+    ) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::RemoveMember,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
-    fn transfer_fsmo_role(&mut self, _role_name: &str, _target_dc: &str) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::TransferFsmoRole, DirectoryErrorCode::Unsupported))
+    fn transfer_fsmo_role(
+        &mut self,
+        _role_name: &str,
+        _target_dc: &str,
+    ) -> Result<(), DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::TransferFsmoRole,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn raise_dfl(&mut self, _new_level: &str) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::RaiseDfl, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::RaiseDfl,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn set_active_dc(&mut self, _dc_name: &str) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::SetActiveDc, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::SetActiveDc,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
     fn add_saved_query(&mut self, _query: SavedQuery) -> Result<(), DirectoryError> {
-        Err(DirectoryError::new(DirectoryOperation::AddSavedQuery, DirectoryErrorCode::Unsupported))
+        Err(DirectoryError::new(
+            DirectoryOperation::AddSavedQuery,
+            DirectoryErrorCode::Unsupported,
+        ))
     }
 }
 

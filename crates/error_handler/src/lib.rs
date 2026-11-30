@@ -12,9 +12,7 @@ impl ErrorHandler {
     }
 
     fn init(&self) -> slint_ui::ErrorDialog {
-        let window = slint_ui::ErrorDialog::new().expect("Cannot create error dialog");
-
-        window
+        slint_ui::ErrorDialog::new().expect("Cannot create error dialog")
     }
 
     pub fn show_error_dialog(&self, text: &str) {

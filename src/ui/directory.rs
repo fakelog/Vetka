@@ -177,7 +177,9 @@ impl<P: DirectoryReader + DirectoryEditor + 'static> Browser<P> {
         self.update_catalog(CatalogCommand::Refresh);
         if let Some(window) = self.window.upgrade() {
             let info = self.provider.borrow().domain_info();
-            window.global::<DirectoryUi>().set_active_dc(info.active_dc.into());
+            window
+                .global::<DirectoryUi>()
+                .set_active_dc(info.active_dc.into());
         }
         if notify_windows {
             self.window_manager.borrow_mut().broadcast_refresh();
@@ -917,7 +919,8 @@ fn bind_session<P: DirectoryReader + DirectoryEditor + 'static>(
     ui.on_open_connect_domain(move || {
         let mut manager = wm.borrow_mut();
         if !manager.focus_or_show(&WindowKey::ConnectDomain)
-            && let Ok(dialog) = super::dialogs::actions::domain_connection(prov.clone(), false, || {})
+            && let Ok(dialog) =
+                super::dialogs::actions::domain_connection(prov.clone(), false, || {})
         {
             manager.register(WindowKey::ConnectDomain, dialog, None);
         }

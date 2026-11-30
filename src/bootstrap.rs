@@ -16,15 +16,28 @@ use crate::{
     infra::demo::compat::SessionDirectory,
 };
 
-pub(crate) struct DirectoryRuntime<P: crate::app::ports::DirectoryReadPort + crate::app::ports::DirectoryWritePort + DirectoryLifecycle + Clone + 'static> {
+pub(crate) struct DirectoryRuntime<
+    P: crate::app::ports::DirectoryReadPort
+        + crate::app::ports::DirectoryWritePort
+        + DirectoryLifecycle
+        + Clone
+        + 'static,
+> {
     directory: P,
     session: RefCell<Session<P>>,
     delivered_revision: Cell<u64>,
     refresh_legacy: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
-impl<P: crate::app::ports::DirectoryReadPort + crate::app::ports::DirectoryWritePort + DirectoryLifecycle + Clone + 'static> DirectoryRuntime<P> {
-pub(crate) fn new(id: SessionId, directory: P) -> Self {
+impl<
+    P: crate::app::ports::DirectoryReadPort
+        + crate::app::ports::DirectoryWritePort
+        + DirectoryLifecycle
+        + Clone
+        + 'static,
+> DirectoryRuntime<P>
+{
+    pub(crate) fn new(id: SessionId, directory: P) -> Self {
         let mut session = Session::new(id, directory.clone());
         session.dispatch(AppCommand::Window(WindowCommand::RegisterOrigin(WindowId(
             0,
@@ -138,14 +151,23 @@ mod tests {
             let refreshes = refreshes.clone();
             let runtime = Rc::downgrade(&runtime);
             move || {
-                let current = runtime.upgrade().unwrap().legacy_directory().lookup(&"ivan".into()).unwrap().description;
+                let current = runtime
+                    .upgrade()
+                    .unwrap()
+                    .legacy_directory()
+                    .lookup(&"ivan".into())
+                    .unwrap()
+                    .description;
                 let runtime = runtime.upgrade().unwrap();
                 assert_eq!(description(&runtime), current);
                 refreshes.borrow_mut().push(current);
             }
         }));
 
-        runtime.legacy_directory_mut().describe(&"ivan".into(), "Старая форма".into()).unwrap();
+        runtime
+            .legacy_directory_mut()
+            .describe(&"ivan".into(), "Старая форма".into())
+            .unwrap();
         assert!(runtime.publish_legacy_change());
         assert!(!runtime.publish_legacy_change());
         assert_eq!(description(&runtime), "Старая форма");
@@ -160,7 +182,8 @@ mod tests {
         assert!(!runtime.publish_legacy_change());
 
         assert!(
-            runtime.legacy_directory_mut()
+            runtime
+                .legacy_directory_mut()
                 .describe(&"missing".into(), "Ошибка".into())
                 .is_err()
         );
@@ -195,7 +218,11 @@ mod tests {
             let mut old_legacy = old.legacy_directory_mut();
             old_legacy.describe(&"ivan".into(), "Устаревшая форма".into())
         };
-        assert!(stale_result.is_err(), "expected retire to reject stale write, got {:?}", stale_result);
+        assert!(
+            stale_result.is_err(),
+            "expected retire to reject stale write, got {:?}",
+            stale_result
+        );
         assert!(!old.publish_legacy_change());
         assert_eq!(
             apply_description(&old, "Устаревшая команда"),

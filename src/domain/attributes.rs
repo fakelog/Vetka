@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use super::ObjectId;
+use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum GroupScope {
@@ -32,7 +32,13 @@ impl AttributeValue {
         match self {
             Self::String(s) | Self::Dn(s) | Self::DateTime(s) => s.clone(),
             Self::Int(i) => i.to_string(),
-            Self::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
+            Self::Bool(b) => {
+                if *b {
+                    "TRUE".into()
+                } else {
+                    "FALSE".into()
+                }
+            }
             Self::Binary(bytes) => format!("<Binary: {} bytes>", bytes.len()),
             Self::MultiString(list) => list.join("; "),
         }

@@ -51,7 +51,8 @@ fn demo_session_factory() -> impl Fn() -> ui::LegacySession<infra::demo::compat:
 /// `LegacySession<Rc<LdapDirectory>>` shape the UI already consumes, with the same
 /// dispatch/publish/install_refresh/retire closures as the demo factory.
 #[cfg(feature = "ldap")]
-fn ldap_session_factory() -> Option<impl Fn() -> ui::LegacySession<std::rc::Rc<crate::infra::ldap::LdapDirectory>>> {
+fn ldap_session_factory()
+-> Option<impl Fn() -> ui::LegacySession<std::rc::Rc<crate::infra::ldap::LdapDirectory>>> {
     let url = std::env::var("VETKA_LDAP_URL").ok()?;
     let bind = std::env::var("VETKA_LDAP_BIND").unwrap_or_default();
     if url.trim().is_empty() {
@@ -64,9 +65,10 @@ fn ldap_session_factory() -> Option<impl Fn() -> ui::LegacySession<std::rc::Rc<c
         let id = next_session.get();
         next_session.set(id + 1);
         let directory = directory.clone();
-        let runtime = std::rc::Rc::new(bootstrap::DirectoryRuntime::new(app::contracts::SessionId(
-            id,
-        ), directory.clone()));
+        let runtime = std::rc::Rc::new(bootstrap::DirectoryRuntime::new(
+            app::contracts::SessionId(id),
+            directory.clone(),
+        ));
         // The real provider is carried inside the runtime's generic session;
         // the legacy_directory() bridge is demo-only and is NOT used here.
         // M2 keeps write ports Unsupported (writes are M3).

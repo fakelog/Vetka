@@ -611,8 +611,11 @@ pub(crate) fn domain_connection<D: DirectoryReader + DirectoryEditor + 'static>(
             .iter()
             .position(|name| *name == info.active_dc)
             .map_or(-1, |index| index as i32);
-        let controllers: Vec<slint::SharedString> =
-            info.domain_controllers.into_iter().map(Into::into).collect();
+        let controllers: Vec<slint::SharedString> = info
+            .domain_controllers
+            .into_iter()
+            .map(Into::into)
+            .collect();
         dialog.set_controllers(Rc::new(VecModel::from(controllers)).into());
         dialog.set_selected_index(selected_index);
         dialog.set_active_dc(info.active_dc.into());

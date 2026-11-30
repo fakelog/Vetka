@@ -71,7 +71,9 @@ pub(crate) trait DirectoryLifecycle {
     fn revision(&self) -> u64;
 }
 
-impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryLifecycle for std::rc::Rc<P> {
+impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryLifecycle
+    for std::rc::Rc<P>
+{
     fn is_active(&self) -> bool {
         (**self).is_active()
     }
@@ -83,7 +85,9 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
     }
 }
 
-impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryReadPort for std::rc::Rc<P> {
+impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryReadPort
+    for std::rc::Rc<P>
+{
     fn root(&self) -> Result<Entry, DirectoryError> {
         (**self).root()
     }
@@ -111,7 +115,9 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
     }
 }
 
-impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryWritePort for std::rc::Rc<P> {
+impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> DirectoryWritePort
+    for std::rc::Rc<P>
+{
     fn update(&mut self, id: ObjectId, patch: EntryPatch) -> Result<(), DirectoryError> {
         std::rc::Rc::get_mut(self).unwrap().update(id, patch)
     }
@@ -125,7 +131,9 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
         name: &str,
         attributes: AdAttributes,
     ) -> Result<ObjectId, DirectoryError> {
-        std::rc::Rc::get_mut(self).unwrap().create_entry(parent, kind, name, attributes)
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .create_entry(parent, kind, name, attributes)
     }
     fn reset_password(
         &mut self,
@@ -134,7 +142,9 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
         must_change: bool,
         unlock: bool,
     ) -> Result<(), DirectoryError> {
-        std::rc::Rc::get_mut(self).unwrap().reset_password(id, new_pwd, must_change, unlock)
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .reset_password(id, new_pwd, must_change, unlock)
     }
     fn set_enabled(&mut self, id: &ObjectId, enabled: bool) -> Result<(), DirectoryError> {
         std::rc::Rc::get_mut(self).unwrap().set_enabled(id, enabled)
@@ -143,28 +153,36 @@ impl<P: DirectoryReadPort + DirectoryWritePort + DirectoryLifecycle + 'static> D
         std::rc::Rc::get_mut(self).unwrap().rename(id, new_name)
     }
     fn move_entry(&mut self, id: &ObjectId, new_parent: &ObjectId) -> Result<(), DirectoryError> {
-        std::rc::Rc::get_mut(self).unwrap().move_entry(id, new_parent)
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .move_entry(id, new_parent)
     }
     fn add_member(
         &mut self,
         group_id: &ObjectId,
         member_id: &ObjectId,
     ) -> Result<(), DirectoryError> {
-        std::rc::Rc::get_mut(self).unwrap().add_member(group_id, member_id)
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .add_member(group_id, member_id)
     }
     fn remove_member(
         &mut self,
         group_id: &ObjectId,
         member_id: &ObjectId,
     ) -> Result<(), DirectoryError> {
-        std::rc::Rc::get_mut(self).unwrap().remove_member(group_id, member_id)
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .remove_member(group_id, member_id)
     }
     fn transfer_fsmo_role(
         &mut self,
         role_name: &str,
         target_dc: &str,
     ) -> Result<(), DirectoryError> {
-        std::rc::Rc::get_mut(self).unwrap().transfer_fsmo_role(role_name, target_dc)
+        std::rc::Rc::get_mut(self)
+            .unwrap()
+            .transfer_fsmo_role(role_name, target_dc)
     }
     fn raise_dfl(&mut self, new_level: &str) -> Result<(), DirectoryError> {
         std::rc::Rc::get_mut(self).unwrap().raise_dfl(new_level)

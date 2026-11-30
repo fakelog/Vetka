@@ -87,14 +87,18 @@ mod tests {
         let url = match std::env::var("VETKA_LDAP_URL") {
             Ok(v) if !v.is_empty() => v,
             _ => {
-                eprintln!("skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_URL not set");
+                eprintln!(
+                    "skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_URL not set"
+                );
                 return;
             }
         };
         let bind = match std::env::var("VETKA_LDAP_BIND") {
             Ok(v) if !v.is_empty() => v,
             _ => {
-                eprintln!("skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_BIND not set");
+                eprintln!(
+                    "skipping ldap_open_reads_rootdse_in_isolated_lab: VETKA_LDAP_BIND not set"
+                );
                 return;
             }
         };

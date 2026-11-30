@@ -3,7 +3,7 @@ pub(crate) mod query;
 mod security;
 
 pub use attributes::{AdAttributes, AttributeValue, BitlockerKeyInfo, GroupScope, GroupType};
-pub use query::SavedQuery;
+pub use query::{SavedQuery, escape_filter_value, validate_ldap_filter};
 pub use security::{Ace, AceType, EffectiveAccess, SecurityDescriptor};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

@@ -3,11 +3,13 @@ use std::collections::{HashMap, HashSet};
 use crate::app::contracts::{
     AppError, CatalogBranch, CatalogCommand, CatalogPathItem, CatalogRow, CatalogSnapshot,
     DirectoryError, EmptyReason, Entry, KindFilter, LoadState, ObjectId, ObjectKind, Recovery,
-    SearchSpec, SelectionMode, SortKey,
+    SearchScope, SearchSpec, SelectionMode, SortKey,
 };
 use crate::app::ports::DirectoryReadPort;
+use crate::domain::DomainInfo;
 
 const SAVED_QUERIES: &str = "saved_queries";
+const GLOBAL_CATALOG: &str = "global_catalog";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum CatalogAction {
@@ -201,6 +203,25 @@ impl CatalogState {
                 children: Vec::new(),
             },
         );
+        if self.domain_info(provider).is_gc {
+            let gc_id = ObjectId::from(GLOBAL_CATALOG);
+            branches
+                .get_mut(&root_id)
+                .unwrap()
+                .children
+                .insert(0, gc_id.clone());
+            branches.insert(
+                gc_id.clone(),
+                Branch {
+                    path_item: CatalogPathItem {
+                        id: gc_id,
+                        name: "Global Catalog".into(),
+                    },
+                    parent: Some(root_id.clone()),
+                    children: Vec::new(),
+                },
+            );
+        }
         self.root = Some(root_id.clone());
         self.branches = branches;
         self.snapshot.counts = counts;
@@ -270,6 +291,10 @@ impl CatalogState {
         self.snapshot.tree = rows;
     }
 
+    fn domain_info(&self, provider: &impl DirectoryReadPort) -> DomainInfo {
+        provider.domain_info().unwrap_or_default()
+    }
+
     fn visible_container(&self, id: &ObjectId) -> bool {
         self.advanced || !matches!(id.as_str(), "system" | "lost_and_found")
     }
@@ -279,7 +304,23 @@ impl CatalogState {
             return;
         };
         let searching = !self.snapshot.query.trim().is_empty();
-        let result = if container.0.as_str() == SAVED_QUERIES {
+        let result = if container.0.as_str() == GLOBAL_CATALOG {
+            let scope = SearchScope {
+                container: ObjectId::from("root").into(),
+                subtree: true,
+            };
+            provider
+                .find(SearchSpec::Ldap {
+                    scope,
+                    expression: "(objectClass=*)".into(),
+                })
+                .map(|entries| {
+                    entries
+                        .into_iter()
+                        .map(CatalogRow::from)
+                        .collect::<Vec<_>>()
+                })
+        } else if container.0.as_str() == SAVED_QUERIES {
             provider.saved_queries().map(|queries| {
                 queries
                     .into_iter()
@@ -445,5 +486,85 @@ fn app_error(error: DirectoryError) -> AppError {
         operation: error.operation,
         code: error.code,
         recovery: Recovery::Refresh,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::ports::DirectoryReadPort;
+    use crate::infra::demo::DemoDirectory;
+
+    fn catalog_state_with_provider(provider: &DemoDirectory) -> CatalogState {
+        let mut state = CatalogState::new();
+        state.dispatch(provider, CatalogCommand::Refresh);
+        state
+    }
+
+    fn toggle_provider_is_gc(is_gc: bool) -> DemoDirectory {
+        let mut provider = DemoDirectory::new();
+        provider.set_domain_is_gc(is_gc);
+        provider
+    }
+
+    #[test]
+    fn catalog_tree_shows_global_catalog_row_when_domain_is_gc() {
+        let provider = toggle_provider_is_gc(true);
+        let state = catalog_state_with_provider(&provider);
+        assert!(
+            state
+                .snapshot
+                .tree
+                .iter()
+                .any(|row| row.container.name == "Global Catalog"),
+            "GC row must exist when DomainInfo.is_gc is true"
+        );
+    }
+
+    #[test]
+    fn catalog_tree_hides_global_catalog_row_when_domain_is_not_gc() {
+        let provider = toggle_provider_is_gc(false);
+        let state = catalog_state_with_provider(&provider);
+        assert!(
+            !state
+                .snapshot
+                .tree
+                .iter()
+                .any(|row| row.container.name == "Global Catalog"),
+            "GC row must be absent when DomainInfo.is_gc is false"
+        );
+    }
+
+    #[test]
+    fn catalog_tree_toggles_global_catalog_row_both_directions() {
+        let provider = toggle_provider_is_gc(true);
+        let state = catalog_state_with_provider(&provider);
+        assert!(
+            state
+                .snapshot
+                .tree
+                .iter()
+                .any(|row| row.container.name == "Global Catalog")
+        );
+
+        let provider = toggle_provider_is_gc(false);
+        let state = catalog_state_with_provider(&provider);
+        assert!(
+            !state
+                .snapshot
+                .tree
+                .iter()
+                .any(|row| row.container.name == "Global Catalog")
+        );
+
+        let provider = toggle_provider_is_gc(true);
+        let state = catalog_state_with_provider(&provider);
+        assert!(
+            state
+                .snapshot
+                .tree
+                .iter()
+                .any(|row| row.container.name == "Global Catalog")
+        );
     }
 }

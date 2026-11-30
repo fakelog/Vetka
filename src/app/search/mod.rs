@@ -16,6 +16,8 @@ pub(crate) struct SearchState {
     parents: HashMap<ObjectId, String>,
     display_names: HashMap<ObjectId, String>,
     resolution: LoadState<()>,
+    filter_text: String,
+    filter_validation_error: String,
 }
 
 impl SearchState {
@@ -30,7 +32,29 @@ impl SearchState {
             parents: HashMap::new(),
             display_names: HashMap::new(),
             resolution: LoadState::Idle,
+            filter_text: String::new(),
+            filter_validation_error: String::new(),
         }
+    }
+
+    pub(crate) fn filter_text(&self) -> &str {
+        &self.filter_text
+    }
+
+    pub(crate) fn filter_validation_error(&self) -> &str {
+        &self.filter_validation_error
+    }
+
+    pub(crate) fn set_filter_text(&mut self, text: String) {
+        self.filter_text = text;
+    }
+
+    pub(crate) fn validate_filter(&mut self) {
+        self.filter_validation_error = match crate::domain::validate_ldap_filter(&self.filter_text)
+        {
+            Ok(()) => String::new(),
+            Err(msg) => msg,
+        };
     }
 
     pub(crate) fn snapshot(&self) -> &FindSnapshot {
@@ -188,6 +212,10 @@ impl SearchState {
     }
 }
 
+pub(crate) fn validate_ldap_filter_text(text: &str) -> Result<(), String> {
+    crate::domain::validate_ldap_filter(text)
+}
+
 pub(crate) fn search_error(error: DirectoryError) -> AppError {
     AppError::OperationFailed {
         operation: error.operation,
@@ -265,6 +293,20 @@ pub(crate) fn find_criteria(
 mod tests {
     use super::*;
     use crate::infra::demo::DemoDirectory;
+
+    #[test]
+    fn search_ldap_filter_validation_keeps_text_and_exposes_error() {
+        let provider = DemoDirectory::new();
+        let origin = WindowId(7);
+        let mut state = SearchState::new(origin);
+        state.set_filter_text("(objectClass=user".to_string());
+        state.validate_filter();
+        assert!(!state.filter_validation_error().is_empty());
+        assert_eq!(state.filter_text(), "(objectClass=user");
+        state.set_filter_text("(objectClass=*)".to_string());
+        state.validate_filter();
+        assert!(state.filter_validation_error().is_empty());
+    }
 
     #[test]
     fn search_scenario_distinguishes_first_launch_and_zero_matches() {

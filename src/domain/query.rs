@@ -346,3 +346,118 @@ pub fn delete_saved_query(queries: &mut Vec<SavedQuery>, id: &str) -> Result<(),
     queries.retain(|q| q.id != id);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escape_filter_value_preserves_cyrillic_and_escapes_specials() {
+        let input = "имя (test)*\\value\u{0000}end";
+        let escaped = escape_filter_value(input);
+        assert!(escaped.contains("имя "));
+        assert!(escaped.contains("test"));
+        assert!(escaped.contains("value"));
+        assert!(escaped.contains("end"));
+        assert!(escaped.contains("\\28"));
+        assert!(escaped.contains("\\29"));
+        assert!(escaped.contains("\\2A"));
+        assert!(escaped.contains("\\5C"));
+        assert!(escaped.contains("\\00"));
+        assert!(!escaped.contains('('));
+        assert!(!escaped.contains(')'));
+        assert!(!escaped.contains('*'));
+        assert!(!escaped.contains('\u{0000}'));
+        assert!(escaped.contains('\\'));
+    }
+
+    #[test]
+    fn escape_filter_value_roundtrips_plain_text() {
+        assert_eq!(escape_filter_value("hello world"), "hello world");
+        assert_eq!(escape_filter_value("Веточка"), "Веточка");
+    }
+
+    #[test]
+    fn validate_ldap_filter_rejects_unbalanced_open() {
+        assert!(validate_ldap_filter("(objectClass=user").is_err());
+    }
+
+    #[test]
+    fn validate_ldap_filter_rejects_unbalanced_close() {
+        assert!(validate_ldap_filter("(objectClass=user))").is_err());
+    }
+
+    #[test]
+    fn validate_ldap_filter_rejects_empty() {
+        assert!(validate_ldap_filter("").is_err());
+        assert!(validate_ldap_filter("   ").is_err());
+    }
+
+    #[test]
+    fn validate_ldap_filter_accepts_simple_and_compound() {
+        assert!(validate_ldap_filter("(objectClass=*)").is_ok());
+        assert!(validate_ldap_filter("(&(objectClass=user)(name=O*))").is_ok());
+    }
+
+    #[test]
+    fn validate_ldap_filter_rejects_dangling_operator() {
+        assert!(validate_ldap_filter("&(objectClass=user)").is_err());
+        assert!(validate_ldap_filter("|(objectClass=user)").is_err());
+        assert!(validate_ldap_filter("!(objectClass=user)").is_err());
+    }
+}
+
+pub fn escape_filter_value(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '(' | ')' | '*' | '\\' => {
+                out.push('\\');
+                out.push_str(&format!("{:02X}", ch as u32));
+            }
+            '\u{0000}' => {
+                out.push_str("\\00");
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+pub fn validate_ldap_filter(s: &str) -> Result<(), String> {
+    let s = s.trim();
+    if s.is_empty() {
+        return Err("LDAP filter must not be empty".to_string());
+    }
+    let mut depth = 0i32;
+    let mut i = 0usize;
+    while i < s.len() {
+        let ch = s[i..].chars().next().unwrap();
+        match ch {
+            '(' => {
+                depth += 1;
+                i += ch.len_utf8();
+            }
+            ')' => {
+                depth -= 1;
+                if depth < 0 {
+                    return Err("unbalanced parentheses in LDAP filter".to_string());
+                }
+                i += ch.len_utf8();
+            }
+            '&' | '|' | '!' => {
+                if depth == 0 {
+                    return Err("dangling operator in LDAP filter".to_string());
+                }
+                i += ch.len_utf8();
+            }
+            _ => {
+                i += ch.len_utf8();
+            }
+        }
+    }
+    if depth != 0 {
+        return Err("unbalanced parentheses in LDAP filter".to_string());
+    }
+    Ok(())
+}

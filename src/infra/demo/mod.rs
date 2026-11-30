@@ -2,7 +2,7 @@ pub(crate) mod compat;
 
 use crate::app::contracts::{
     ContainerId, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation, EntryPatch,
-    SearchSpec,
+    SearchScope, SearchSpec,
 };
 use crate::app::ports::{DirectoryReadPort, DirectoryWritePort};
 use crate::app::search::find_criteria;
@@ -17,6 +17,12 @@ pub struct DemoDirectory {
     entries: Vec<Entry>,
     domain_info: DomainInfo,
     saved_queries: Vec<SavedQuery>,
+}
+
+impl DemoDirectory {
+    pub fn set_domain_is_gc(&mut self, is_gc: bool) {
+        self.domain_info.is_gc = is_gc;
+    }
 }
 
 impl DemoDirectory {
@@ -584,9 +590,16 @@ impl DirectoryReader for DemoDirectory {
     }
 
     fn evaluate_query(&self, root: &ObjectId, subtree: bool, ldap_filter: &str) -> Vec<Entry> {
+        // GC scope: the synthetic "global_catalog" node has no entries of its own;
+        // read through the existing find() impl rooted at the domain root.
+        let root = if root.as_str() == "global_catalog" {
+            ObjectId::from("root")
+        } else {
+            root.clone()
+        };
         let mut candidates = Vec::new();
         if subtree {
-            let mut pending = vec![root.clone()];
+            let mut pending = vec![root];
             while let Some(current) = pending.pop() {
                 for child in DirectoryReader::children(self, &current) {
                     if child.kind.is_container() {
@@ -596,7 +609,7 @@ impl DirectoryReader for DemoDirectory {
                 }
             }
         } else {
-            candidates = DirectoryReader::children(self, root);
+            candidates = DirectoryReader::children(self, &root);
         }
 
         candidates

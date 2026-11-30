@@ -491,7 +491,15 @@ impl DeleteConfirmDialogController {
             dialog.set_object_name(entry.name.as_str().into());
             dialog.set_object_kind(entry.kind.display_name().into());
             dialog.set_is_protected(entry.attributes.protect_from_accidental_deletion);
-
+            // Every dangerous confirm dialog must name the target object.
+            dialog.set_warning_message(
+                format!(
+                    "Удалить объект '{}' ({})?",
+                    entry.name,
+                    entry.kind.display_name()
+                )
+                .into(),
+            );
             let has_children = !directory.borrow().children(&object_id).is_empty();
             dialog.set_has_children(has_children);
         }

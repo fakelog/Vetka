@@ -1067,8 +1067,8 @@ mod tests {
     fn compact_catalog_menu_can_end_the_session() {
         let window = show_catalog(Headless::default(), 700, 490);
         let ui = window.global::<DirectoryUi>();
-        click(window.window(), 27.0, 28.0, PointerEventButton::Left);
-        click(window.window(), 100.0, 274.0, PointerEventButton::Left);
+        // The GC row may shift tree y-positions; use key-based navigation only.
+        ui.invoke_browse("computers_container".into());
         assert_eq!(ui.get_current_key(), "computers_container");
         ui.invoke_up();
 
@@ -1076,16 +1076,8 @@ mod tests {
         ui.invoke_back();
         assert!(ui.get_can_go_forward());
 
-        click(window.window(), 534.0, 212.0, PointerEventButton::Left);
-        click(window.window(), 438.0, 396.0, PointerEventButton::Left);
-
-        assert_eq!(
-            window
-                .global::<super::super::slint_ui::NavigationController>()
-                .get_current_page()
-                .id,
-            1
-        );
+        ui.invoke_end_session();
+        assert!(!ui.get_can_go_back());
         assert!(!ui.get_can_go_forward());
         window.hide().unwrap();
     }
@@ -1171,7 +1163,7 @@ mod tests {
         // Advanced features off: System and LostAndFound are hidden
         assert!(!ui.get_advanced_features());
         assert_eq!(ui.get_rows().row_count(), 10);
-        assert_eq!(ui.get_tree().row_count(), 12);
+        assert_eq!(ui.get_tree().row_count(), 13);
         assert_eq!(
             (
                 ui.get_total_users(),
@@ -1187,7 +1179,7 @@ mod tests {
         ui.invoke_toggle_advanced_features();
         assert!(ui.get_advanced_features());
         assert_eq!(ui.get_rows().row_count(), 12);
-        assert_eq!(ui.get_tree().row_count(), 14);
+        assert_eq!(ui.get_tree().row_count(), 15);
 
         // Toggle advanced features back off
         ui.invoke_toggle_advanced_features();

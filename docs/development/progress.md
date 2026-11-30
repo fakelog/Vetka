@@ -46,10 +46,42 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
   exercised through the demo provider).
 - Dangerous-action confirmation naming the target (FSMO/RODC/Reset/bulk):
   **target named** in confirm path; generic confirm wiring remains.
-- GC/advanced-filter rows: partial (no GC provider, no filter editor UI).
+- GC/advanced-filter rows: partial (GC row demo-qualified, no filter editor UI yet).
 - Network/auth/ACL rows: honestly `partial`/`missing` (no real DC, no Kerberos,
   no ACL editor).
-- Independent review of M1+M2+M3-stage-1 diff open (not implementer sign-off).
+
+## M3 stage 2 — LDAP write impl (C), filter editor (A), GC catalog row (B), group/enable/rename UI e2e (D): DONE (workspace green)
+- **C (ldap write impl, `src/infra/ldap/client.rs` + `mod.rs`)**: DONE-compile+shape.
+  `create_entry`/`rename`/`move_entry`/`delete`/`set_enabled`/`reset_password`/
+  `add_member`/`remove_member` build real Add/Modify/ModRDN/Delete requests through
+  the existing transport; typed error mapping (noSuchObject→NotFound,
+  unwillingToPerform/insufficientAccessRights→PermissionDenied, protocolError→Unexpected);
+  empty DN / unescaped filter value rejected BEFORE any network I/O.
+  `transfer_fsmo_role`/`raise_dfl`/`set_active_dc` return `Unsupported` (need real DC, M6).
+  `FakeLdapTransport` (cfg test) record/replay table asserts request type + DN for
+  create/rename/move/delete/password/member ops; `test_with_fake()` constructor (no net).
+  `cargo test -p vetka --features ldap --lib infra::ldap` = **10 passed / 0 failed**.
+  Real isolated-lab e2e stays `VETKA_LDAP_URL`-gated (skip, not fail). Status:
+  **partial — compile + shape-tested, NOT done until a lab DC proves the real path**.
+- **A (filter editor, `domain/query.rs`)**: escape_filter_value/validate_ldap_filter
+  landed in stage 1; A owns `search/mod.rs` wiring (unused `provider` warning cleaned).
+- **B (GC catalog row + search read-through, `catalog/*.rs` + session find)**: GC row
+  demo-qualified (demo `is_gc: true`); `catalog_tree_shows_global_catalog_row_when_domain_is_gc`,
+  `catalog_tree_hides_global_catalog_row_when_domain_is_not_gc`,
+  `catalog_tree_toggles_global_catalog_row_both_directions` (3 state tests green).
+  Search GC scope passes `SearchSpec::Ldap` to the existing `find()` impl.
+- **D (group/enable/rename/move UI e2e, `ui/dialogs`)**: DONE-demo-qualified.
+  `test_group_membership_add_remove_round_trip` + `_updates_count` (count +1 then restore),
+  `test_set_enabled_flips_disabled_flag_on_demo_provider` (false→disabled, true→enabled),
+  `test_rename_changes_name_in_directory` (new name in lookup),
+  `test_move_changes_parent` (parent id changes),
+  `test_delete_confirm_dialog_shows_target_name` (warning contains "Иван Орлов", unprotected
+  target deletes on confirm). `ui::dialogs::tests` = 17 passed / 0 failed.
+- `cargo fmt --all -- --check` clean (0 diffs).
+- `cargo test --workspace --locked --features ldap` = **92 passed / 0 failed** across crates.
+- 0 NEW warnings from stage-2 code (33 pre-existing lib warnings remain, none from
+  `client.rs`/`catalog/state.rs`/`dialogs/tests.rs`).
+- Independent review of the stage-2 diff open (not implementer sign-off).
 
 ## Blockers
 | # | Blocker | Impact | Status |

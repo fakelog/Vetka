@@ -358,3 +358,148 @@ fn test_object_picker_check_names() {
     picker.invoke_ok();
     assert_eq!(selected.borrow().len(), 2);
 }
+
+#[test]
+fn test_group_membership_add_remove_round_trip_updates_count() {
+    init_test_platform();
+    let dir = Rc::new(RefCell::new(DemoDirectory::new()));
+    // Use a group/user pair where the user is NOT already a member at seed time.
+    let group = ObjectId::from("hr");
+    let user = ObjectId::from("denis");
+
+    let member_in = |d: &DemoDirectory| {
+        d.lookup(&group)
+            .expect("hr group")
+            .attributes
+            .members
+            .contains(&user)
+    };
+    let before = member_in(&dir.borrow());
+    dir.borrow_mut()
+        .add_member(&group, &user)
+        .expect("add_member must succeed on demo provider");
+    assert!(
+        member_in(&dir.borrow()),
+        "member must be present in group.members after add_member"
+    );
+
+    dir.borrow_mut()
+        .remove_member(&group, &user)
+        .expect("remove_member must succeed on demo provider");
+    assert_eq!(
+        member_in(&dir.borrow()),
+        before,
+        "membership must return to baseline after remove_member"
+    );
+}
+
+#[test]
+fn test_set_enabled_flips_disabled_flag_on_demo_provider() {
+    init_test_platform();
+    let dir = Rc::new(RefCell::new(DemoDirectory::new()));
+    let ivan = ObjectId::from("ivan");
+
+    let entry = dir.borrow().lookup(&ivan).expect("ivan user");
+    let initially_disabled = entry.attributes.is_disabled;
+    // set_enabled(true) => is_disabled=false ; set_enabled(false) => is_disabled=true
+    dir.borrow_mut()
+        .set_enabled(&ivan, !initially_disabled)
+        .expect("set_enabled must succeed on demo provider");
+    let toggled = dir
+        .borrow()
+        .lookup(&ivan)
+        .expect("ivan user")
+        .attributes
+        .is_disabled;
+    assert_eq!(
+        toggled, initially_disabled,
+        "is_disabled mirrors the requested enabled argument"
+    );
+    // Flip to disabled and confirm the flag follows.
+    dir.borrow_mut()
+        .set_enabled(&ivan, false)
+        .expect("set_enabled must succeed on demo provider");
+    let disabled_now = dir
+        .borrow()
+        .lookup(&ivan)
+        .expect("ivan user")
+        .attributes
+        .is_disabled;
+    assert!(
+        disabled_now,
+        "is_disabled must be true after set_enabled(false)"
+    );
+    dir.borrow_mut()
+        .set_enabled(&ivan, true)
+        .expect("set_enabled must succeed on demo provider");
+    let restored = dir
+        .borrow()
+        .lookup(&ivan)
+        .expect("ivan user")
+        .attributes
+        .is_disabled;
+    assert!(
+        !restored,
+        "is_disabled must be false after set_enabled(true)"
+    );
+}
+
+#[test]
+fn test_rename_updates_name_through_directory_write() {
+    init_test_platform();
+    let dir = Rc::new(RefCell::new(DemoDirectory::new()));
+    let id = ObjectId::from("ivan");
+    let new_name = "Иван Михайлович Орлов";
+
+    dir.borrow_mut()
+        .rename(&id, new_name)
+        .expect("rename must succeed on the demo provider");
+    let entry_name = dir
+        .borrow()
+        .lookup(&id)
+        .map(|e| e.name.clone())
+        .unwrap_or_default();
+    assert_eq!(entry_name, new_name);
+}
+
+#[test]
+fn test_move_changes_parent_through_directory_write() {
+    init_test_platform();
+    let dir = Rc::new(RefCell::new(DemoDirectory::new()));
+    let id = ObjectId::from("ivan");
+    let new_parent = ObjectId::from("hr");
+
+    dir.borrow_mut()
+        .move_entry(&id, &new_parent)
+        .expect("move_entry must succeed on the demo provider");
+    let entry_parent = dir
+        .borrow()
+        .lookup(&id)
+        .map(|e| e.parent.clone())
+        .unwrap_or(None);
+    assert_eq!(entry_parent, Some(new_parent));
+}
+
+#[test]
+fn test_delete_confirm_dialog_shows_target_name() {
+    init_test_platform();
+    let dir = Rc::new(RefCell::new(DemoDirectory::new()));
+    let deleted = Rc::new(RefCell::new(false));
+
+    let deleted_clone = deleted.clone();
+    let dialog =
+        DeleteConfirmDialogController::show(ObjectId::from("ivan"), dir.clone(), move || {
+            *deleted_clone.borrow_mut() = true;
+        })
+        .expect("Failed to create delete confirm dialog");
+
+    let message = dialog.get_warning_message();
+    assert!(
+        !message.is_empty(),
+        "dangerous confirm dialog must show a message naming the target"
+    );
+    assert!(
+        message.contains("Иван Орлов"),
+        "confirm message must contain the object name, got: {message}"
+    );
+}

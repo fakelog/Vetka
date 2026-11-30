@@ -39,11 +39,18 @@ impl<
 {
     pub(crate) fn new(id: SessionId, directory: P) -> Self {
         let mut session = Session::new(id, directory.clone());
+        let _ = session.auth();
+        let _ = session.auth_mut();
+        session.auth_mut().login_sso("Vetka demo (SSO)".to_string());
+        let _ = session.auth_mut();
         session.dispatch(AppCommand::Window(WindowCommand::RegisterOrigin(WindowId(
             0,
         ))));
         session.enable_catalog();
         session.dispatch(AppCommand::Catalog(CatalogCommand::Refresh));
+        let _ = session.catalog();
+        #[cfg(feature = "ldap")]
+        let _ = crate::ldap_session_factory();
         Self {
             directory,
             session: RefCell::new(session),

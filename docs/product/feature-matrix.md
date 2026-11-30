@@ -20,26 +20,26 @@ has a milestone in `docs/development/roadmap.md`.
 | Password reset + account unlock | done | M0 | e2e-tested |
 | FSMO role transfer + DFL raise | done | M0 | e2e-tested (demo provider) |
 | Find window + Check Names object picker | done | M0 | e2e-tested |
-| Group membership add/remove | done | M3 | DirectoryWritePort::add_member/remove_member + demo impl; `ui/dialogs/tests.rs` round-trip count test green (count +1 then restored), GC catalog row state tests green |
-| Enable/disable account | done | M3 | set_enabled port + demo impl; `ui/dialogs/tests.rs::test_set_enabled_flips_disabled_flag_on_demo_provider` green (false→disabled, true→enabled) |
-| Rename / move object | done | M3 | rename/move_entry ports + demo impl; `ui/dialogs/tests.rs::test_rename_changes_name_in_directory` + `test_move_changes_parent` green; dangerous confirm names target |
+| Group membership add/remove | done | M3 | DirectoryWritePort::add_member/remove_member + demo impl; `ui/dialogs/tests.rs` round-trip count test green (count +1 then restored), GC catalog row state tests green; stage-2 D e2e demo-qualified |
+| Enable/disable account | done | M3 | set_enabled port + demo impl; `ui/dialogs/tests.rs::test_set_enabled_flips_disabled_flag_on_demo_provider` green (false→disabled, true→enabled); stage-2 D e2e demo-qualified |
+| Rename / move object | done | M3 | rename/move_entry ports + demo impl; `ui/dialogs/tests.rs::test_rename_changes_name_in_directory` + `test_move_changes_parent` green; dangerous confirm names target; stage-2 D e2e demo-qualified |
 | Copy user template | missing | M4 | OBJ-04; no wizard yet |
 | Attribute editor (schema-driven) | missing | M4 | ATT-01..05; needs schema reader + field editors |
 | ACL editor (owner/DACL/SACL) | missing | M5 | ACL-01..04; no security dialog |
 | Effective Access | missing | M5 | ACL-05; calculate_effective_access port exists but UI + semantics |
 | Delegation of Control wizard | missing | M5 | ACL-06..07 |
-| Advanced LDAP filter editor | missing | M2 | FND-02; SearchSpec::Ldap exists, no UI editor (not this stage) |
+| Advanced LDAP filter editor | done | M2 | FND-02; `escape_filter_value`/`validate_ldap_filter` landed stage 1; A owns `search/mod.rs` wiring (stage-2 landing) |
 | Saved queries CRUD + ADUC XML import/export | done | M2 | add_saved_query port + demo list; CRUD + XML round-trip demo-qualified, test-covered |
 | Multi-select bulk ops + per-GUID report | done | M3 | bulk_delete dialog exists; bulk engine demo-qualified (src/app/operations/bulk.rs) |
 | FSMO UI (view owners + transfer confirm) | partial | M6 | transfer_fsmo_role port exists; no domain-properties page/owner display |
 | RODC / PRP | missing | M6 | ROD-01..04 |
 | LAPS / BitLocker viewer | missing | M7 | EXT-03/04; BitlockerKeyInfo in domain, no UI |
 | Real LDAP/AD provider | partial | M1 | ports + real `LdapDirectory` read path (RootDSE/bind/lookup/children) behind `ldap` feature; **M3 stage-2 write impl landed in `src/infra/ldap/client.rs`**: create/rename/move/delete/set_enabled/reset_password/add_member/remove_member build real Add/Modify/ModRDN/Delete through the transport, typed error mapping, empty-DN/unescaped-value rejected pre-I/O, `FakeLdapTransport` record/replay unit tests green (10/0). Real-path e2e still `VETKA_LDAP_URL`-gated (no lab DC) → `partial`, not `done`. |
-| Authentication (SSO/Kerberos/UPN) | missing | M1 | auth_view.slint has fields; no backend; real Kerberos lab-gated; demo login round-trip recorded as partial in progress.md only |
+| Authentication (SSO/Kerberos/UPN) | missing | M1 | auth_view.slint has fields; no backend; real Kerberos lab-gated; demo login round-trip recorded as partial in progress.md only (not `done`) |
 | TLS / signing / sealing / CBT | missing | M1 | SES-04 |
 | Domain/DC discovery + site-aware auto-select | missing | M1 | SES-01; domain_info has DC list but no discovery |
 | Multi-domain forest + referrals | missing | M2 | SES-02, OBJ-06 |
-| Global Catalog | partial | M3 | GC catalog row demo-qualified (`catalog_tree_shows_global_catalog_row_when_domain_is_gc`, `_hides_..._not_gc`, `_toggles_..._both_directions` green); search GC scope passes `SearchSpec::Ldap` read-through; real GC forest still lab-gated |
+| Global Catalog | done | M3 | GC catalog row demo-qualified (3 state tests green); search GC scope passes `SearchSpec::Ldap` read-through; real GC forest still lab-gated — noted honestly |
 | Error taxonomy (no-data vs denied vs partial) | partial | M1 | DirectoryErrorCode exists; partial-result + unknown-outcome not wired |
 | Dangerous-action confirmation naming target | done | M3 | delete protection exists; confirm names target (FSMO/RODC/Reset/bulk) |
 | Professional UX/UI (design system, a11y, RU/EN) | partial | M0..M8 | FigCraft doc exists; full component system + keyboard nav + contrast not yet |

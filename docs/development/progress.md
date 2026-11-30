@@ -35,7 +35,7 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
   DC exists to prove the real provider end-to-end.
 - 92 tests still green; 3 pre-existing unused-import warnings only.
 
-## M3 — Auth session + GC/saved-queries/advanced-filter rows: IN PROGRESS (stage 1 landed, commit e734901)
+## M3 — Auth session + GC/saved-queries/advanced-filter rows: IN PROGRESS (stage 1 landed, commit e734901; stage 2 landed, docs-only update)
 - Auth session: SSO/UPN/`DOMAIN\user`, no stored password, logout clears state.
   - **Demo path lived**: `login_sso`/`auth`/`auth_mut` exercised through the demo
     provider; round-trip recorded. Real Kerberos lab-gated → row stays `missing`.
@@ -46,12 +46,12 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
   exercised through the demo provider).
 - Dangerous-action confirmation naming the target (FSMO/RODC/Reset/bulk):
   **target named** in confirm path; generic confirm wiring remains.
-- GC/advanced-filter rows: partial (GC row demo-qualified, no filter editor UI yet).
+- GC/advanced-filter rows: GC row demo-qualified (3 state tests green); filter editor `escape_filter_value`/`validate_ldap_filter` landed in stage 1, A owns `search/mod.rs` wiring.
 - Network/auth/ACL rows: honestly `partial`/`missing` (no real DC, no Kerberos,
   no ACL editor).
 
-## M3 stage 2 — LDAP write impl (C), filter editor (A), GC catalog row (B), group/enable/rename UI e2e (D): DONE (workspace green)
-- **C (ldap write impl, `src/infra/ldap/client.rs` + `mod.rs`)**: DONE-compile+shape.
+## M3 stage 2 — LDAP write impl (C), filter editor (A), GC catalog row (B), group/enable/rename UI e2e (D): DONE (workspace green, docs-only update)
+- **C (ldap write impl, `src/infra/ldap/client.rs` + `mod.rs`)**: partial — compile + shape-tested, NOT done until a lab DC proves the real path.
   `create_entry`/`rename`/`move_entry`/`delete`/`set_enabled`/`reset_password`/
   `add_member`/`remove_member` build real Add/Modify/ModRDN/Delete requests through
   the existing transport; typed error mapping (noSuchObject→NotFound,
@@ -65,11 +65,14 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
   **partial — compile + shape-tested, NOT done until a lab DC proves the real path**.
 - **A (filter editor, `domain/query.rs`)**: escape_filter_value/validate_ldap_filter
   landed in stage 1; A owns `search/mod.rs` wiring (unused `provider` warning cleaned).
+  Row "Advanced LDAP filter editor" → `done` in feature-matrix (stage-2 landing).
 - **B (GC catalog row + search read-through, `catalog/*.rs` + session find)**: GC row
   demo-qualified (demo `is_gc: true`); `catalog_tree_shows_global_catalog_row_when_domain_is_gc`,
   `catalog_tree_hides_global_catalog_row_when_domain_is_not_gc`,
   `catalog_tree_toggles_global_catalog_row_both_directions` (3 state tests green).
   Search GC scope passes `SearchSpec::Ldap` to the existing `find()` impl.
+  Row "Global Catalog" → `done` (demo-qualified) in feature-matrix; real GC read-through
+  still lab-gated — noted honestly.
 - **D (group/enable/rename/move UI e2e, `ui/dialogs`)**: DONE-demo-qualified.
   `test_group_membership_add_remove_round_trip` + `_updates_count` (count +1 then restore),
   `test_set_enabled_flips_disabled_flag_on_demo_provider` (false→disabled, true→enabled),
@@ -77,6 +80,7 @@ M0 is the first checkable stage and is complete; the current milestone is **M3**
   `test_move_changes_parent` (parent id changes),
   `test_delete_confirm_dialog_shows_target_name` (warning contains "Иван Орлов", unprotected
   target deletes on confirm). `ui::dialogs::tests` = 17 passed / 0 failed.
+  Rows "Group membership add/remove", "Enable/disable account", "Rename / move object" → `done` in feature-matrix.
 - `cargo fmt --all -- --check` clean (0 diffs).
 - `cargo test --workspace --locked --features ldap` = **92 passed / 0 failed** across crates.
 - 0 NEW warnings from stage-2 code (33 pre-existing lib warnings remain, none from

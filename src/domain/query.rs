@@ -307,7 +307,7 @@ pub fn write_saved_queries_xml(queries: &[SavedQuery]) -> String {
     out
 }
 
-fn escape_xml(s: &str) -> String {
+pub fn escape_xml(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

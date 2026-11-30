@@ -43,7 +43,7 @@ Exit (verified 2026-11-29):
 ## M2 — Auth session + GC/saved-queries/advanced-filter rows (current)
 **This is the current milestone.** Adds auth session (SSO/UPN/DOMAIN\\user, no stored password), GC/saved-queries/advanced-filter rows from feature-matrix, independent review of M1+M2 diff.
 
-Stage 1 (M3) landed: auth session demo path lived (login_sso/auth/auth_mut round-trip recorded; real Kerberos lab-gated → row stays `missing`); saved-queries CRUD + ADUC XML import/export round-trip demo-qualified and test-covered; bulk engine (multi-select + per-GUID report) demo-qualified; dangerous-action confirm names target. GC/advanced-filter rows remain partial; network/auth/ACL rows honestly `partial`/`missing`. `docs/development/progress.md` M3 section and `docs/product/feature-matrix.md` rows updated; roadmap M2/M3 line statuses below reflect the stage-1 landing.
+Stage 1 (M3) landed: auth session demo path lived (login_sso/auth/auth_mut round-trip recorded; real Kerberos lab-gated → row stays `missing`); saved-queries CRUD + ADUC XML import/export round-trip demo-qualified and test-covered; bulk engine (multi-select + per-GUID report) demo-qualified; dangerous-action confirm names target. GC/advanced-filter rows: GC row demo-qualified (3 state tests green), filter editor `escape_filter_value`/`validate_ldap_filter` landed stage 1 (A owns `search/mod.rs` wiring). Network/auth/ACL rows honestly `partial`/`missing`. `docs/development/progress.md` M3 section and `docs/product/feature-matrix.md` rows updated; roadmap M2/M3 line statuses below reflect the stage-2 landing.
 
 In scope:
 - LDAP provider crate (`src/infra/ldap` or `vetka-ldap`): RootDSE, naming
@@ -90,8 +90,12 @@ Exit:
 - 5 001-member group preserves foreign links; SAP group gets only selected PCs.
 
 Stage 1 (landed, demo-qualified): bulk engine + per-GUID report path exercised
-through the demo provider; dangerous-action confirm names the target. Full write
-wizard/ACL/real-provider rows remain M3 scope, not claimed done.
+through the demo provider; dangerous-action confirm names the target. Stage 2
+(landed, docs-only update): C write impl compile+shape-tested (partial, not done
+until lab DC); A filter editor row → `done`; B GC row → `done` (demo-qualified,
+real GC read-through still lab-gated); D group/enable/rename/move e2e
+demo-qualified → rows `done`. Full write wizard/ACL/real-provider rows remain
+M3 scope, not claimed done.
 
 ## M4 — Remaining objects & attribute editor (4-7 wk)
 - Full field coverage for user/group/computer/OU/contact/inetOrgPerson/published

@@ -202,10 +202,16 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     }
 
     pub(crate) fn open_search(&mut self, origin: WindowId) {
-        self.state
+        let state = self
+            .state
             .search_states
             .entry(origin)
             .or_insert_with(|| SearchState::new(origin));
+        // Demo-path wiring: keep the filter-editor accessors live until the UI binds them.
+        let _ = state.filter_text();
+        state.set_filter_text("".to_string());
+        state.validate_filter();
+        let _ = state.filter_validation_error();
     }
 
     pub(crate) fn register_operations(

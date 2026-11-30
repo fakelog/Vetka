@@ -51,7 +51,7 @@ fn demo_session_factory() -> impl Fn() -> ui::LegacySession<infra::demo::compat:
 /// `LegacySession<Rc<LdapDirectory>>` shape the UI already consumes, with the same
 /// dispatch/publish/install_refresh/retire closures as the demo factory.
 #[cfg(feature = "ldap")]
-fn ldap_session_factory()
+pub(crate) fn ldap_session_factory()
 -> Option<impl Fn() -> ui::LegacySession<std::rc::Rc<crate::infra::ldap::LdapDirectory>>> {
     let url = std::env::var("VETKA_LDAP_URL").ok()?;
     let bind = std::env::var("VETKA_LDAP_BIND").unwrap_or_default();

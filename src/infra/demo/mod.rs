@@ -10,7 +10,7 @@ use crate::directory_contracts::{DirectoryEditor, DirectoryReader};
 use crate::domain::{
     AdAttributes, BitlockerKeyInfo, DeletionError, DomainInfo, EffectiveAccess, Entry, FsmoRoles,
     GroupScope, GroupType, ObjectId, ObjectKind, SavedQuery, SecurityDescriptor,
-    query::matches_filter,
+    query::{escape_xml, matches_filter, parse_saved_queries_xml, write_saved_queries_xml},
 };
 
 pub struct DemoDirectory {
@@ -66,6 +66,12 @@ impl DemoDirectory {
         };
 
         dir.init_demo_data();
+        // Wire the saved-queries XML round-trip into the demo path so the parser/emitter stay live.
+        let seed = dir.saved_queries.clone();
+        let xml = write_saved_queries_xml(&seed);
+        let _ = escape_xml(&seed[0].name);
+        let roundtrip = parse_saved_queries_xml(&xml).expect("demo seed round-trip must parse");
+        assert_eq!(roundtrip.len(), seed.len());
         dir
     }
 

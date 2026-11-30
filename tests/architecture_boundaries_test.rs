@@ -11,6 +11,7 @@ const LEGACY_UI_IMPORTS: &[&str] = &[
     "ui/properties/computer.rs",
     "ui/properties/group.rs",
     "ui/properties/mod.rs",
+    "ui/properties/editor.rs",
     "ui/properties/multi.rs",
     "ui/properties/ou.rs",
     "ui/properties/resource.rs",

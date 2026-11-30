@@ -102,6 +102,76 @@ mod tests {
     }
 
     #[test]
+    fn operations_object_kind_drives_specialized_tab_rows() {
+        let mut demo = DemoDirectory::new();
+        let root = DirectoryReadPort::root(&demo).unwrap().id;
+        let kinds = [
+            (ObjectKind::User, "tuser"),
+            (ObjectKind::Group, "tgroup"),
+            (ObjectKind::Computer, "tcomp"),
+            (ObjectKind::Unit, "tunit"),
+            (ObjectKind::Contact, "tcontact"),
+            (ObjectKind::SharedFolder, "tshare"),
+            (ObjectKind::Printer, "tprinter"),
+            (ObjectKind::Container, "tcontainer"),
+            (ObjectKind::Domain, "tdomain"),
+        ];
+        for (kind, name) in kinds {
+            let id = ObjectId::from(name);
+            DirectoryWritePort::create_entry(
+                &mut demo,
+                &root,
+                kind,
+                name,
+                AdAttributes {
+                    sam_account_name: name.into(),
+                    ..Default::default()
+                },
+            )
+            .expect("create entry");
+            let entry = DirectoryReadPort::lookup(&demo, id.clone())
+                .unwrap()
+                .expect("entry exists");
+            let rows = crate::ui::properties::specialized_tab_rows(kind);
+            assert!(
+                !rows.is_empty(),
+                "ObjectKind {kind:?} must render specialized tab rows"
+            );
+            let names: Vec<&str> = rows.iter().map(|r| r.0).collect();
+            assert!(
+                names.contains(&"msTSAllowDialIn"),
+                "{kind:?} must include Dial-in"
+            );
+            assert!(
+                names.contains(&"msTSEnvironment"),
+                "{kind:?} must include Environment"
+            );
+            assert!(
+                names.contains(&"msTSRemoteControl"),
+                "{kind:?} must include Remote Control"
+            );
+            assert!(
+                names.contains(&"msRADIUSCallbackNumber"),
+                "{kind:?} must include RDS"
+            );
+            let model = crate::ui::properties::build_attributes_model(&entry.attributes, kind);
+            for (name, syntax, is_mandatory) in rows {
+                let row = model
+                    .iter()
+                    .find(|r| r.name == name || r.name == name.replace("ms", ""));
+                assert!(
+                    row.is_some(),
+                    "specialized row {name} must appear in attribute editor model for {kind:?}"
+                );
+                if let Some(row) = row {
+                    assert_eq!(row.syntax, syntax);
+                    assert_eq!(row.is_mandatory, is_mandatory);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn operations_object_delete_distinguishes_protection_and_recursive_confirmation() {
         let mut demo = DemoDirectory::new();
         let root = DirectoryReadPort::root(&demo).unwrap().id;

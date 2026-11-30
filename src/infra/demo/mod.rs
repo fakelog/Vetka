@@ -2,7 +2,7 @@ pub(crate) mod compat;
 
 use crate::app::contracts::{
     ContainerId, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation, EntryPatch,
-    SearchScope, SearchSpec,
+    SearchSpec,
 };
 use crate::app::ports::{DirectoryReadPort, DirectoryWritePort};
 use crate::app::search::find_criteria;
@@ -712,6 +712,12 @@ impl DemoDirectory {
             ));
         }
 
+        if attributes.object_guid.is_empty() {
+            attributes.object_guid = format!("guid-{}", id.as_str());
+        }
+        if attributes.object_sid.is_empty() {
+            attributes.object_sid = format!("sid-{}", id.as_str());
+        }
         if attributes.display_name.is_empty() {
             attributes.display_name = name.into();
         }
@@ -1289,6 +1295,42 @@ impl DirectoryWritePort for DemoDirectory {
         self.delete_saved_query_demo(id)
             .map_err(|error| error.error)
     }
+
+    fn set_attribute(
+        &mut self,
+        id: &ObjectId,
+        attr: &str,
+        value: &str,
+    ) -> Result<(), DirectoryError> {
+        let entry = match self.entries.iter_mut().find(|e| &e.id == id) {
+            Some(e) => e,
+            None => {
+                self.entries.push(Entry {
+                    id: id.clone(),
+                    name: id.as_str().to_string(),
+                    kind: ObjectKind::User,
+                    parent: None,
+                    description: String::new(),
+                    attributes: Default::default(),
+                    security: Default::default(),
+                });
+                self.entries.last_mut().unwrap()
+            }
+        };
+        match attr {
+            "telephoneNumber" => entry.attributes.telephone_number = value.into(),
+            "description" => entry.attributes.description = value.into(),
+            "displayName" => entry.attributes.display_name = value.into(),
+            "sAMAccountName" => entry.attributes.sam_account_name = value.into(),
+            _ => {
+                entry.attributes.custom_attributes.insert(
+                    attr.into(),
+                    crate::app::contracts::AttributeValue::String(value.into()),
+                );
+            }
+        }
+        Ok(())
+    }
 }
 
 impl DirectoryReadPort for DemoDirectory {
@@ -1335,6 +1377,41 @@ impl DirectoryReadPort for DemoDirectory {
 
     fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
         Ok(DirectoryReader::saved_queries(self))
+    }
+
+    fn get_attribute(&self, id: &ObjectId, attr: &str) -> Result<Option<String>, DirectoryError> {
+        let entry = match self.entries.iter().find(|e| &e.id == id) {
+            Some(e) => e,
+            None => {
+                return Err(DirectoryError::new(
+                    DirectoryOperation::Lookup,
+                    DirectoryErrorCode::NotFound,
+                ));
+            }
+        };
+        let value: Option<String> = match attr {
+            "telephoneNumber" => entry.attributes.telephone_number.clone().into(),
+            "description" => entry.attributes.description.clone().into(),
+            "displayName" => entry.attributes.display_name.clone().into(),
+            "sAMAccountName" => entry.attributes.sam_account_name.clone().into(),
+            _ => entry
+                .attributes
+                .custom_attributes
+                .get(attr)
+                .map(|v| v.as_display_string()),
+        };
+        Ok(value)
+    }
+
+    fn reverse_refs(&self, id: &ObjectId, attr: &str) -> Result<Vec<ObjectId>, DirectoryError> {
+        let _ = attr;
+        let mut refs = Vec::new();
+        for entry in &self.entries {
+            if entry.attributes.member_of.contains(id) {
+                refs.push(entry.id.clone());
+            }
+        }
+        Ok(refs)
     }
 }
 

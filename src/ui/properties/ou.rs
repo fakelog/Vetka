@@ -1,4 +1,5 @@
 use super::{DraftCopy, OuPropertiesWindow, build_attributes_model};
+use crate::directory::ObjectKind;
 use crate::directory::{DirectoryEditor, DirectoryReader, Entry};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
@@ -66,7 +67,7 @@ pub fn show_ou_properties<D: DirectoryReader + DirectoryEditor + 'static>(
     window.set_protect_from_deletion(attrs.protect_from_accidental_deletion);
 
     // Attribute Editor
-    let attr_rows = build_attributes_model(attrs);
+    let attr_rows = build_attributes_model(attrs, ObjectKind::Unit);
     window.set_attributes_list(ModelRc::from(Rc::new(VecModel::from(attr_rows))));
 
     window.set_is_dirty(false);
@@ -158,7 +159,7 @@ pub fn show_ou_properties<D: DirectoryReader + DirectoryEditor + 'static>(
             draft.borrow_mut().set_attribute(&name, &val);
             if let Some(win) = w.upgrade() {
                 win.set_is_dirty(true);
-                let rows = build_attributes_model(&draft.borrow().attributes);
+                let rows = build_attributes_model(&draft.borrow().attributes, ObjectKind::Unit);
                 win.set_attributes_list(ModelRc::from(Rc::new(VecModel::from(rows))));
             }
         });
@@ -170,12 +171,13 @@ pub fn show_ou_properties<D: DirectoryReader + DirectoryEditor + 'static>(
         let w = window.as_weak();
         window.on_clear_attribute_requested(move |idx| {
             let idx = idx as usize;
-            let rows = build_attributes_model(&draft.borrow().attributes);
+            let rows = build_attributes_model(&draft.borrow().attributes, ObjectKind::Unit);
             if let Some(row) = rows.get(idx) {
                 draft.borrow_mut().set_attribute(&row.name, "");
                 if let Some(win) = w.upgrade() {
                     win.set_is_dirty(true);
-                    let updated = build_attributes_model(&draft.borrow().attributes);
+                    let updated =
+                        build_attributes_model(&draft.borrow().attributes, ObjectKind::Unit);
                     win.set_attributes_list(ModelRc::from(Rc::new(VecModel::from(updated))));
                 }
             }

@@ -6,3 +6,4 @@ pub(crate) mod properties;
 pub(crate) mod routing;
 pub(crate) mod search;
 pub(crate) mod session;
+pub(crate) mod verification;

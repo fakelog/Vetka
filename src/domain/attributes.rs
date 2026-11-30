@@ -140,6 +140,10 @@ pub struct AdAttributes {
     pub object_guid: String,
     pub object_sid: String,
 
+    // Secrets that must never be copied to a new principal.
+    pub user_password: String,
+    pub supplemental_credentials: Vec<u8>,
+
     // Dynamic attributes for Attribute Editor
     pub custom_attributes: HashMap<String, AttributeValue>,
 }

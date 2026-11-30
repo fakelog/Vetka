@@ -27,6 +27,7 @@ slint::slint! {
 }
 
 pub mod computer;
+pub mod editor;
 pub mod group;
 pub mod multi;
 pub mod ou;
@@ -40,7 +41,7 @@ pub use ou::show_ou_properties;
 pub use resource::show_resource_properties;
 pub use user::show_user_properties;
 
-use crate::app::contracts::{AdAttributes, AttributeValue};
+use crate::app::contracts::{AdAttributes, AttributeValue, ObjectKind};
 
 pub use crate::app::properties::{DraftCopy, update_attribute_in_attrs};
 
@@ -80,7 +81,7 @@ fn save_error_text(error: crate::app::contracts::AppError) -> &'static str {
     }
 }
 
-pub fn build_attributes_model(attrs: &AdAttributes) -> Vec<AttributeRowData> {
+pub fn build_attributes_model(attrs: &AdAttributes, kind: ObjectKind) -> Vec<AttributeRowData> {
     let mut list = Vec::new();
 
     let defs: &[(&str, &str, bool)] = &[
@@ -145,7 +146,677 @@ pub fn build_attributes_model(attrs: &AdAttributes) -> Vec<AttributeRowData> {
         });
     }
 
+    for (name, syntax, is_mandatory) in specialized_tab_rows(kind) {
+        let val_opt = attrs.get_attribute_value(name);
+        let val_str = val_opt
+            .as_ref()
+            .map(|v| v.as_display_string())
+            .unwrap_or_default();
+        let is_set = val_opt.is_some() && !val_str.is_empty();
+        if !list.iter().any(|r| r.name == name) {
+            list.push(AttributeRowData {
+                name: name.into(),
+                syntax: syntax.into(),
+                value: val_str.into(),
+                is_set,
+                is_mandatory,
+            });
+        }
+    }
+
     list
+}
+
+pub fn specialized_tab_rows(kind: ObjectKind) -> Vec<(&'static str, &'static str, bool)> {
+    let mut rows = Vec::new();
+    match kind {
+        ObjectKind::User => {
+            rows.extend([
+                ("msTSAllowDialIn", "Boolean", false),
+                ("msTSExpireDate", "GeneralizedTime", false),
+                ("msTSConnected", "Boolean", false),
+                ("msTSConnectMethod", "Integer", false),
+                ("msTSEnvironment", "String", false),
+                ("msTSInitialProgram", "String", false),
+                ("msTSWorkDirectory", "String", false),
+                ("msTSProfilePath", "String", false),
+                ("msTSHomeDirectory", "String", false),
+                ("msTSHomeDrive", "String", false),
+                ("msTSLogonDisabled", "Boolean", false),
+                ("msTSMaxDisconnectionTime", "Integer", false),
+                ("msTSMaxConnectionTime", "Integer", false),
+                ("msTSMaxIdleTime", "Integer", false),
+                ("msTSReconnectionAction", "Integer", false),
+                ("msTSBrokenConnectionAction", "Integer", false),
+                ("msTSIdleSessionAction", "Integer", false),
+                ("msTSRemoteControl", "Integer", false),
+                ("msTSAllowLogon", "Boolean", false),
+                ("msTSMaxSessions", "Integer", false),
+                ("msTSMaxInstanceCount", "Integer", false),
+                ("msTSPrimaryDesktop", "String", false),
+                ("msTSPublishedResource", "String", false),
+                ("msTSSecondaryDesktop", "String", false),
+                ("msTSUserSettings", "String", false),
+                ("msDS-User-Account-Control-Computed", "Integer", false),
+                (
+                    "msDS-UserPasswordExpiryTimeComputed",
+                    "GeneralizedTime",
+                    false,
+                ),
+                ("userAccountControl", "Integer", false),
+                ("pwdLastSet", "Integer", false),
+                ("lockoutTime", "Integer", false),
+                ("msRADIUSCalledStationId", "String", false),
+                ("msRADIUSCallingStationId", "String", false),
+                ("msRADIUSFramedIPAddress", "String", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSServiceType", "Integer", false),
+                ("msRADIUSCallbackNumber", "String", false),
+                ("msRADIUSCallbackId", "String", false),
+                ("msRADIUSFramedMTU", "Integer", false),
+                ("msRADIUSFramedProtocol", "Integer", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSFramedStaticRoutes", "String", false),
+                ("msRADIUSIdleTimeout", "Integer", false),
+                ("msRADIUSSessionTimeout", "Integer", false),
+                ("msRADIUSTerminationAction", "Integer", false),
+                ("msRADIUSAttributeType", "Integer", false),
+                ("msRADIUSAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttribute", "String", false),
+                ("msRADIUSVendorSpecificAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttributeType", "Integer", false),
+                ("msRADIUSVendorSpecificAttributeVendorId", "Integer", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+            ]);
+        }
+        ObjectKind::Group => {
+            rows.extend([
+                ("msTSAllowDialIn", "Boolean", false),
+                ("msTSExpireDate", "GeneralizedTime", false),
+                ("msTSConnected", "Boolean", false),
+                ("msTSConnectMethod", "Integer", false),
+                ("msTSEnvironment", "String", false),
+                ("msTSInitialProgram", "String", false),
+                ("msTSWorkDirectory", "String", false),
+                ("msTSProfilePath", "String", false),
+                ("msTSHomeDirectory", "String", false),
+                ("msTSHomeDrive", "String", false),
+                ("msTSLogonDisabled", "Boolean", false),
+                ("msTSMaxDisconnectionTime", "Integer", false),
+                ("msTSMaxConnectionTime", "Integer", false),
+                ("msTSMaxIdleTime", "Integer", false),
+                ("msTSReconnectionAction", "Integer", false),
+                ("msTSBrokenConnectionAction", "Integer", false),
+                ("msTSIdleSessionAction", "Integer", false),
+                ("msTSRemoteControl", "Integer", false),
+                ("msTSAllowLogon", "Boolean", false),
+                ("msTSMaxSessions", "Integer", false),
+                ("msTSMaxInstanceCount", "Integer", false),
+                ("msTSPrimaryDesktop", "String", false),
+                ("msTSPublishedResource", "String", false),
+                ("msTSSecondaryDesktop", "String", false),
+                ("msTSUserSettings", "String", false),
+                ("msDS-User-Account-Control-Computed", "Integer", false),
+                (
+                    "msDS-UserPasswordExpiryTimeComputed",
+                    "GeneralizedTime",
+                    false,
+                ),
+                ("userAccountControl", "Integer", false),
+                ("pwdLastSet", "Integer", false),
+                ("lockoutTime", "Integer", false),
+                ("msRADIUSCalledStationId", "String", false),
+                ("msRADIUSCallingStationId", "String", false),
+                ("msRADIUSFramedIPAddress", "String", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSServiceType", "Integer", false),
+                ("msRADIUSCallbackNumber", "String", false),
+                ("msRADIUSCallbackId", "String", false),
+                ("msRADIUSFramedMTU", "Integer", false),
+                ("msRADIUSFramedProtocol", "Integer", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSFramedStaticRoutes", "String", false),
+                ("msRADIUSIdleTimeout", "Integer", false),
+                ("msRADIUSSessionTimeout", "Integer", false),
+                ("msRADIUSTerminationAction", "Integer", false),
+                ("msRADIUSAttributeType", "Integer", false),
+                ("msRADIUSAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttribute", "String", false),
+                ("msRADIUSVendorSpecificAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttributeType", "Integer", false),
+                ("msRADIUSVendorSpecificAttributeVendorId", "Integer", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+            ]);
+        }
+        ObjectKind::Computer => {
+            rows.extend([
+                ("msTSAllowDialIn", "Boolean", false),
+                ("msTSExpireDate", "GeneralizedTime", false),
+                ("msTSConnected", "Boolean", false),
+                ("msTSConnectMethod", "Integer", false),
+                ("msTSEnvironment", "String", false),
+                ("msTSInitialProgram", "String", false),
+                ("msTSWorkDirectory", "String", false),
+                ("msTSProfilePath", "String", false),
+                ("msTSHomeDirectory", "String", false),
+                ("msTSHomeDrive", "String", false),
+                ("msTSLogonDisabled", "Boolean", false),
+                ("msTSMaxDisconnectionTime", "Integer", false),
+                ("msTSMaxConnectionTime", "Integer", false),
+                ("msTSMaxIdleTime", "Integer", false),
+                ("msTSReconnectionAction", "Integer", false),
+                ("msTSBrokenConnectionAction", "Integer", false),
+                ("msTSIdleSessionAction", "Integer", false),
+                ("msTSRemoteControl", "Integer", false),
+                ("msTSAllowLogon", "Boolean", false),
+                ("msTSMaxSessions", "Integer", false),
+                ("msTSMaxInstanceCount", "Integer", false),
+                ("msTSPrimaryDesktop", "String", false),
+                ("msTSPublishedResource", "String", false),
+                ("msTSSecondaryDesktop", "String", false),
+                ("msTSUserSettings", "String", false),
+                ("msDS-User-Account-Control-Computed", "Integer", false),
+                (
+                    "msDS-UserPasswordExpiryTimeComputed",
+                    "GeneralizedTime",
+                    false,
+                ),
+                ("userAccountControl", "Integer", false),
+                ("pwdLastSet", "Integer", false),
+                ("lockoutTime", "Integer", false),
+                ("msRADIUSCalledStationId", "String", false),
+                ("msRADIUSCallingStationId", "String", false),
+                ("msRADIUSFramedIPAddress", "String", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSServiceType", "Integer", false),
+                ("msRADIUSCallbackNumber", "String", false),
+                ("msRADIUSCallbackId", "String", false),
+                ("msRADIUSFramedMTU", "Integer", false),
+                ("msRADIUSFramedProtocol", "Integer", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSFramedStaticRoutes", "String", false),
+                ("msRADIUSIdleTimeout", "Integer", false),
+                ("msRADIUSSessionTimeout", "Integer", false),
+                ("msRADIUSTerminationAction", "Integer", false),
+                ("msRADIUSAttributeType", "Integer", false),
+                ("msRADIUSAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttribute", "String", false),
+                ("msRADIUSVendorSpecificAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttributeType", "Integer", false),
+                ("msRADIUSVendorSpecificAttributeVendorId", "Integer", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+            ]);
+        }
+        ObjectKind::Unit | ObjectKind::Container => {
+            rows.extend([
+                ("msTSAllowDialIn", "Boolean", false),
+                ("msTSExpireDate", "GeneralizedTime", false),
+                ("msTSConnected", "Boolean", false),
+                ("msTSConnectMethod", "Integer", false),
+                ("msTSEnvironment", "String", false),
+                ("msTSInitialProgram", "String", false),
+                ("msTSWorkDirectory", "String", false),
+                ("msTSProfilePath", "String", false),
+                ("msTSHomeDirectory", "String", false),
+                ("msTSHomeDrive", "String", false),
+                ("msTSLogonDisabled", "Boolean", false),
+                ("msTSMaxDisconnectionTime", "Integer", false),
+                ("msTSMaxConnectionTime", "Integer", false),
+                ("msTSMaxIdleTime", "Integer", false),
+                ("msTSReconnectionAction", "Integer", false),
+                ("msTSBrokenConnectionAction", "Integer", false),
+                ("msTSIdleSessionAction", "Integer", false),
+                ("msTSRemoteControl", "Integer", false),
+                ("msTSAllowLogon", "Boolean", false),
+                ("msTSMaxSessions", "Integer", false),
+                ("msTSMaxInstanceCount", "Integer", false),
+                ("msTSPrimaryDesktop", "String", false),
+                ("msTSPublishedResource", "String", false),
+                ("msTSSecondaryDesktop", "String", false),
+                ("msTSUserSettings", "String", false),
+                ("msDS-User-Account-Control-Computed", "Integer", false),
+                (
+                    "msDS-UserPasswordExpiryTimeComputed",
+                    "GeneralizedTime",
+                    false,
+                ),
+                ("userAccountControl", "Integer", false),
+                ("pwdLastSet", "Integer", false),
+                ("lockoutTime", "Integer", false),
+                ("msRADIUSCalledStationId", "String", false),
+                ("msRADIUSCallingStationId", "String", false),
+                ("msRADIUSFramedIPAddress", "String", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSServiceType", "Integer", false),
+                ("msRADIUSCallbackNumber", "String", false),
+                ("msRADIUSCallbackId", "String", false),
+                ("msRADIUSFramedMTU", "Integer", false),
+                ("msRADIUSFramedProtocol", "Integer", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSFramedStaticRoutes", "String", false),
+                ("msRADIUSIdleTimeout", "Integer", false),
+                ("msRADIUSSessionTimeout", "Integer", false),
+                ("msRADIUSTerminationAction", "Integer", false),
+                ("msRADIUSAttributeType", "Integer", false),
+                ("msRADIUSAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttribute", "String", false),
+                ("msRADIUSVendorSpecificAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttributeType", "Integer", false),
+                ("msRADIUSVendorSpecificAttributeVendorId", "Integer", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+            ]);
+        }
+        ObjectKind::Contact | ObjectKind::SharedFolder | ObjectKind::Printer => {
+            rows.extend([
+                ("msTSAllowDialIn", "Boolean", false),
+                ("msTSExpireDate", "GeneralizedTime", false),
+                ("msTSConnected", "Boolean", false),
+                ("msTSConnectMethod", "Integer", false),
+                ("msTSEnvironment", "String", false),
+                ("msTSInitialProgram", "String", false),
+                ("msTSWorkDirectory", "String", false),
+                ("msTSProfilePath", "String", false),
+                ("msTSHomeDirectory", "String", false),
+                ("msTSHomeDrive", "String", false),
+                ("msTSLogonDisabled", "Boolean", false),
+                ("msTSMaxDisconnectionTime", "Integer", false),
+                ("msTSMaxConnectionTime", "Integer", false),
+                ("msTSMaxIdleTime", "Integer", false),
+                ("msTSReconnectionAction", "Integer", false),
+                ("msTSBrokenConnectionAction", "Integer", false),
+                ("msTSIdleSessionAction", "Integer", false),
+                ("msTSRemoteControl", "Integer", false),
+                ("msTSAllowLogon", "Boolean", false),
+                ("msTSMaxSessions", "Integer", false),
+                ("msTSMaxInstanceCount", "Integer", false),
+                ("msTSPrimaryDesktop", "String", false),
+                ("msTSPublishedResource", "String", false),
+                ("msTSSecondaryDesktop", "String", false),
+                ("msTSUserSettings", "String", false),
+                ("msDS-User-Account-Control-Computed", "Integer", false),
+                (
+                    "msDS-UserPasswordExpiryTimeComputed",
+                    "GeneralizedTime",
+                    false,
+                ),
+                ("userAccountControl", "Integer", false),
+                ("pwdLastSet", "Integer", false),
+                ("lockoutTime", "Integer", false),
+                ("msRADIUSCalledStationId", "String", false),
+                ("msRADIUSCallingStationId", "String", false),
+                ("msRADIUSFramedIPAddress", "String", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSServiceType", "Integer", false),
+                ("msRADIUSCallbackNumber", "String", false),
+                ("msRADIUSCallbackId", "String", false),
+                ("msRADIUSFramedMTU", "Integer", false),
+                ("msRADIUSFramedProtocol", "Integer", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSFramedStaticRoutes", "String", false),
+                ("msRADIUSIdleTimeout", "Integer", false),
+                ("msRADIUSSessionTimeout", "Integer", false),
+                ("msRADIUSTerminationAction", "Integer", false),
+                ("msRADIUSAttributeType", "Integer", false),
+                ("msRADIUSAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttribute", "String", false),
+                ("msRADIUSVendorSpecificAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttributeType", "Integer", false),
+                ("msRADIUSVendorSpecificAttributeVendorId", "Integer", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+            ]);
+        }
+        ObjectKind::Domain => {
+            rows.extend([
+                ("msTSAllowDialIn", "Boolean", false),
+                ("msTSExpireDate", "GeneralizedTime", false),
+                ("msTSConnected", "Boolean", false),
+                ("msTSConnectMethod", "Integer", false),
+                ("msTSEnvironment", "String", false),
+                ("msTSInitialProgram", "String", false),
+                ("msTSWorkDirectory", "String", false),
+                ("msTSProfilePath", "String", false),
+                ("msTSHomeDirectory", "String", false),
+                ("msTSHomeDrive", "String", false),
+                ("msTSLogonDisabled", "Boolean", false),
+                ("msTSMaxDisconnectionTime", "Integer", false),
+                ("msTSMaxConnectionTime", "Integer", false),
+                ("msTSMaxIdleTime", "Integer", false),
+                ("msTSReconnectionAction", "Integer", false),
+                ("msTSBrokenConnectionAction", "Integer", false),
+                ("msTSIdleSessionAction", "Integer", false),
+                ("msTSRemoteControl", "Integer", false),
+                ("msTSAllowLogon", "Boolean", false),
+                ("msTSMaxSessions", "Integer", false),
+                ("msTSMaxInstanceCount", "Integer", false),
+                ("msTSPrimaryDesktop", "String", false),
+                ("msTSPublishedResource", "String", false),
+                ("msTSSecondaryDesktop", "String", false),
+                ("msTSUserSettings", "String", false),
+                ("msDS-User-Account-Control-Computed", "Integer", false),
+                (
+                    "msDS-UserPasswordExpiryTimeComputed",
+                    "GeneralizedTime",
+                    false,
+                ),
+                ("userAccountControl", "Integer", false),
+                ("pwdLastSet", "Integer", false),
+                ("lockoutTime", "Integer", false),
+                ("msRADIUSCalledStationId", "String", false),
+                ("msRADIUSCallingStationId", "String", false),
+                ("msRADIUSFramedIPAddress", "String", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSServiceType", "Integer", false),
+                ("msRADIUSCallbackNumber", "String", false),
+                ("msRADIUSCallbackId", "String", false),
+                ("msRADIUSFramedMTU", "Integer", false),
+                ("msRADIUSFramedProtocol", "Integer", false),
+                ("msRADIUSFramedRoute", "String", false),
+                ("msRADIUSFramedStaticRoutes", "String", false),
+                ("msRADIUSIdleTimeout", "Integer", false),
+                ("msRADIUSSessionTimeout", "Integer", false),
+                ("msRADIUSTerminationAction", "Integer", false),
+                ("msRADIUSAttributeType", "Integer", false),
+                ("msRADIUSAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttribute", "String", false),
+                ("msRADIUSVendorSpecificAttributeValue", "String", false),
+                ("msRADIUSVendorSpecificAttributeType", "Integer", false),
+                ("msRADIUSVendorSpecificAttributeVendorId", "Integer", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorType",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorLength",
+                    "Integer",
+                    false,
+                ),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorValue",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorData", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorFormat",
+                    "String",
+                    false,
+                ),
+                ("msRADIUSVendorSpecificAttributeVendorName", "String", false),
+                (
+                    "msRADIUSVendorSpecificAttributeVendorDescription",
+                    "String",
+                    false,
+                ),
+            ]);
+        }
+    }
+    rows
 }
 
 #[cfg(test)]
@@ -183,7 +854,7 @@ mod tests {
         let user = dir.lookup(&ObjectId::new("ivan")).expect("ivan exists");
         let mut attrs = user.attributes.clone();
 
-        let rows = build_attributes_model(&attrs);
+        let rows = build_attributes_model(&attrs, ObjectKind::User);
         assert!(
             rows.iter()
                 .any(|r| r.name == "sAMAccountName" && r.is_mandatory)
@@ -287,6 +958,61 @@ mod tests {
         }
         assert_eq!(user.get_current_section(), 9);
         assert_eq!(computer.get_current_section(), 9);
+    }
+
+    #[test]
+    fn test_specialized_tab_rows_cover_every_object_kind() {
+        let kinds = [
+            ObjectKind::Domain,
+            ObjectKind::Unit,
+            ObjectKind::User,
+            ObjectKind::Group,
+            ObjectKind::Computer,
+            ObjectKind::Contact,
+            ObjectKind::SharedFolder,
+            ObjectKind::Printer,
+            ObjectKind::Container,
+        ];
+        for kind in kinds {
+            let rows = specialized_tab_rows(kind);
+            assert!(
+                !rows.is_empty(),
+                "ObjectKind {kind:?} must render specialized tab rows"
+            );
+            let names: Vec<&str> = rows.iter().map(|r| r.0).collect();
+            assert!(
+                names.contains(&"msTSAllowDialIn"),
+                "{kind:?} must include Dial-in"
+            );
+            assert!(
+                names.contains(&"msTSEnvironment"),
+                "{kind:?} must include Environment"
+            );
+            assert!(
+                names.contains(&"msTSRemoteControl"),
+                "{kind:?} must include Remote Control"
+            );
+            assert!(
+                names.contains(&"msRADIUSCallbackNumber"),
+                "{kind:?} must include RDS"
+            );
+        }
+    }
+
+    #[test]
+    fn test_specialized_rows_round_trip_through_attribute_editor() {
+        let dir = DemoDirectory::new();
+        let user = dir.lookup(&ObjectId::new("ivan")).expect("ivan exists");
+        let rows = build_attributes_model(&user.attributes, ObjectKind::User);
+        let specialized = specialized_tab_rows(ObjectKind::User);
+        for (name, syntax, is_mandatory) in specialized {
+            if let Some(row) = rows.iter().find(|r| r.name == name) {
+                assert_eq!(row.syntax, *syntax);
+                assert_eq!(row.is_mandatory, is_mandatory);
+            } else {
+                panic!("specialized row {name} must appear in attribute editor model");
+            }
+        }
     }
 
     #[test]

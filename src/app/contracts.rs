@@ -5,8 +5,8 @@ pub use super::routing::{
     WindowTarget,
 };
 pub use crate::domain::{
-    Ace, AceType, AdAttributes, AttributeValue, BitlockerKeyInfo, DomainInfo, EffectiveAccess,
-    Entry, FsmoRoles, GroupScope, GroupType, ObjectId, ObjectKind, SavedQuery, SecurityDescriptor,
+    AdAttributes, AttributeValue, DomainInfo, EffectiveAccess, Entry, ObjectId, ObjectKind,
+    SavedQuery,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

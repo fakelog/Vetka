@@ -1,5 +1,6 @@
 mod attributes;
 pub(crate) mod query;
+pub(crate) mod schema;
 mod security;
 
 pub use attributes::{AdAttributes, AttributeValue, BitlockerKeyInfo, GroupScope, GroupType};
@@ -31,7 +32,7 @@ impl From<String> for ObjectId {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ObjectKind {
     Domain,
     Unit,

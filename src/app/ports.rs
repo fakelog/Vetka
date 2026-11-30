@@ -1,8 +1,8 @@
 //! Typed outgoing ports for directory operations.
 
 use super::contracts::{
-    AdAttributes, ContainerId, DeleteMode, DirectoryError, DomainInfo, EffectiveAccess, Entry,
-    EntryPatch, ObjectId, ObjectKind, SavedQuery, SearchSpec,
+    AdAttributes, ContainerId, DeleteMode, DirectoryError, DirectoryErrorCode, DirectoryOperation,
+    DomainInfo, EffectiveAccess, Entry, EntryPatch, ObjectId, ObjectKind, SavedQuery, SearchSpec,
 };
 
 pub(crate) trait DirectoryReadPort {
@@ -17,6 +17,22 @@ pub(crate) trait DirectoryReadPort {
         trustee: &str,
     ) -> Result<EffectiveAccess, DirectoryError>;
     fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError>;
+    /// Attribute read port: returns the current wire value for `attr` on `id`.
+    fn get_attribute(&self, id: &ObjectId, attr: &str) -> Result<Option<String>, DirectoryError> {
+        let _ = (id, attr);
+        Err(DirectoryError::new(
+            DirectoryOperation::Lookup,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
+    /// Reverse-ref query: all object ids that reference `id` via `attr`.
+    fn reverse_refs(&self, id: &ObjectId, attr: &str) -> Result<Vec<ObjectId>, DirectoryError> {
+        let _ = (id, attr);
+        Err(DirectoryError::new(
+            DirectoryOperation::Find,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
 }
 
 pub(crate) trait DirectoryWritePort {
@@ -64,6 +80,20 @@ pub(crate) trait DirectoryWritePort {
         folder: Option<&str>,
     ) -> Result<(), DirectoryError>;
     fn delete_saved_query(&mut self, id: &str) -> Result<(), DirectoryError>;
+    /// Attribute write port: sets `attr` on `id` to `value` (wire string).
+    /// A value of "" clears the attribute. Default refuses (no false-successful write).
+    fn set_attribute(
+        &mut self,
+        id: &ObjectId,
+        attr: &str,
+        value: &str,
+    ) -> Result<(), DirectoryError> {
+        let _ = (id, attr, value);
+        Err(DirectoryError::new(
+            DirectoryOperation::Update,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
 }
 
 /// Lifecycle bridge shared by every directory provider (demo and real).

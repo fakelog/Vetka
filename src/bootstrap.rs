@@ -5,16 +5,14 @@ use std::{
     rc::Rc,
 };
 
-use crate::{
-    app::{
-        contracts::{
-            AppCommand, AppEffect, AppUpdate, CatalogCommand, SessionId, WindowCommand, WindowId,
-        },
-        ports::DirectoryLifecycle,
-        session::Session,
+use crate::app::{
+    contracts::{
+        AppCommand, AppEffect, AppUpdate, CatalogCommand, SessionId, WindowCommand, WindowId,
     },
-    infra::demo::compat::SessionDirectory,
+    ports::DirectoryLifecycle,
+    session::Session,
 };
+use crate::infra::demo::compat::SessionDirectory;
 
 pub(crate) struct DirectoryRuntime<
     P: crate::app::ports::DirectoryReadPort

@@ -1,7 +1,6 @@
-use crate::app::{
-    contracts::{AdAttributes, DirectoryError, ObjectId, ObjectKind},
-    ports::DirectoryWritePort,
-};
+use crate::app::contracts::{AdAttributes, DirectoryError, ObjectId};
+use crate::app::ports::DirectoryWritePort;
+use crate::domain::ObjectKind;
 
 pub(crate) struct CreateObject {
     pub kind: ObjectKind,

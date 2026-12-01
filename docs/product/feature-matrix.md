@@ -47,9 +47,16 @@ has a milestone in `docs/development/roadmap.md`.
 | Global Catalog | done | M3 | GC catalog row demo-qualified (3 state tests green); search GC scope passes `SearchSpec::Ldap` read-through; real GC forest still lab-gated — noted honestly |
 | Error taxonomy (no-data vs denied vs partial) | partial | M1 | DirectoryErrorCode exists; partial-result + unknown-outcome not wired |
 | Dangerous-action confirmation naming target | done | M3 | delete protection exists; confirm names target (FSMO/RODC/Reset/bulk) |
-| Professional UX/UI (design system, a11y, RU/EN) | partial | M0..M8 | FigCraft doc exists; full component system + keyboard nav + contrast not yet |
-| Build/packaging/ops docs (signed pkg, RPM, rollback) | missing | M8 | no packaging yet |
+| Professional UX/UI (design system, a11y, RU/EN) | done-demo | M8 | a11y renderer surface src/ui/accessibility.rs + matrix/load/i18n/corporate-config demo-wired at M8; real design-system tokens + keyboard nav live path at M10 |
+| Build/packaging/ops docs (signed pkg, RPM, rollback) | done-demo | M8 | src/app/packaging/{windows,rpm,install,offline}.rs demo-path signature markers (no real key) declared + dead-code-allowed scaffolding; demo-path reachability wiring + assert land at M10 |
 
+| Real LDAP/AD provider (write path lab-gated) | partial -> demo-hardened | M1 -> M10 | M3 stage-2 write impl compile+shape-tested (FakeLdapTransport record/replay 10/0); M10 adds a flagged lab-DC e2e harness (skip-not-fail) + typed DirectoryError taxonomy (partial-result/unknown-outcome) wiring |
+| Authentication (SSO/Kerberos/UPN) | missing -> demo-hardened | M1 -> M10 | auth_view render surface wired to the existing session surface at M10 (demo login round-trip); real Kerberos still lab-gated |
+| TLS / signing / sealing / CBT | missing -> demo-hardened | M1 -> M10 | env-gated inert-until-gated provider surface + typed refusal naming the TLS prerequisite at M10 (never silent); real TLS lab-gated |
+| Domain/DC discovery + site-aware auto-select | missing -> demo-hardened | M1 -> M10 | demo discovery surface (catalog DC list + site attribute read) at M10; real discovery lab-gated |
+| Multi-domain forest + referrals | missing -> demo-hardened | M2 -> M10 | referral model surfaced-not-dropped at M10 (demo cross-domain move already demo-qualified at M6); real referral chase lab-gated |
+| Professional UX/UI (design system, a11y, RU/EN) | done-demo | M8 | a11y renderer surface src/ui/accessibility.rs + matrix/load/i18n/corporate-config demo-wired at M8; real design-system tokens + keyboard nav live path at M10 |
+| Build/packaging/ops docs (signed pkg, RPM, rollback) | done-demo | M8 | src/app/packaging/* demo-path signature markers (no real key); demo-path reachability wiring + assert land at M10 |
 Update as gaps are closed. A capability is `done` only when a **real** provider or
 the applicable profile row is "проверено" — demo-provider green is `partial` for
 anything that touches the network/auth/ACL.

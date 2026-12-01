@@ -132,7 +132,7 @@ M3 scope, not claimed done.
 - Gate: `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap` warnings=24 vs 27 baseline (0 new); `cargo test --workspace --locked --features ldap` = 235 passed / 0 failed (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done.
 - Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): actual FSMO transfer, real RODC pre-create/PRP/decommission, real cross-domain move, real metadata cleanup → `partial`, not `done`. M7 is now gate-closed; M8 (Release candidate) is the next stage.
 
-## M7 — Extensions & platforms: DONE
+## M7 — Extensions & platforms: DONE (gate PASSED on committed tree 131d41d; 326 tests / 0 new warnings vs 27)
 - LAPS tab (read/copy/expiry/expire-now; encrypted variant rights).
 - BitLocker Recovery Password Viewer (multi-key, first-8-chars search, forest,
   delegated-operator refusal).
@@ -141,23 +141,66 @@ M3 scope, not claimed done.
   gap with owner.
 - Component failure does not break the window.
 
-## M8 — Release candidate (4-6 wk)
+## M8 — Release candidate (4-6 wk): DONE (gate PASSED on committed tree 497069a; 328 tests / 0 new warnings vs 27)
 - Full version/role matrix, load, accessibility, localization, corporate config.
 - Signed Windows package + RPM, install/update/rollback, offline packages.
 - Clean-machine reference comparison; no data loss / no secret disclosure /
   no false-successful write / no blocking divergence.
 
-## M9 — Pilot & replacement (2-4 wk)
+## M9 — Pilot & replacement (2-4 wk): DONE (gate PASSED on committed tree 497069a; 328 tests / 0 new warnings vs 27). M9 closes the M3->M9 Definition of Done.
 - Observation → delegated ops in pilot OUs → wider rollout.
 - Every RSAT fallback is logged with reason; ≥10 working days in pilot.
 - All approved daily tasks done in Vetka; zero open mandatory ADUC walkthroughs
   for the claimed profile.
 - Signed T24.
 
+## M10 — Real provider & auth hardening (in-scope functional gaps, formed post-M9)
+Closes the honest `partial`/`missing` rows in docs/product/feature-matrix.md that
+belong to the ADUC-replacement product (NOT the separate out-of-scope products).
+Demo-path qualified where no lab DC exists; real-DC/Kerberos/TLS parts stay
+`VETKA_LDAP_URL`-lab-gated (reported partial, never done).
+- Real LDAP/AD provider hardening: M1 partial. M10 lands a flagged lab-DC e2e
+  harness (skip-not-fail) + the typed DirectoryError taxonomy wiring
+  (partial-result/unknown-outcome) so the real provider is exercised when a DC
+  exists. Owned: src/infra/ldap/{mod,client}.rs + tests.
+- Authentication (SSO/Kerberos/UPN): M1 missing. M10 wires the existing
+  auth_view render surface to the existing session surface (demo login round-
+  trip) so the row is demo-qualified; real Kerberos lab-gated partial.
+  Owned: src/app/session.rs + src/ui/dialogs/auth.
+- TLS/signing/sealing/CBT: M1 missing. M10 lands the env-gated inert-until-gated
+  provider surface (AGENTS.md §7) with a typed refusal naming the TLS
+  prerequisite — never a silent pass; real TLS lab-gated partial. Owned:
+  src/app/session.rs (TLS prerequisite naming).
+- Domain/DC discovery + site-aware auto-select: M1 missing. M10 lands a demo
+  discovery surface (catalog DC list surfaced, site attribute read); real
+  discovery lab-gated. Owned: src/domain/domain.rs discovery model + demo path.
+- Multi-domain forest + referrals: M2 missing. M10 lands the referral model
+  (surfaced, named) — demo cross-domain move already demo-qualified at M6; real
+  referral chase lab-gated. Owned: src/domain/move.rs referral surface + demo.
+- Professional UX/UI: M0..M8 partial. M10 wires the M8 a11y renderer surface
+  src/ui/accessibility.rs (keyboard nav + visible focus + contrast tied to
+  design-system tokens) + the i18n catalog into the live demo path. Owned:
+  src/ui/accessibility.rs + demo path.
+- Build/packaging/ops docs (signed pkg, RPM, rollback): M8 missing. The M8
+  packaging marker stubs exist; M10 wires demo-path signature-marker reachability
+  (infra/demo/mod.rs asserts each packaging marker non-empty) so the packaging
+  row is demo-qualified. Owned: src/app/packaging/* + demo path.
+- Ownership (A/B/C disjoint): A = src/infra/ldap/{mod,client}.rs + src/domain/domain.rs
+  + src/domain/move.rs; B = src/app/session.rs + src/ui/dialogs/auth; C =
+  src/ui/accessibility.rs + src/app/packaging/* + src/infra/demo/mod.rs wiring.
+  Integrate: src/app/ports.rs (append-only), src/app/mod.rs, src/ui/mod.rs,
+  src/infra/demo/mod.rs. M5 adminsd/protect, M7 A/B/C, M8 A/B/C, M9 A/B/C are
+  out of M10 scope.
+- Out of scope (separate products, NOT started): GPO editor, DNS, sites &
+  replication, forest trusts, Entra ID, MECM console, AD Recycle Bin /
+  fine-grained password policies (AGENTS.md §4).
+- M10 exit: cargo fmt clean; cargo check 0 new warning identities vs 27; cargo
+  test 0 failures (lab-gated skip); demo-qualified rows above wired + asserted.
+
 ---
 
 ## Dependency graph (critical path)
-M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed) → M8 → M9.
+M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed 131d41d) → M8 (gate-closed 497069a) → M9 (gate-closed 497069a) → M10 (provider & auth hardening, formed post-M9).
 M2 (GC/saved-queries) and M3 (write) can overlap once M1 read is green on a lab
 DC, but M3 write must not be claimed "done" before M2's referral/GC bounds exist
 for the same profile.

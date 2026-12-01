@@ -549,9 +549,10 @@ impl DemoDirectory {
         let properties_order = crate::app::accessibility::properties_focus_order();
         let a11y_count = crate::app::accessibility::a11y_control_count();
         assert_eq!(a11y_count, a11y_order.len() + properties_order.len());
-        let a11y_focus = crate::app::accessibility::FocusModel::from_order(a11y_order.clone());
+        let mut a11y_focus = crate::app::accessibility::FocusModel::from_order(a11y_order.clone());
         assert_eq!(a11y_focus.focus_next(), Some("search_edit"));
         let _a11y_focus = a11y_focus; // keep the traversal live in the demo path
+        let _ = _a11y_focus;
         let _control = crate::app::accessibility::FocusControl {
             name: "search_edit",
         };

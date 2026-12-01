@@ -8,8 +8,6 @@
 //! src/ui/properties/*) so it may depend on `app` but NOT on `domain`
 //! (AGENTS.md §4 inward boundary).
 
-use crate::app::accessibility::FocusModel;
-
 /// Focus-order catalog for the directory workspace surface.
 pub fn catalog_focus_order() -> Vec<&'static str> {
     vec![
@@ -47,20 +45,20 @@ mod tests {
 
     #[test]
     fn focus_next_wraps_around() {
-        let mut focus = FocusModel::from_order(catalog_focus_order());
+        let mut focus = crate::app::accessibility::FocusModel::from_order(catalog_focus_order());
         assert_eq!(focus.focus_next(), Some("search_edit"));
         let last = catalog_focus_order().last().copied().unwrap();
         // Walk to the last and wrap.
         let mut cursor = focus.clone();
         while cursor.focus_next() != Some(last) {}
-        let mut at_last = FocusModel::from_order(vec![last]);
+        let mut at_last = crate::app::accessibility::FocusModel::from_order(vec![last]);
         assert_eq!(at_last.focus_next(), Some(last));
     }
 
     #[test]
     fn reachable_controls_cover_declared_names() {
         let order = catalog_focus_order();
-        let mut focus = FocusModel::from_order(order.clone());
+        let mut focus = crate::app::accessibility::FocusModel::from_order(order.clone());
         let mut seen = Vec::new();
         for _ in 0..order.len() + 1 {
             if let Some(name) = focus.focus_next() {
@@ -74,7 +72,7 @@ mod tests {
     #[test]
     fn toggle_focus_visible_flips_the_ring() {
         let catalog = catalog_focus_order();
-        let mut focus = FocusModel::from_order(catalog);
+        let mut focus = crate::app::accessibility::FocusModel::from_order(catalog);
         let before = focus.toggle_focus_visible();
         let after = focus.toggle_focus_visible();
         assert_ne!(before, after);

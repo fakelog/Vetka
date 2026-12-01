@@ -1,142 +1,78 @@
-# Vetka production engineering pipeline (Fabro 0.254.0)
+# Vetka production workflow (Fabro 0.254.0, 497aaba)
 
-The executable Fabro form of the Vetka M3→M9 engineering contract. It closes the
-open M5 exit gate, then delivers M6→M7→M8→M9 in strict dependency order, with
-independent review, bounded repair loops, deterministic cargo gates and git
-checkpoints. It does not modify application source itself; child agent nodes do
-the implementation inside their owned file sets.
+The production graph imports one sequential milestone graph for each of M5–M9.
+Both graphs are generated from the two DOT templates in `recovery/`. Edit those
+templates and run `python3 .fabro/workflows/production/recovery/render.py`.
+Preflight checks that the committed graphs match. New runs start with
+`fabro run .fabro/workflows/production/workflow.toml` from the checkout root.
 
-## Architecture
+## Worker setup
 
-Top-level `workflow.fabro` sequences milestones. Each milestone is a child
-workflow (`milestones/milestone.fabro`) launched via `stack.child_workflow`,
-parameterized by context the parent's launcher node injects.
+Use the local worker and its actual storage root (default `~/.fabro/storage`,
+or set `FABRO_STORAGE_DIR` on the worker). One production writer per checkout.
+Merge the two model definitions in `recovery/models.toml` into the Fabro
+server settings and reload the server before starting production. Both are the
+existing GigaChat 708B deployments from the gateway config. Keep the primary
+deployment ID and backup deployment ID distinct. The gateway must address each
+deployment by ID without cross-deployment failover inside an HTTP request.
+Use the worker's gateway URL and `LITELLM_API_KEY` for the compatibility probe
+if the gateway requires authentication. The probe checks the deployment response
+header on both calls and checks the IDs and contents of two tool results.
+The optional `python3 .fabro/workflows/production/recovery/route.py --probe-primary`
+command checks the primary deployment on the worker. The M7 launcher lets
+Fabro handle primary API errors through the regular recovery edges.
 
-Per-milestone phases (mirrors the legacy `.opencode/workflows/vetka-m*.js`
-contract):
+## Error handling and verification
 
-```
-Discovery -> Implement A | B | C (parallel, hard file ownership) -> fan-in
--> Integrate (goal_gate) -> [Integrate Repair loop]
--> Independent Review -> [Review Repair loop] -> Docs
--> Cargo Verification Gate (goal_gate) -> [Cargo Repair loop]
--> Atomic Commit
-```
+Every agent role uses up to three total primary sessions and one backup session.
+The original prompt and success edges apply to every attempt. Each invocation
+uses compact fidelity, which allocates a fresh session in this engine. Source
+changes, the index and untracked files stay in the local checkout. The command
+on a failed edge identifies its own run and visit using a random marker in
+Fabro's streaming command log. It reads the terminal agent error, records
+status, HEAD and a binary tracked diff under the Git directory, and returns a
+status to the graph. The next agent reads the implementation and handoff before
+editing. Full tool transcripts and credentials are excluded from the handoff.
 
-Milestones run SEQUENTIALLY because each owns files the next milestone must not
-touch while live (hard file ownership, AGENTS.md inward layer boundary — no two
-implementers share a file; later stages only append NEW methods to
-`src/app/ports.rs`, never reorder earlier code).
+Recognized transport, tool-protocol and agent process failures enter recovery.
+Source/test failures and CHANGES_REQUIRED go through the existing Cargo and
+independent review repair loops. Ambiguous failure evidence, unavailable
+backup, exhausted attempts, and an invalid review verdict stop the graph.
+The backup probe runs immediately before the backup session. Per-agent attempts
+do not expand the original repair visit budget on the entry node. A crash of the
+entire worker interrupts execution; in that case inspect the durable checkpoint
+and resume an interrupted run with Fabro after the worker is available again.
 
-## Workflow structure
+Run the offline process/Git suite and the live isolated worker fixture separately:
 
-```
-.fabro/workflows/production/
-├── workflow.fabro            # top-level M5->M9 sequencer + preflight/baseline gates
-├── workflow.toml             # run config (environment vetka-local, model gigachat-708b/provider litellm)
-├── milestones/milestone.fabro  # reusable per-milestone child workflow
-├── prompts/                  # agent prompt bodies (one per node role)
-│   ├── discovery.md          # reuses docs instead of restating requirements
-│   ├── implement-a/b/c.md
-│   ├── integrate.md / integrate-repair.md
-│   ├── review.md / review-repair.md
-│   ├── docs.md
-│   ├── cargo-repair.md / final-commit.md
-│   ├── m5/m6/m7/m8/m9-launch.md   # per-milestone scope + owned file set
-│   ├── final-review.md / handoff.md / milestone-failed.md
-│   └── preflight-repair.md / baseline-repair.md
-└── scripts/                  # deterministic (no-LLM) command nodes
-    ├── preflight.sh          # fabro/cargo/git/model reachability + tree cleanliness
-    ├── capture-baseline.sh   # prior-milestone commit presence + no live writers
-    └── cargo-gate.sh         # cargo fmt/check/test gate vs the 27-warning baseline
-```
-
-All `@prompts/...` and `@../prompts/...` file references resolve and validate.
-
-## Launch command
-
-```
-fabro run .fabro/workflows/production/workflow.fabro
+```bash
+python3 .fabro/workflows/production/recovery/test_recovery.py
+bash .fabro/workflows/production/scripts/test-gate-scenarios.sh
+python3 .fabro/workflows/production/recovery/test_fabro_live.py
 ```
 
-Environment `vetka-local` (local provider, no sandbox), model `gigachat-708b`,
-provider `litellm` (from `.fabro/project.toml` + `workflow.toml`). PR creation is
-disabled/draft (the pipeline uses git checkpoint branches, not PRs).
+The live fixture needs permission to bind a loopback TCP port and Unix socket.
+It uses dummy credentials, disposable Git repositories and temporary Fabro
+storage. Successful offline fixtures alone do not verify worker orchestration.
 
-## Monitoring
+## Continue run 01M8PGS9C0N1BYZRQSY45Q5ZYM
 
-- `fabro ps` / `fabro events <RUN> -f` / `fabro logs <RUN>` / `fabro inspect <RUN>`
-- Resume a stopped run: `fabro resume <RUN>` (restores context, visit counts,
-  retry state; continues from `next_node_id`).
-- Rewind/fork a terminal run: `fabro rewind <RUN>` / `fabro fork <RUN>`.
-- Stall watchdog: graph `stall_timeout` = 1800s; node `max_visits` bounds the
-  repair loops (Integrate 4, each repair 3; Cargo gate 4, repair 3).
+The recorded local checkout was the Vetka project directory. Its closure
+commits are M5 a10486d and M6 df9ca15. The last successful agent checkpoint
+is m7.discovery. The failed run retains the original compiled graph.
 
-## Recovery
+Once the live fixture passes on the host, commit the recovery changes separately
+from the M7 implementation. Run this preparation command from that checkout:
 
-Checkpoints are automatic git commits (run dir is a git repo, not `--dry-run`):
-after every node fabro writes two branches — `fabro/run/{run_id}` (file changes,
-one commit per completed node with `Fabro-Run`/`Fabro-Completed`/`Fabro-Checkpoint`
-trailers) and `fabro/meta/{run_id}` (orphan branch: `run.json` projection,
-`graph.fabro`, `stages/{rank:03}-{node_id}@{visit}/` traces). The original
-working directory is untouched (a worktree is created per run and removed on
-completion). `run.checkpoint.exclude_globs` / `skip_git_hooks` are available if
-a checkpoint must exclude files or bypass local hooks.
+```bash
+python3 .fabro/workflows/production/recovery/continue_m7.py
+```
 
-The Preflight command node refuses to start on a tree with non-`.fabro`
-uncommitted source changes, so a checkpoint base always includes verified
-progress.
-
-## Model and provider configuration
-
-- Project default: `.fabro/project.toml` `[run.model] name="gigachat-708b",
-  provider="litellm"`; environment `vetka-local` (local provider).
-- Per-workflow override: `.fabro/workflows/production/workflow.toml` repeats the
-  same model/provider so a production run is pinned regardless of machine
-  settings.
-- Graph `default_model="gigachat-708b"` / `default_provider="litellm"` /
-  `default_fidelity="compact"` (compact artifacts between stages).
-- Model fallbacks can be added under `[run.model] fallbacks = [...]` if the
-  litellm provider is unreachable; auth/400/413/filter errors are never retried.
-
-## Resource limits
-
-- Local provider (trusted workflow; no docker/daytona sandbox).
-- Graph `stall_timeout="1800s"` (30 min no-event → run canceled).
-- Graph `max_node_visits=0` (unlimited for normal runs); per-node `max_visits`
-  overrides bound the repair loops.
-- `goal_gate=true` on Preflight, M5 Baseline, Integrate and Cargo Gate; each has
-  a `retry_target` so an exhausted gate resolves to its bounded repair node
-  instead of silently passing.
-
-## Known limitations
-
-- No display/wayland in this environment → UI verified by tests, not a window.
-- No lab DC → `VETKA_LDAP_URL`-gated tests skip, not fail; never reported as
-  passed.
-- M5 gate was open at handoff (≈+14 new warnings vs the 27 baseline); the M5
-  milestone's first job is the warning-fix cycle that must re-derive the dead-
-  symbol set from `cargo check` output (do not trust a stale list) and wire
-  symbols into live demo/prod paths until lib == 27.
-- Out of scope (separate products, must NOT be started): GPO editor, DNS, sites
-  & replication, forest trusts, Entra ID, MECM console, AD Recycle Bin /
-  fine-grained password policies.
-- The abandoned `wip/m5-warning-fix-unverified` branch must not be resumed
-  as-is; the fix is re-derived from the clean tree and cargo-verified.
-
-## External acceptance requirements
-
-- M9 closes the overall DoD: pilot observation → delegated ops in pilot OUs →
-  wider rollout; every RSAT fallback logged with reason; ≥10 working days in
-  pilot (weekends excluded, clock stub-overridable); all approved daily tasks
-  done in Vetka; zero open mandatory ADUC walkthroughs for the claimed profile;
-  signed T24 (demo-path signature marker, no real key).
-- Independent Review per milestone (not implementer self-sign-off); defects
-  fixed in one bounded cycle; re-verified.
-- Cargo gate for every milestone: `cargo test --workspace --locked --features
-  ldap` 0 failures, `cargo fmt --all -- --check` exit 0, 0 new warnings vs 27.
-- Never report skipped tests as passed. Never reduce the original product
-  scope. Never bypass mandatory acceptance criteria.
-- Inward layer boundary preserved: `src/ui/properties/*` must not depend on
-  `domain` (the M5 `effective_access.rs` boundary violation must be cleared as
-  part of M5 gate closure).
+The command exports the old run through Fabro, checks its terminal checkpoint,
+review approvals and Git ancestry, and generates a TOML path under the Git
+directory. It carries the full original M7 Discovery report into each remaining
+M7 prompt and counts the failed agent as primary attempt one. From the same
+checkout root, launch the printed TOML with
+`fabro run --parent 01M8PGS9C0N1BYZRQSY45Q5ZYM <printed-workflow.toml>`.
+Keep the workspace and old run intact. Verify the M7 baseline and the first
+agent stage `m7.implement_a_attempt2` in the new event stream.

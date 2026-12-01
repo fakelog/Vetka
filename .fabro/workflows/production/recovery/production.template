@@ -1,0 +1,68 @@
+// Parse-time imports keep milestone execution on a single run and checkout.
+digraph VetkaProduction {
+    graph [
+        goal="Close the M5 gate, then deliver M6-M9 sequentially with independent review and verified Git checkpoints.",
+        default_model="gigachat-708b",
+        default_provider="litellm",
+        default_fidelity="compact",
+        stall_timeout="1800s"
+    ]
+    rankdir=TB
+    start [shape=Mdiamond]
+    exit [shape=Msquare]
+
+    preflight [
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/preflight.sh",
+        retry_policy="none"
+    ]
+    m5_baseline [shape=parallelogram, script="bash .fabro/workflows/production/scripts/capture-baseline.sh --expect-active m5"]
+    m6_baseline [shape=parallelogram, script="bash .fabro/workflows/production/scripts/capture-baseline.sh --expect-active m6"]
+    m7_baseline [shape=parallelogram, script="bash .fabro/workflows/production/scripts/capture-baseline.sh --expect-active m7"]
+    m8_baseline [shape=parallelogram, script="bash .fabro/workflows/production/scripts/capture-baseline.sh --expect-active m8"]
+    m9_baseline [shape=parallelogram, script="bash .fabro/workflows/production/scripts/capture-baseline.sh --expect-active m9"]
+
+    m5_adminsd [label="M5 AdminSDHolder protection", prompt="@prompts/implement-d.md"]
+    m5 [import="./milestones/milestone.fabro"]
+    m6 [import="./milestones/milestone.fabro"]
+    m7 [import="./milestones/milestone.fabro"]
+    m8 [import="./milestones/milestone.fabro"]
+    m9 [import="./milestones/milestone.fabro"]
+
+    final_review [label="Cross-Milestone Review", prompt="@prompts/final-review.md"]
+    handoff [label="Production Handoff", prompt="@prompts/handoff.md"]
+
+    stop [shape=parallelogram, script="echo 'Production workflow blocked. Inspect the previous stage.' >&2; exit 1", retry_policy="none"]
+
+    start -> preflight
+    preflight -> stop
+    preflight -> m5_baseline [condition="outcome=succeeded"]
+    m5_baseline -> stop
+    m5_baseline -> m5_adminsd [condition="outcome=succeeded"]
+    m5_adminsd -> stop
+    m5_adminsd -> m5 [condition="outcome=succeeded"]
+
+    m5 -> stop
+    m5 -> m6_baseline [condition="outcome=succeeded"]
+    m6_baseline -> stop
+    m6_baseline -> m6 [condition="outcome=succeeded"]
+    m6 -> stop
+    m6 -> m7_baseline [condition="outcome=succeeded"]
+    m7_baseline -> stop
+    m7_baseline -> m7 [condition="outcome=succeeded"]
+    m7 -> stop
+    m7 -> m8_baseline [condition="outcome=succeeded"]
+    m8_baseline -> stop
+    m8_baseline -> m8 [condition="outcome=succeeded"]
+    m8 -> stop
+    m8 -> m9_baseline [condition="outcome=succeeded"]
+    m9_baseline -> stop
+    m9_baseline -> m9 [condition="outcome=succeeded"]
+
+    m9 -> stop
+    m9 -> final_review [condition="outcome=succeeded"]
+    final_review -> stop
+    final_review -> handoff [condition="outcome=succeeded && context.last_response matches ^APPROVED:"]
+    handoff -> stop
+    handoff -> exit [condition="outcome=succeeded"]
+}

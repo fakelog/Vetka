@@ -15,3 +15,7 @@ implementer owns its two files. Assign shared integration files to Integrate.
 Later milestones may append new port methods without reordering earlier code.
 List demo-testable and lab-gated criteria with the expected evidence.
 Do not edit files. Use English.
+
+For recovery, save the final file assignment and acceptance criteria verbatim
+under the checkout's Git directory in vetka-recovery/<active-milestone>-discovery.md
+before returning the same report. This private handoff is outside the worktree.

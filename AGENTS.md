@@ -90,3 +90,20 @@ silently accept newly introduced warnings.
   `.fabro/migration-state.md`, `docs/development/HANDOFF.md`, `progress.md`,
   `feature-matrix.md`, `roadmap.md`). Compact fidelity; no forced `@skills/`
   loading; avoid redundant discovery and repeated file reads.
+
+## 9. Fresh production sessions
+At entry to every production agent stage, read the assigned role prompt and
+the milestone Discovery assignment. For a recovery attempt, inspect
+`git status --short --untracked-files=all` and `git diff HEAD -- <owned paths>`
+(includes staged and unstaged edits), then read newly created owned files.
+Compare implementation and tests with the original acceptance criteria. Resume
+only the outstanding work on this checkout. Never restore/reset/clean a failed
+attempt. Recovery classifiers report transport diagnostics only. A successful
+agent completion still requires the ordinary independent review and gates.
+A recovery command records HEAD, Git status and the complete tracked diff in
+the private `vetka-recovery/<run-id>/<stage>-<attempt>-*` directory under the
+checkout's Git directory. Read the latest handoff for your stage and compare
+it with the live tree before editing. Untracked files remain in place.
+After Discovery, for a milestone assignment, use the completed Discovery report in the prompt
+or in `$(git rev-parse --absolute-git-dir)/vetka-recovery/<milestone>-discovery.md`.
+Stop if neither contains the current milestone's verified dependency and ownership.

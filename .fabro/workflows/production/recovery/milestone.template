@@ -1,0 +1,72 @@
+// Imported once per milestone. Use sequential implementers until integration
+// of every branch and isolated checkouts can be tested on the installed engine.
+digraph VetkaMilestone {
+    graph [goal="Close the active Vetka milestone on the current Git tree."]
+    rankdir=TB
+    start [shape=Mdiamond]
+    exit [shape=Msquare]
+
+    discovery [label="Milestone Discovery", prompt="@../prompts/discovery.md"]
+    implement_a [label="Implement A", prompt="@../prompts/implement-a.md"]
+    implement_b [label="Implement B", prompt="@../prompts/implement-b.md"]
+    implement_c [label="Implement C", prompt="@../prompts/implement-c.md"]
+    integrate [label="Integrate", prompt="@../prompts/integrate.md"]
+
+    cargo_gate [
+        label="Cargo Verification Gate",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/cargo-gate.sh",
+        retry_policy="none",
+        max_visits=5
+    ]
+    cargo_repair [label="Cargo Gate Repair", prompt="@../prompts/cargo-repair.md", max_visits=3]
+    review [label="Independent Review", prompt="@../prompts/review.md", max_visits=4]
+    review_repair [label="Review Defect Repair", prompt="@../prompts/review-repair.md", max_visits=3]
+    cargo_verify [
+        label="Repair Build and Test Verification",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/cargo-verify.sh",
+        retry_policy="none",
+        max_visits=4
+    ]
+    docs [label="Docs Update", prompt="@../prompts/docs.md"]
+    final_commit [
+        label="Verify and Commit Milestone",
+        shape=parallelogram,
+        script="bash .fabro/workflows/production/scripts/commit-milestone.sh",
+        retry_policy="none"
+    ]
+    completed [shape=parallelogram, script="printf 'Milestone checkpoint verified.\n'"]
+
+    stop [shape=parallelogram, script="echo 'Milestone blocked. Inspect the previous stage.' >&2; exit 1", retry_policy="none"]
+
+    start -> discovery
+    discovery -> stop
+    discovery -> implement_a [condition="outcome=succeeded"]
+    implement_a -> stop
+    implement_a -> implement_b [condition="outcome=succeeded"]
+    implement_b -> stop
+    implement_b -> implement_c [condition="outcome=succeeded"]
+    implement_c -> stop
+    implement_c -> integrate [condition="outcome=succeeded"]
+    integrate -> stop
+    integrate -> cargo_gate [condition="outcome=succeeded"]
+    cargo_gate -> stop
+    cargo_gate -> review [condition="outcome=succeeded"]
+    cargo_gate -> cargo_repair [condition="outcome=failed"]
+    cargo_repair -> stop
+    cargo_repair -> cargo_verify [condition="outcome=succeeded"]
+    review -> stop
+    review -> docs [condition="outcome=succeeded && context.last_response matches ^APPROVED:"]
+    review -> review_repair [condition="outcome=succeeded && context.last_response matches ^CHANGES_REQUIRED:"]
+    review_repair -> stop
+    review_repair -> cargo_verify [condition="outcome=succeeded"]
+    cargo_verify -> stop
+    cargo_verify -> cargo_gate [condition="outcome=succeeded"]
+    cargo_verify -> cargo_repair [condition="outcome=failed"]
+    docs -> stop
+    docs -> final_commit [condition="outcome=succeeded"]
+    final_commit -> stop
+    final_commit -> completed [condition="outcome=succeeded"]
+    completed -> exit
+}

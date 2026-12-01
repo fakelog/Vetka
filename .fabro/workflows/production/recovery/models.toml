@@ -1,0 +1,30 @@
+[llm.models.gigachat-aistudio]
+api_id = "gigachat-aistudio"
+display_name = "GigaChat 4 708B (gigachat-aistudio)"
+family = "litellm"
+provider = "litellm"
+
+[llm.models.gigachat-aistudio.features]
+reasoning = false
+tools = true
+vision = false
+
+[llm.models.gigachat-aistudio.limits]
+context_window = 1000000
+max_output = 8192
+
+[llm.models.gigachat-cloudru]
+api_id = "gigachat-cloudru"
+display_name = "GigaChat 4 708B (gigachat-cloudru)"
+family = "litellm"
+provider = "litellm"
+
+[llm.models.gigachat-cloudru.features]
+reasoning = false
+tools = true
+vision = false
+
+[llm.models.gigachat-cloudru.limits]
+context_window = 1000000
+max_output = 8192
+

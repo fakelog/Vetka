@@ -9,6 +9,7 @@ pub(crate) mod i18n;
 pub(crate) mod load;
 pub(crate) mod matrix;
 pub(crate) mod operations;
+pub(crate) mod packaging;
 pub(crate) mod pilot;
 pub(crate) mod pilot_clock;
 pub(crate) mod ports;

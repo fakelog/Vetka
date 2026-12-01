@@ -2,12 +2,12 @@ pub mod slint_ui {
     slint::include_modules!();
 }
 
+pub mod accessibility;
 mod bindings;
 pub mod dialogs;
 mod directory;
 pub(crate) mod error;
 pub mod ext;
-pub mod accessibility;
 mod navigation;
 pub mod properties;
 mod views;

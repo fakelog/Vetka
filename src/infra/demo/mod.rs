@@ -553,13 +553,17 @@ impl DemoDirectory {
         assert_eq!(a11y_focus.focus_next(), Some("search_edit"));
         assert!(a11y_focus.toggle_focus_visible());
         let _ = a11y_focus; // keep the traversal live in the demo path
-        let _control = crate::app::accessibility::FocusControl { name: "search_edit" };
+        let _control = crate::app::accessibility::FocusControl {
+            name: "search_edit",
+        };
         // The ui::accessibility facade (window-facing) is reached from the UI
         // layer (src/ui/mod.rs declares it) so `infra` does NOT pull `ui`
         // (inward boundary: infra must not depend on ui). The demo path keeps the
         // app-layer a11y surface live instead; the ui facade stays reachable via
         // its own module declaration, not via this demo constructor.
-        let _app_control = crate::app::accessibility::FocusControl { name: "search_edit" };
+        let _app_control = crate::app::accessibility::FocusControl {
+            name: "search_edit",
+        };
         assert_eq!(crate::app::accessibility::a11y_control_count(), a11y_count);
 
         let catalog = crate::app::i18n::LocalizationCatalog::builtin();

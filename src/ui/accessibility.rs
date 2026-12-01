@@ -8,8 +8,6 @@
 //! src/ui/properties/*) so it may depend on `app` but NOT on `domain`
 //! (AGENTS.md §4 inward boundary).
 
-use crate::app::accessibility::FocusModel;
-
 /// Focus-order catalog for the directory workspace surface.
 pub fn catalog_focus_order() -> Vec<&'static str> {
     vec![

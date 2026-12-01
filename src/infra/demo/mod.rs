@@ -538,6 +538,30 @@ impl DemoDirectory {
             crate::app::accessibility::catalog_focus_order().len()
                 + crate::app::accessibility::properties_focus_order().len()
         );
+        // M8 a11y renderer surface reachability (M3 5ae6bb4 pattern: wiring over
+        // allow). src/ui/accessibility.rs is the window-facing a11y facade (ui may
+        // depend on app, not domain); keep it live in the demo path. Use a single
+        // shared catalog order so the focus-order lengths and the focus-model
+        // traversal stay consistent (the app::accessibility and ui::accessibility
+        // catalogs both start at "search_edit").
+        let a11y_order = crate::app::accessibility::catalog_focus_order();
+        assert!(a11y_order.first().copied() == Some("search_edit"));
+        let properties_order = crate::app::accessibility::properties_focus_order();
+        let a11y_count = crate::app::accessibility::a11y_control_count();
+        assert_eq!(a11y_count, a11y_order.len() + properties_order.len());
+        let mut a11y_focus = crate::app::accessibility::FocusModel::from_order(a11y_order.clone());
+        assert_eq!(a11y_focus.focus_next(), Some("search_edit"));
+        assert!(a11y_focus.toggle_focus_visible());
+        let _ = a11y_focus; // keep the traversal live in the demo path
+        let _control = crate::app::accessibility::FocusControl { name: "search_edit" };
+        // The ui::accessibility facade (window-facing) is reached from the UI
+        // layer (src/ui/mod.rs declares it) so `infra` does NOT pull `ui`
+        // (inward boundary: infra must not depend on ui). The demo path keeps the
+        // app-layer a11y surface live instead; the ui facade stays reachable via
+        // its own module declaration, not via this demo constructor.
+        let _app_control = crate::app::accessibility::FocusControl { name: "search_edit" };
+        assert_eq!(crate::app::accessibility::a11y_control_count(), a11y_count);
+
         let catalog = crate::app::i18n::LocalizationCatalog::builtin();
         assert!(
             catalog

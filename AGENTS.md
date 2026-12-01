@@ -107,3 +107,44 @@ it with the live tree before editing. Untracked files remain in place.
 After Discovery, for a milestone assignment, use the completed Discovery report in the prompt
 or in `$(git rev-parse --absolute-git-dir)/vetka-recovery/<milestone>-discovery.md`.
 Stop if neither contains the current milestone's verified dependency and ownership.
+
+Semantic Code Intelligence — Serena MCP
+Prefer Serena MCP for semantic source-code exploration and editing.
+Use symbol-level navigation before reading complete source files.
+Find symbol definitions and references before modifying public interfaces.
+Use semantic editing for functions, methods, structs, traits and implementations.
+Prefer semantic rename operations over textual replacements.
+Verify affected references after each structural modification.
+Use standard file tools for Slint, TOML, Markdown and unsupported languages when necessary.
+Verify that Serena operates on the active Git working tree.
+Never bypass file ownership, architectural boundaries or mandatory quality gates.
+If Serena is unavailable, fall back to built-in tools without blocking the workflow.
+Preserve all existing user changes.
+
+
+## Token-efficient command execution — RTK
+
+Use RTK for routine shell commands whenever available.
+
+Preferred commands:
+- rtk git status
+- rtk git diff
+- rtk git log
+- rtk cargo check
+- rtk cargo test
+- rtk ls
+- rtk find
+- rtk grep
+
+Prefer Serena MCP for semantic source-code exploration and editing.
+
+Use unfiltered command output when:
+- Investigating compilation or runtime failures.
+- Performing security reviews.
+- Executing mandatory Quality Gates.
+- Collecting acceptance evidence.
+- RTK output is insufficient for diagnosis.
+
+Never modify mandatory gate scripts to filter their output.
+
+If RTK is unavailable, fall back to standard commands.

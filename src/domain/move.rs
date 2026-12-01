@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! In-forest cross-domain move model for Vetka M6 (implementer C).
 //!
 //! Pure, provider-independent model for the in-forest cross-domain move

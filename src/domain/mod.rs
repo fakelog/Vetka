@@ -1,8 +1,11 @@
 pub mod adminsd;
 mod attributes;
+pub(crate) mod bitlocker;
 pub(crate) mod delegation;
 pub(crate) mod domain;
 pub(crate) mod effective_access;
+pub(crate) mod ext;
+pub(crate) mod laps;
 pub(crate) mod r#move;
 pub(crate) mod query;
 pub(crate) mod rodc;
@@ -10,6 +13,10 @@ pub(crate) mod schema;
 pub(crate) mod security;
 
 pub use attributes::{AdAttributes, AttributeValue, BitlockerKeyInfo, GroupScope, GroupType};
+pub use laps::{
+    LapsPassword, LapsReadOutcome, LapsRight, is_expired, refuse_encrypted_variant_right,
+};
+
 pub use query::{SavedQuery, escape_filter_value, validate_ldap_filter};
 pub use security::EffectiveAccess;
 pub use security::{Ace, AceType, SecurityDescriptor};

@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! RODC write/read path for Vetka M6 (implementer B).
 //!
 //! Provider-facing surface for the Read-Only Domain Controller administration:

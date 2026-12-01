@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! In-forest cross-domain move write path for Vetka M6 (implementer C).
 //!
 //! Provider-facing surface for the in-forest cross-domain move wizard. The

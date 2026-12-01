@@ -6,6 +6,7 @@ mod bindings;
 pub mod dialogs;
 mod directory;
 pub(crate) mod error;
+pub mod ext;
 mod navigation;
 pub mod properties;
 mod views;

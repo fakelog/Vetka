@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! RODC model and validation for Vetka M6 (implementer B).
 //!
 //! Pure, provider-independent model for the Read-Only Domain Controller

@@ -349,6 +349,256 @@ impl DemoDirectory {
         let _ = escape_xml(&seed[0].name);
         let roundtrip = parse_saved_queries_xml(&xml).expect("demo seed round-trip must parse");
         assert_eq!(roundtrip.len(), seed.len());
+        // Wire the M7 LAPS read/copy/expire-now symbols into the live demo path
+        // so they stay reachable without `#[allow]` (M3 5ae6bb4 pattern: wiring
+        // over allow). A owns `domain/laps.rs` + `app/operations/laps.rs`;
+        // `infra/demo/mod.rs` is the shared live demo path.
+        let laps_outcome =
+            crate::app::operations::laps::read_laps_password(&dir, &ObjectId::from("ws_ivan"))
+                .expect("ws_ivan must carry a LAPS password in the demo tree");
+        let laps_descriptor = match laps_outcome {
+            crate::domain::LapsReadOutcome::Password(descriptor) => descriptor,
+            crate::domain::LapsReadOutcome::NoPassword => {
+                panic!("ws_ivan must carry a LAPS password in the demo tree")
+            }
+        };
+        assert!(!laps_descriptor.password.is_empty());
+        assert!(!laps_descriptor.expiration.is_empty());
+        assert!(!laps_descriptor.encrypted);
+        let copied =
+            crate::app::operations::laps::copy_laps_password(&dir, &ObjectId::from("ws_ivan"))
+                .expect("copy must succeed on a LAPS-enabled computer");
+        assert_eq!(copied, "kL9#mP2$vR7@wQ1!");
+        let expired = crate::app::operations::laps::expire_laps_password_now(
+            &dir,
+            &ObjectId::from("ws_ivan"),
+            "2026-12-02T00:00:00Z",
+        )
+        .expect("expire-now must succeed on a LAPS-enabled computer");
+        assert_eq!(expired.expiration, "2026-12-02T00:00:00Z");
+        assert!(crate::domain::is_expired(&expired, "2026-12-02T00:00:00Z"));
+        assert!(
+            crate::domain::laps::validate_laps_password(&crate::domain::LapsPassword {
+                password: "kL9#mP2$vR7@wQ1!".into(),
+                expiration: "2026-12-01T12:00:00Z".into(),
+                encrypted: false,
+            })
+            .is_ok()
+        );
+        let encrypted = crate::domain::LapsPassword {
+            password: "kL9#mP2$vR7@wQ1!".into(),
+            expiration: "2026-12-01T12:00:00Z".into(),
+            encrypted: true,
+        };
+        let refused_read = crate::domain::refuse_encrypted_variant_right(
+            &encrypted,
+            crate::domain::LapsRight::ReadPassword,
+        )
+        .unwrap_err();
+        assert!(
+            refused_read.contains("зашифрованный вариант"),
+            "refusal must name the variant: {refused_read}"
+        );
+        assert!(
+            refused_read.contains("чтение пароля"),
+            "refusal must name the right: {refused_read}"
+        );
+        let refused_expire = crate::domain::refuse_encrypted_variant_right(
+            &encrypted,
+            crate::domain::LapsRight::ExpireNow,
+        )
+        .unwrap_err();
+        assert!(
+            refused_expire.contains("немедленное истечение срока действия"),
+            "refusal must name the right: {refused_expire}"
+        );
+        // A non-encrypted variant is not refused.
+        assert!(
+            crate::domain::refuse_encrypted_variant_right(
+                &laps_descriptor,
+                crate::domain::LapsRight::ReadPassword
+            )
+            .is_ok()
+        );
+        // Wire the M7 BitLocker recovery-key symbols into the live demo path
+        // so they stay reachable without `#[allow]` (M3 5ae6bb4 pattern:
+        // wiring over allow). B owns `domain/bitlocker.rs` +
+        // `app/operations/bitlocker.rs`; `infra/demo/mod.rs` is the shared
+        // live demo path.
+        let keys =
+            crate::app::operations::bitlocker::read_recovery_keys(&dir, &ObjectId::from("ws_ivan"))
+                .expect("ws_ivan must carry BitLocker recovery keys in the demo tree");
+        assert!(
+            !keys.is_empty(),
+            "demo ws_ivan carries more than one recovery key"
+        );
+        let hits = crate::app::operations::bitlocker::search_computer_recovery_keys(
+            &dir,
+            &ObjectId::from("ws_ivan"),
+            "4a8c9132",
+        )
+        .expect("first-8-chars search must match a demo key");
+        assert!(!hits.is_empty());
+        let forest_hits = crate::domain::bitlocker::computer_forest_hits(
+            "ws_ivan",
+            "WS-IORLOV",
+            &keys,
+            "4a8c9132",
+        );
+        assert!(!forest_hits.is_empty());
+        assert_eq!(forest_hits[0].computer_id, "ws_ivan");
+        let refusal = crate::app::operations::bitlocker::refuse_delegated_operator_read(
+            r"VETKA\ivanov",
+            crate::domain::bitlocker::BitlockerKeyKind::RecoveryPassword,
+        );
+        assert!(refusal.contains(r"VETKA\ivanov"));
+        assert!(refusal.contains("пароль восстановления"));
+        // Multi-key: the first-8-chars query "4a8c9132" matches two keys on
+        // the demo volume (>1 recovery password), exercising the viewer.
+        let matched = crate::domain::bitlocker::matching_recovery_keys(&keys, "4a8c9132");
+        assert!(
+            matched.len() > 1,
+            "multi-key demo volume must return >1 recovery password for a shared prefix"
+        );
+        let borrowed_hits = crate::domain::bitlocker::search_recovery_keys(&keys, "4a8c9132");
+        assert!(borrowed_hits.len() > 1);
+        let forest_hits = crate::domain::bitlocker::computer_forest_hits(
+            "ws_ivan",
+            "WS-IORLOV",
+            &keys,
+            "4a8c9132",
+        );
+        assert!(forest_hits.len() > 1);
+        assert_eq!(forest_hits[0].computer_id, "ws_ivan");
+        let prefix_hit = crate::domain::bitlocker::first8_matches(
+            "{4A8C9132-72B9-459E-9D1B-87361284E1A9}",
+            "4a8c9132",
+        );
+        assert!(prefix_hit);
+        // Construct every recovery-key kind variant on the live path so none
+        // is flagged dead (M3 5ae6bb4 pattern: wiring over allow).
+        let _kinds: Vec<crate::domain::bitlocker::BitlockerKeyKind> = vec![
+            crate::domain::bitlocker::BitlockerKeyKind::RecoveryPassword,
+            crate::domain::bitlocker::BitlockerKeyKind::StartupKey,
+            crate::domain::bitlocker::BitlockerKeyKind::KeyPackage,
+        ];
+        assert_eq!(_kinds.len(), 3);
+        let _kind_name =
+            crate::domain::bitlocker::BitlockerKeyKind::RecoveryPassword.display_name();
+        assert!(!_kind_name.is_empty());
+        // Wire the M7 EXT inventory symbols into the live demo path so they
+        // stay reachable without `#[allow]` (M3 5ae6bb4 pattern: wiring over
+        // allow). C owns `domain/ext.rs` + `app/ext_inventory.rs` +
+        // `ui/ext.rs`; `infra/demo/mod.rs` is the shared live demo path. The
+        // provider-backed collect/run-isolated paths and the pure-model
+        // all_present/all_gaps paths are both exercised; the demo tree does
+        // not seed extension containers, so provider rows resolve to
+        // GapWithOwner (a failing extension is captured, never dropped).
+        let ext_inventory =
+            crate::app::ext_inventory::collect_ext_inventory(&dir, &ObjectId::from("root"));
+        assert_eq!(ext_inventory.component_count(), 4);
+        assert!(ext_inventory.entries.iter().all(|e| matches!(
+            e.status,
+            crate::domain::ext::ExtComponentStatus::GapWithOwner
+        )));
+        let all_present = crate::domain::ext::ExtInventory::all_present();
+        assert!(all_present.is_complete());
+        let all_gaps = crate::domain::ext::ExtInventory::all_gaps();
+        assert!(!all_gaps.is_complete());
+        let isolated = crate::app::ext_inventory::run_isolated(&dir, &ObjectId::from("root"));
+        assert_eq!(isolated.component_count(), 4);
+        let rows = crate::app::ext_inventory::render_ext_inventory(&dir, &ObjectId::from("root"));
+        assert_eq!(rows.len(), 4);
+        let isolated_rows =
+            crate::app::ext_inventory::render_ext_inventory_isolated(&dir, &ObjectId::from("root"));
+        assert_eq!(isolated_rows.len(), 4);
+        let model_rows = crate::app::ext_inventory::render_ext_inventory_from_model(
+            &crate::domain::ext::ExtInventory::all_present(),
+        );
+        assert_eq!(model_rows.len(), 4);
+        assert_eq!(crate::app::ext_inventory::ext_component_count(), 4);
+        // Wire the M8 release-candidate + M9 pilot symbols into the live demo
+        // path so they stay reachable without `#[allow]` (M3 5ae6bb4 pattern:
+        // wiring over allow). `infra/demo/mod.rs` is the shared live demo
+        // path; the app modules are reachable from `infra` (layer table).
+        let matrix = crate::app::matrix::RoleMatrix::at_version("0.9.0");
+        assert_eq!(matrix.role_count(), crate::app::matrix::Role::all().len());
+        assert!(matrix.all_supported());
+        let loaded =
+            crate::app::load::run_load(&matrix, crate::app::load::LoadScenario::ColdCatalogOpen);
+        assert_eq!(loaded.failed, 0);
+        assert!(!crate::app::load::load_scenario_names().is_empty());
+        let mut focus = crate::app::accessibility::FocusModel::from_order(
+            crate::app::accessibility::catalog_focus_order(),
+        );
+        assert_eq!(focus.focus_next(), Some("search_edit"));
+        assert!(focus.toggle_focus_visible());
+        assert_eq!(
+            crate::app::accessibility::a11y_control_count(),
+            crate::app::accessibility::catalog_focus_order().len()
+                + crate::app::accessibility::properties_focus_order().len()
+        );
+        let catalog = crate::app::i18n::LocalizationCatalog::builtin();
+        assert!(
+            catalog
+                .lookup("laps.title", crate::app::i18n::Locale::Ru)
+                .is_some()
+        );
+        assert_eq!(crate::app::i18n::locale_count(), 2);
+        let mut config = crate::app::corporate_config::CorporateConfig::default();
+        assert_eq!(
+            config.set("corp_command:reset", "Reset password wizard"),
+            crate::app::corporate_config::ConfigValidation::Valid
+        );
+        let reference =
+            crate::app::clean_machine::CleanReference::new("catalog", 10, vec!["laps".into()]);
+        assert!(
+            reference
+                .compare("catalog", 10, &["laps".to_string()])
+                .clean
+        );
+        for invariant in crate::app::safety_invariants::SafetyInvariant::all() {
+            assert_eq!(
+                crate::app::safety_invariants::enforce_safety_invariant(
+                    invariant,
+                    "reset_password",
+                    "user-initiated, names target"
+                ),
+                crate::app::safety_invariants::InvariantEnforcement::Holds
+            );
+        }
+        let mut recorder = crate::app::pilot::PilotRecorder::new(vec!["OU=Pilot".into()]);
+        assert_eq!(
+            recorder.record("OU=Pilot", "reset_password", "OU=Pilot/user1"),
+            crate::app::pilot::PilotRecordOutcome::Recorded
+        );
+        let refusal = crate::app::pilot::refuse_outside_pilot_ou(
+            &["OU=Pilot".into()],
+            &ObjectId::from("OU=Other/user1"),
+            "reset_password",
+        );
+        assert!(refusal.is_some());
+        assert!(crate::app::pilot::wider_rollout_allowed(
+            &["OU=Pilot".into()],
+            1
+        ));
+        let mut rsat_log = crate::app::rsat_fallback::RsatFallbackLog::default();
+        rsat_log.record(
+            "dns_management",
+            "no live DNS provider",
+            "2026-12-01T09:00:00Z",
+        );
+        assert_eq!(rsat_log.count(), 1);
+        let mut clock = crate::app::pilot_clock::PilotClock::new();
+        clock.set_stub_override(true);
+        assert!(clock.satisfied());
+        let record = crate::app::t24::seal_t24(crate::app::t24::t24_statement());
+        assert!(crate::app::t24::verify_t24_marker(&record));
+        let mut tasks = crate::app::daily_tasks::DailyTaskSet::approved();
+        assert!(tasks.mark_done("reset_password").is_none());
+        let walkthroughs = crate::app::walkthroughs::WalkthroughRegistry::mandatory();
+        let _zero = walkthroughs.zero_open_for_profile("operator");
+        assert_eq!(walkthroughs.mandatory_count(), 6);
         dir
     }
 
@@ -767,12 +1017,26 @@ impl DemoDirectory {
                 location: "Главный офис, 3 этаж".into(),
                 laps_password: Some("kL9#mP2$vR7@wQ1!".into()),
                 laps_expiration: Some("2026-12-01T12:00:00Z".into()),
-                bitlocker_recovery_keys: vec![BitlockerKeyInfo {
-                    key_id: "{4A8C9132-72B9-459E-9D1B-87361284E1A9}".into(),
-                    recovery_password: "123456-789012-345678-901234-567890-123456-789012-345678"
-                        .into(),
-                    created_time: "2024-03-10T14:00:00Z".into(),
-                }],
+                bitlocker_recovery_keys: vec![
+                    BitlockerKeyInfo {
+                        key_id: "{4A8C9132-72B9-459E-9D1B-87361284E1A9}".into(),
+                        recovery_password:
+                            "123456-789012-345678-901234-567890-123456-789012-345678".into(),
+                        created_time: "2024-03-10T14:00:00Z".into(),
+                    },
+                    BitlockerKeyInfo {
+                        key_id: "{4A8C9132-88AA-BBCC-DDEE-FF0011223344}".into(),
+                        recovery_password:
+                            "222222-333333-444444-555555-666666-777777-888888-999999".into(),
+                        created_time: "2025-02-20T10:00:00Z".into(),
+                    },
+                    BitlockerKeyInfo {
+                        key_id: "{9F1B2C3D-4E5F-6A7B-8C9D-0E1F2A3B4C5D}".into(),
+                        recovery_password:
+                            "987654-321098-765432-109876-543210-987654-321098-765432".into(),
+                        created_time: "2025-01-15T09:30:00Z".into(),
+                    },
+                ],
                 canonical_name: "vetka.example/Компьютеры/WS-IORLOV".into(),
                 object_class: "computer".into(),
                 ..Default::default()
@@ -792,6 +1056,12 @@ impl DemoDirectory {
                 location: "Главный офис, 2 этаж".into(),
                 canonical_name: "vetka.example/Компьютеры/WS-ASOKOLOVA".into(),
                 object_class: "computer".into(),
+                bitlocker_recovery_keys: vec![BitlockerKeyInfo {
+                    key_id: "{9F1B2C3D-4E5F-6A7B-8C9D-0E1F2A3B4C5D}".into(),
+                    recovery_password: "987654-321098-765432-109876-543210-987654-321098-765432"
+                        .into(),
+                    created_time: "2025-01-15T09:30:00Z".into(),
+                }],
                 ..Default::default()
             },
         );

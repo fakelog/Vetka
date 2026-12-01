@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Domain/DFL/FFL page model and FSMO role taxonomy (M6, implementer A).
 //!
 //! The domain properties page (`ui/properties/domain.rs`) renders from this

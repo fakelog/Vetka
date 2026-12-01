@@ -26,11 +26,13 @@ slint::slint! {
     }
 }
 
+pub mod bitlocker;
 pub mod computer;
 pub mod domain;
 pub mod editor;
 pub mod effective_access;
 pub mod group;
+pub mod laps;
 pub mod multi;
 pub mod ou;
 pub mod resource;
@@ -42,6 +44,7 @@ pub use domain::{domain_role_model, forest_role_rows, known_levels, role_count};
 pub use effective_access::{render_effective_access, render_effective_access_summary};
 pub use rodc::{decommission_branches, prp_decisions, rodc_page_model};
 
+pub use bitlocker::{BITLOCKER_TAB_INDEX, render_bitlocker_tab};
 pub use computer::show_computer_properties;
 pub use group::show_group_properties;
 pub use multi::show_multi_user_properties;

@@ -1,0 +1,63 @@
+// Universal autonomous development workflow for Vetka.
+//
+// Entry point: `fabro run .fabro/workflows/autonomous/workflow.toml --goal <goal>`
+// (see .fabro/workflows/autonomous/README.md and launch.sh). The goal is the
+// ONLY external input; everything else (which milestone is active, the A/B/C
+// file decomposition, the acceptance criteria, the roadmap row) is derived
+// deterministically inside the command nodes and read back by the agent stages.
+//
+// It imports the milestone sub-graph (milestones/milestone.fabro), which carries
+// the production-proven machinery PLUS two new command nodes inside the
+// sub-graph itself:
+//   * classify_review — evidence-based APPROVED/CHANGES_REQUIRED router that
+//     reads the independent-review stage output and routes the
+//     review->docs/review_repair edge deterministically (no model-prefix
+//     trust). Exported to production too.
+//   * completion_check — deterministic file/criteria completeness gate run
+//     after docs, before final_commit; failed routes back to review_repair.
+digraph VetkaAutonomous {
+    graph [
+        goal="{{ goal }}",
+        default_model="gigachat-708b",
+        default_provider="litellm",
+        default_fidelity="compact",
+        stall_timeout="1800s"
+    ]
+    rankdir=TB
+    start [shape=Mdiamond]
+    exit [shape=Msquare]
+
+    preflight [
+        shape=parallelogram,
+        script="bash .fabro/workflows/autonomous/scripts/preflight.sh",
+        retry_policy="none"
+    ]
+    baseline [shape=parallelogram, script="bash .fabro/workflows/production/scripts/capture-baseline.sh --active", retry_policy="none"]
+    plan [label="Plan Milestone", shape=parallelogram, script="bash .fabro/workflows/autonomous/scripts/plan.sh", retry_policy="none"]
+
+    milestone [import="./milestones/milestone.fabro"]
+
+    completed [shape=parallelogram, script="bash .fabro/workflows/autonomous/scripts/plan.sh --advance", max_visits=20, retry_policy="none"]
+    completed_memory [shape=parallelogram, script="python3 .fabro/workflows/autonomous/scripts/append-memory.py '' completed", retry_policy="none"]
+
+    stop [shape=parallelogram, script="echo 'Autonomous workflow blocked. Inspect the previous stage.' >&2; exit 1", retry_policy="none"]
+    replan [shape=parallelogram, script="bash .fabro/workflows/autonomous/scripts/plan.sh --advance", retry_policy="none"]
+
+    start -> preflight
+    preflight -> stop
+    preflight -> baseline [condition="outcome=succeeded"]
+    baseline -> stop
+    baseline -> plan [condition="outcome=succeeded"]
+    plan -> stop
+    plan -> milestone [condition="outcome=succeeded"]
+
+    milestone -> stop
+    milestone -> completed_memory [condition="outcome=succeeded"]
+    completed_memory -> stop
+    completed_memory -> completed [condition="outcome=succeeded"]
+    completed -> stop
+    completed -> replan [condition="outcome=succeeded"]
+    replan -> stop
+    replan -> milestone [condition="outcome=succeeded"]
+    replan -> exit [condition="outcome=succeeded && context.last_response contains complete"]
+}

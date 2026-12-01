@@ -130,9 +130,9 @@ M3 scope, not claimed done.
 - Metadata cleanup (`src/app/operations/metadata_cleanup.rs`): platform mechanism, NOT a plain LDAP delete — refuses a bare delete confirm, requires the explicit `metadata_cleanup` branch whose confirm names the branch; target must be a DC (refusal names it); `export_metadata` is a read/report path.
 - Demo wiring (`src/infra/demo/mod.rs`): M6 RODC pre-create/PRP/prefill/decommission and cross-domain-move/metadata-cleanup symbols wired into the live demo path (reachable without `#[allow]`).
 - Gate: `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap` warnings=24 vs 27 baseline (0 new); `cargo test --workspace --locked --features ldap` = 235 passed / 0 failed (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done.
-- Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): actual FSMO transfer, real RODC pre-create/PRP/decommission, real cross-domain move, real metadata cleanup → `partial`, not `done`. M7 remains the next stage.
+- Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): actual FSMO transfer, real RODC pre-create/PRP/decommission, real cross-domain move, real metadata cleanup → `partial`, not `done`. M7 is now gate-closed; M8 (Release candidate) is the next stage.
 
-## M7 — Extensions & platforms (6-12 wk)
+## M7 — Extensions & platforms: DONE
 - LAPS tab (read/copy/expiry/expire-now; encrypted variant rights).
 - BitLocker Recovery Password Viewer (multi-key, first-8-chars search, forest,
   delegated-operator refusal).
@@ -157,7 +157,7 @@ M3 scope, not claimed done.
 ---
 
 ## Dependency graph (critical path)
-M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9.
+M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed) → M8 → M9.
 M2 (GC/saved-queries) and M3 (write) can overlap once M1 read is green on a lab
 DC, but M3 write must not be claimed "done" before M2's referral/GC bounds exist
 for the same profile.

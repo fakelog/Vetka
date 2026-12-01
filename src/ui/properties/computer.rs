@@ -101,7 +101,10 @@ pub fn show_computer_properties<D: DirectoryReader + DirectoryEditor + 'static>(
             created_date: k.created_time.clone().into(),
         });
     }
-    window.set_bitlocker_keys(ModelRc::from(Rc::new(VecModel::from(bkeys))));
+    // Drive the BitLocker tab through the M7 renderer (B owns
+    // `ui/properties/bitlocker.rs`) so the symbol stays reachable on the
+    // live UI path without `#[allow]` (M3 5ae6bb4 pattern: wiring over allow).
+    super::bitlocker::render_bitlocker_tab(&window, bkeys, -1, false);
 
     // Object
     window.set_canonical_name(

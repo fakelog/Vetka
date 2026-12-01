@@ -30,6 +30,12 @@ if [[ "$requested" == --active ]]; then
     active
     exit
 fi
+if [[ "$requested" == --next || "$requested" == --advance ]]; then
+    # Re-plan (issue #3): after a milestone closes, which milestone is now
+    # active? Scan the roadmap dynamically (beyond M5-M9 too).
+    active
+    exit
+fi
 if [[ "$requested" == --expect-active ]]; then
     requested="${2:?expected milestone required}"
     current="$(active)"

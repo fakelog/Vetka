@@ -1,0 +1,17 @@
+_version = 1
+[workflow]
+graph = "workflow.fabro"
+
+[run.environment]
+id = "vetka-local"
+
+[environments.vetka-local]
+provider = "local"
+
+[run.model]
+name = "gigachat-708b"
+provider = "litellm"
+
+[run.pull_request]
+enabled = false
+draft = true

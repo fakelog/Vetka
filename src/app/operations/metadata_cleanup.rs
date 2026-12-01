@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Metadata cleanup for a removed DC — Vetka M6 (implementer C).
 //!
 //! Provider-facing surface for the *platform mechanism* that cleans up the

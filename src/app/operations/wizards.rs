@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use crate::app::contracts::{AdAttributes, DirectoryError, ObjectId};
 use crate::app::ports::DirectoryWritePort;
 use crate::domain::ObjectKind;

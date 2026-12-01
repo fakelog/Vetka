@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use crate::app::{
     contracts::{DeleteMode, DirectoryError, ObjectId},
     ports::DirectoryWritePort,

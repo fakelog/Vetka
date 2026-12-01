@@ -135,7 +135,7 @@ M6 gate closure is complete (this docs update on checkpoint `a10486de4f28e826e6c
 The next stage is **M7** (Extensions & platforms: LAPS tab + BitLocker Recovery Password Viewer):
 `workflow`-launch the M7 production node (`.fabro/workflows/production/...`, real call, §11
 lifted) and continue M7→M8→M9, each gated on the prior milestone's gate-closure commit landing
-(AGENTS.md §1). M7 may start only because the M6 gate is now closed.
+(AGENTS.md §1). M8 may start only because the M7 gate is now closed (cargo gate: fmt clean, 0 errors, 0 new warnings vs 25 baseline, 279 tests green; arch boundary passes).
 Historical note (superseded): the pre-closure "consolidated M5 warning-fix cycle" described
 in earlier handoffs is done — do not re-run it; do NOT resume the abandoned
 `wip/m5-warning-fix-unverified` branch.

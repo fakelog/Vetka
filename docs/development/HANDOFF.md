@@ -14,8 +14,9 @@ warnings vs 27). M8 closed in commit `0f3b79a`. The M8 integrated tree passed th
 (2 lab-gated skips). **M9 is DONE** (independent review APPROVED on the integrated tree; verdict in
 `.git/vetka-recovery/milestone-review.md`): pilot observation, delegated operations in pilot OUs,
 and wider rollout passed the Cargo gate (335 passed, 0 failed, 2 lab-gated skips, 0 new warning
-identities vs 27). The formal `m9:` gate-closure commit is recorded as pending until its Git commit
-is created (absent from HEAD ancestry). M10 remains the next stage.
+identities vs 27). The formal `m9:` gate-closure commit `aa0118c` has landed on HEAD ancestry
+(subject `m9: gate closure; 335 tests green, 0 new warnings vs 27; review clean; docs updated`).
+M9 is closed. M10 remains the next stage.
 
 ## Completed & verified stages
 - **M3** — commit `723e0b4` (stage2) + `5ae6bb4` (consolidated stage1-exit fix) + `d55ceeb` (docs).
@@ -31,7 +32,7 @@ is created (absent from HEAD ancestry). M10 remains the next stage.
   wiring). 235 tests green, 0 new warnings vs 27, fmt clean, independent Review done.
 - **M7** — committed `131d41d8625f36d216c305192470c8d3f90aec35` (LAPS tab + BitLocker recovery-password viewer + EXT inventory + component-failure isolation; 326 tests / 0 new warnings vs 27); fmt clean; arch boundary passes (`infra` no longer depends on `ui`); independent Review done.
 - **M8** — integrated & independently reviewed on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6` (release-candidate scaffolding: matrix/load/a11y/i18n/corporate-config/clean-machine/safety-invariants + packaging markers; 330 tests / 0 new warnings vs 27); fmt clean; layer boundary respected. Formal closure is recorded in `0f3b79a`.
-- **M9** — DONE (independent review APPROVED on the integrated tree, `.git/vetka-recovery/milestone-review.md`): pilot observation + delegated ops in pilot OUs + wider rollout; RSAT-fallback logging with reason; 10-working-day pilot clock (weekends excluded, stub-overridable); all-approved-daily-tasks-in-Vetka tracker; zero-open-mandatory-ADUC-walkthroughs for the claimed profile; signed T24 demo-path marker (no real key). Cargo gate on this run's checkout: fmt exit 0; `cargo check` 0 errors, warnings=23 vs 27 (0 new identities); `cargo test` 335 passed / 0 failed (2 lab-gated skips). The formal `m9:` gate-closure commit is recorded as **pending until its Git commit is created** (absent from HEAD ancestry).
+- **M9** — DONE (independent review APPROVED on the integrated tree, `.git/vetka-recovery/milestone-review.md`): pilot observation + delegated ops in pilot OUs + wider rollout; RSAT-fallback logging with reason; 10-working-day pilot clock (weekends excluded, stub-overridable); all-approved-daily-tasks-in-Vetka tracker; zero-open-mandatory-ADUC-walkthroughs for the claimed profile; signed T24 demo-path marker (no real key). Cargo gate on this run's checkout: fmt exit 0; `cargo check` 0 errors, warnings=23 vs 27 (0 new identities); `cargo test` 335 passed / 0 failed (2 lab-gated skips). The formal `m9:` gate-closure commit `aa0118c` has landed on HEAD ancestry — M9 is closed.
 
 ## Incomplete tasks / stranded changes
 - **M5 gate closure — DONE.** The 0-new-warnings gate closed at 24 vs 27 baseline (0 new); 186
@@ -42,7 +43,7 @@ is created (absent from HEAD ancestry). M10 remains the next stage.
 - **M8 gate closure — PENDING (this docs update).** The integrated M8 tree passed the cargo gate
   (330 passed / 0 failed; 0 new warning identities vs 27; fmt clean) and the independent Review of the
   integrated tree is done, but the formal `m8: gate closure; ...` commit has not yet been created on HEAD
-  ancestry — closure is recorded as pending until that Git commit lands.
+  ancestry — the `m9:` gate-closure commit `aa0118c` has landed; closure is recorded.
   The stranded-changes inventory below is preserved as history of the pre-closure state.
   A partial, **unverified** warning-fix attempt (fold dead `cfg(test)` imports, drop the
   dead `AttributeValue` import in `src/ui/properties/mod.rs`, wire `delegation`/

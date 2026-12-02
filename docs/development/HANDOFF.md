@@ -7,19 +7,15 @@ landed + verified. **M5 gate is CLOSED** (docs update landed on the reviewed che
 reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`); **M7 gate is CLOSED** on commit
 `131d41d8625f36d216c305192470c8d3f90aec35` (326 tests / 0 new warnings vs 27). **M8** is integrated &
 independently reviewed on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6` (330 tests / 0 new
-warnings vs 27); the formal M8 gate-closure commit is pending until created. The M8
-integrated tree passed this run's cargo gate on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6`:
+warnings vs 27). M8 closed in commit `0f3b79a`. The M8 integrated tree passed the Cargo gate on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6`:
 `cargo fmt --all -- --check` exit 0; `cargo check --workspace --locked --features ldap` 0 errors,
 23 `^warning:` identities (0 new vs the accepted 27 baseline, each present in the preserved M4
 `cargo-gate-baseline.txt`); `cargo test --workspace --locked --features ldap` = **330 passed / 0 failed**
-(2 lab-gated skipped — never counted as passed). The independent Review of the integrated tree is
-done (not implementer sign-off); formal gate closure is recorded as **pending until its Git commit
-is created** (the `m8: gate closure; ...` subject is absent from HEAD ancestry). The docs update
-(progress.md M8 DONE with the reviewed checkpoint hash + feature-matrix M8 rows done-demo /
-partial-lab-gated + roadmap M8 line + this handoff next-stage pointer) is applied by the Docs node.
-**Next stage = M9** (Pilot & replacement: pilot observation -> delegated ops in pilot OUs -> wider
-rollout); M9 is staged (`.fabro/workflows/production/...`), not launched — M9 starts only after the
-M8 gate-closure commit lands (AGENTS.md §1).
+(2 lab-gated skips). **M9 is DONE** (independent review APPROVED on the integrated tree; verdict in
+`.git/vetka-recovery/milestone-review.md`): pilot observation, delegated operations in pilot OUs,
+and wider rollout passed the Cargo gate (335 passed, 0 failed, 2 lab-gated skips, 0 new warning
+identities vs 27). The formal `m9:` gate-closure commit is recorded as pending until its Git commit
+is created (absent from HEAD ancestry). M10 remains the next stage.
 
 ## Completed & verified stages
 - **M3** — commit `723e0b4` (stage2) + `5ae6bb4` (consolidated stage1-exit fix) + `d55ceeb` (docs).
@@ -34,7 +30,8 @@ M8 gate-closure commit lands (AGENTS.md §1).
   in-forest cross-domain move model + write path; metadata-cleanup platform mechanism; demo-path
   wiring). 235 tests green, 0 new warnings vs 27, fmt clean, independent Review done.
 - **M7** — committed `131d41d8625f36d216c305192470c8d3f90aec35` (LAPS tab + BitLocker recovery-password viewer + EXT inventory + component-failure isolation; 326 tests / 0 new warnings vs 27); fmt clean; arch boundary passes (`infra` no longer depends on `ui`); independent Review done.
-- **M8** — integrated & independently reviewed on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6` (release-candidate scaffolding: matrix/load/a11y/i18n/corporate-config/clean-machine/safety-invariants + packaging markers; 330 tests / 0 new warnings vs 27); fmt clean; layer boundary respected. The formal M8 gate-closure commit is pending until created (not implementer sign-off).
+- **M8** — integrated & independently reviewed on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6` (release-candidate scaffolding: matrix/load/a11y/i18n/corporate-config/clean-machine/safety-invariants + packaging markers; 330 tests / 0 new warnings vs 27); fmt clean; layer boundary respected. Formal closure is recorded in `0f3b79a`.
+- **M9** — DONE (independent review APPROVED on the integrated tree, `.git/vetka-recovery/milestone-review.md`): pilot observation + delegated ops in pilot OUs + wider rollout; RSAT-fallback logging with reason; 10-working-day pilot clock (weekends excluded, stub-overridable); all-approved-daily-tasks-in-Vetka tracker; zero-open-mandatory-ADUC-walkthroughs for the claimed profile; signed T24 demo-path marker (no real key). Cargo gate on this run's checkout: fmt exit 0; `cargo check` 0 errors, warnings=23 vs 27 (0 new identities); `cargo test` 335 passed / 0 failed (2 lab-gated skips). The formal `m9:` gate-closure commit is recorded as **pending until its Git commit is created** (absent from HEAD ancestry).
 
 ## Incomplete tasks / stranded changes
 - **M5 gate closure — DONE.** The 0-new-warnings gate closed at 24 vs 27 baseline (0 new); 186
@@ -143,15 +140,11 @@ cargo fmt --all -- --check                                 # exit 0
 - Dynamic Workflow runs: `vetka-m3-stage1` (completed), `vetka-m3-stage2` (completed),
   `vetka-m4` (completed), `vetka-m5` (running → **stopped this session** via
   `workflow_control stop`; resume with `resumeFromRunId wf_0mx36bm6c0000_d9d647f9`).
-  M9 script staged on disk, not launched (gated on the M8 gate-closure commit landing).
+  M9 runs from `master` after the M8 closure commit.
 
 ## Exact next task
-M8 gate closure is recorded as **pending** (this docs update lands on the reviewed checkpoint
-`4eee956541b010f8e84a7f4fa236ffa2f1cdefc6`); the M8 integrated tree passed this run's cargo gate.
-The next stage is **M9** (Pilot & replacement: pilot observation -> delegated ops in pilot OUs -> wider rollout):
-`workflow`-launch the M7 production node (`.fabro/workflows/production/...`, real call, §11
-lifted) and continue M9→M10, each gated on the prior milestone's gate-closure commit landing
-(AGENTS.md §1). M9 may start only after the M8 gate-closure commit lands (the M8 integrated tree already passes this run's cargo gate: fmt clean, 0 errors, 0 new warning identities vs the 27 baseline, 330 tests green; layer boundary passes).
+Complete the formal `m9:` gate-closure commit on HEAD ancestry (subject
+`m9: pilot observation + delegated ops in pilot OUs + wider rollout; RSAT-fallback logging with reason; 10-working-day pilot clock; signed T24; all-approved-daily-tasks-in-Vetka; zero-open-mandatory-ADUC-walkthroughs; 335 tests green, 0 new warnings vs 27`), then start M10 (real provider & auth hardening, formed post-M9).
 Historical note (superseded): the pre-closure "consolidated M5 warning-fix cycle" described
 in earlier handoffs is done — do not re-run it; do NOT resume the abandoned
 `wip/m5-warning-fix-unverified` branch.

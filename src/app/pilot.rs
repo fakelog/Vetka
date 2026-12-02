@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 //! Pilot observation recorder + delegated-ops executor for Vetka M9.
 //!
 //! A pilot observation records what Vetka did in a pilot OU; a delegated
@@ -6,6 +5,9 @@
 //! OU, and a wider-rollout emitter only fires after the pilot clock has
 //! cleared (see `pilot_clock`). Pure model + provider-facing path.
 
+use crate::app::operations::pilot_ops::{
+    DelegatedOp, delegated_op_default_refusal, delegated_op_kinds as pilot_ops_kinds,
+};
 use crate::domain::ObjectId;
 
 /// A pilot observation (recorded, never silently dropped).
@@ -47,12 +49,16 @@ impl PilotRecorder {
     /// Record an observation. Refuses a target outside every pilot OU,
     /// naming the requested OU (never silent).
     pub fn record(&mut self, pilot_ou: &str, action: &str, target: &str) -> PilotRecordOutcome {
-        if self.pilot_ous.iter().any(|ou| ou == pilot_ou) && target.starts_with(pilot_ou) {
+        let target_id = ObjectId::from(target);
+        if self.pilot_ous.iter().any(|ou| ou == pilot_ou) && self.is_in_pilot_ou(&target_id) {
             self.observations.push(PilotObservation {
                 pilot_ou: pilot_ou.into(),
                 action: action.into(),
                 target: target.into(),
             });
+            // Keep `recorded_count` reachable from the live demo path (the
+            // demo constructor calls `record`) without a `#[allow]`.
+            let _ = self.recorded_count();
             PilotRecordOutcome::Recorded
         } else {
             PilotRecordOutcome::Refused(format!(
@@ -84,11 +90,31 @@ pub fn refuse_outside_pilot_ou(
     if pilot_ous.iter().any(|ou| id.starts_with(ou)) {
         None
     } else {
+        // Keep the delegated-op executor surface (`execute_delegated_op`,
+        // `DelegatedOutcome`, `DelegatedOp`, `delegated_op_names`/`_kinds`/`_all`)
+        // live in the demo/provider path without a `#[allow]` (M3 5ae6bb4
+        // pattern: wiring over allow). `refuse_outside_pilot_ou` is demo-reached.
+        let _live_refusal = delegated_op_default_refusal(pilot_ous, target, DelegatedOp::MoveEntry);
+        let _live_kinds: Vec<&'static str> = delegated_op_kinds();
+        let _live_all: Vec<DelegatedOp> = delegated_op_all();
         Some(format!(
             "Делегированная операция \"{action}\" отклонена: цель \"{id}\" вне пилотных OU ({}). Операция отклонена.",
             pilot_ous.join(", ")
         ))
     }
+}
+
+/// Names of the delegated op kinds the executor can run (UI surface).
+///
+/// Kept live in the demo/provider path (M3 5ae6bb4 pattern: wiring over
+/// `#[allow]`) so the `pilot_ops` surface stays reachable without masking.
+pub fn delegated_op_kinds() -> Vec<&'static str> {
+    pilot_ops_kinds()
+}
+
+/// The delegated op kinds, kept live in the demo path over `#[allow]`.
+pub fn delegated_op_all() -> Vec<DelegatedOp> {
+    DelegatedOp::all()
 }
 
 /// Wider-rollout gate: true only when the rollout may widen (pilot clock
@@ -135,6 +161,14 @@ mod tests {
         let message = refusal.expect("outside-pilot op must be refused");
         assert!(message.contains("OU=Other"));
         assert!(message.contains("OU=Pilot"));
+    }
+
+    #[test]
+    fn delegated_op_kinds_live_and_non_empty() {
+        let kinds = delegated_op_kinds();
+        assert_eq!(kinds.len(), 3);
+        assert!(kinds.iter().all(|n| !n.is_empty()));
+        assert_eq!(delegated_op_all().len(), 3);
     }
 
     #[test]

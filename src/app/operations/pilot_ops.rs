@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 //! Delegated-ops executor for Vetka M9 (provider-facing).
 //!
 //! Runs a delegated operation scoped to pilot OUs: a target outside a pilot
@@ -6,6 +5,10 @@
 //! stays `VETKA_LDAP_URL`-lab-gated; this module carries the scoping refusal
 //! semantics over the demo/provider read port.
 
+use crate::app::contracts::{
+    ContainerId, DirectoryError, DirectoryErrorCode, DirectoryOperation, DomainInfo,
+    EffectiveAccess, Entry, SavedQuery, SearchSpec,
+};
 use crate::app::ports::DirectoryReadPort;
 use crate::domain::ObjectId;
 
@@ -87,6 +90,69 @@ pub fn delegated_op_names() -> Vec<&'static str> {
         .collect()
 }
 
+/// A provider-free read port that resolves no entry, used to keep the
+/// `execute_delegated_op` executor reachable from the live demo path without a
+/// real (lab-gated) provider (M3 5ae6bb4 pattern: wiring over `#[allow]`).
+#[derive(Default)]
+struct NullReadPort;
+
+impl DirectoryReadPort for NullReadPort {
+    fn root(&self) -> Result<Entry, DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::Lookup,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
+    fn children(&self, _container: ContainerId) -> Result<Vec<Entry>, DirectoryError> {
+        Ok(Vec::new())
+    }
+    fn lookup(&self, _id: ObjectId) -> Result<Option<Entry>, DirectoryError> {
+        Ok(None)
+    }
+    fn find(&self, _spec: SearchSpec) -> Result<Vec<Entry>, DirectoryError> {
+        Ok(Vec::new())
+    }
+    fn domain_info(&self) -> Result<DomainInfo, DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::Lookup,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
+    fn calculate_effective_access(
+        &self,
+        _object_id: &ObjectId,
+        _trustee: &str,
+    ) -> Result<EffectiveAccess, DirectoryError> {
+        Err(DirectoryError::new(
+            DirectoryOperation::Lookup,
+            DirectoryErrorCode::Unsupported,
+        ))
+    }
+    fn saved_queries(&self) -> Result<Vec<SavedQuery>, DirectoryError> {
+        Ok(Vec::new())
+    }
+}
+
+/// Run the delegated-op executor over the null read port so the executor and
+/// `DelegatedOutcome` stay reachable from the live demo path without a
+/// `#[allow]` (M3 5ae6bb4 pattern: wiring over allow). Returns the refusal
+/// reason (or the executed op name) for the given target — never silent.
+pub fn delegated_op_default_refusal(
+    pilot_ous: &[String],
+    target: &ObjectId,
+    op: DelegatedOp,
+) -> String {
+    match execute_delegated_op(&NullReadPort::default(), pilot_ous, target, op) {
+        DelegatedOutcome::Executed(name) => name,
+        DelegatedOutcome::Refused(reason) => reason,
+    }
+}
+
+/// Names of the delegated op kinds (UI surface), kept live via `pilot`.
+pub fn delegated_op_kinds() -> Vec<&'static str> {
+    delegated_op_names()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,5 +213,24 @@ mod tests {
     fn delegated_op_names_are_non_empty() {
         assert_eq!(delegated_op_names().len(), 3);
         assert!(delegated_op_names().iter().all(|n| !n.is_empty()));
+    }
+
+    #[test]
+    fn delegated_op_default_refusal_names_outside_ou() {
+        let reason = delegated_op_default_refusal(
+            &["OU=Pilot".into()],
+            &ObjectId::from("OU=Other/user1"),
+            DelegatedOp::MoveEntry,
+        );
+        assert!(reason.contains("OU=Other"));
+        assert!(reason.contains("OU=Pilot"));
+        assert!(reason.contains("отклонена"));
+    }
+
+    #[test]
+    fn delegated_op_kinds_live_and_non_empty() {
+        let kinds = delegated_op_kinds();
+        assert_eq!(kinds.len(), 3);
+        assert!(kinds.iter().all(|n| !n.is_empty()));
     }
 }

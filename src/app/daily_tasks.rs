@@ -105,6 +105,26 @@ mod tests {
     }
 
     #[test]
+    fn all_done_in_vetka_is_false_until_every_approved_task_is_done() {
+        let mut set = DailyTaskSet::approved();
+        assert!(!set.all_done_in_vetka());
+        for task in set.tasks.clone().into_iter().take(4) {
+            assert!(set.mark_done(&task.id).is_none());
+            assert!(!set.all_done_in_vetka());
+        }
+        let last = set
+            .tasks
+            .iter()
+            .find(|t| !t.done_in_vetka)
+            .unwrap()
+            .id
+            .clone();
+        assert!(set.mark_done(&last).is_none());
+        assert_eq!(set.completed_count(), set.task_count());
+        assert!(set.all_done_in_vetka());
+    }
+
+    #[test]
     fn mark_done_unknown_task_is_surfaced_not_silent() {
         let mut set = DailyTaskSet::approved();
         let unknown = set.mark_done("no_such_task");

@@ -147,4 +147,23 @@ mod tests {
             registry.mandatory_count()
         );
     }
+
+    #[test]
+    fn zero_open_flips_to_zero_only_after_all_mandatory_completed() {
+        let mut registry = WalkthroughRegistry::mandatory();
+        let count = registry.mandatory_count();
+        assert_eq!(registry.open_count_for("operator"), count);
+        assert!(!registry.zero_open_for_profile("operator"));
+        // Completing all but one keeps a non-zero open count (never faked to 0).
+        let ids: Vec<String> = registry.walkthroughs.iter().map(|w| w.id.clone()).collect();
+        for id in &ids[..count - 1] {
+            assert!(registry.complete(id, "operator").is_none());
+            assert_ne!(registry.open_count_for("operator"), 0);
+            assert!(!registry.zero_open_for_profile("operator"));
+        }
+        // The final completion flips the M9 assertion to 0.
+        assert!(registry.complete(&ids[count - 1], "operator").is_none());
+        assert_eq!(registry.open_count_for("operator"), 0);
+        assert!(registry.zero_open_for_profile("operator"));
+    }
 }

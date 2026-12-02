@@ -1,17 +1,25 @@
 # Vetka — migration handoff to Fabro (written at stop, UTC 2026-11-30T12:35Z)
 
 ## Product state
-Vetka is a Rust/Slint desktop ADUC-replacement. Milestones M0–M2 and **M3, M4, M5, M6** are
+Vetka is a Rust/Slint desktop ADUC-replacement. Milestones M0–M2 and **M3, M4, M5, M6, M7** are
 landed + verified. **M5 gate is CLOSED** (docs update landed on the reviewed checkpoint
 `a23ee8d6698d41124af7ce425e7bd5bc76d77c54`); **M6 gate is CLOSED** (this docs update lands on the
-reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`): `cargo check --workspace --locked --features ldap`
-emits **24 lib warnings (0 new vs the accepted 27 baseline)**, `cargo test --workspace --locked --features ldap`
-= **235 passed / 0 failed** (2 skipped, lab-gated), `cargo fmt --all -- --check` exit 0, 0 errors;
-the owed independent Review of the integrated tree is done (not implementer sign-off) and the
-docs update (progress.md M6 DONE + feature-matrix M6 rows vs M5 baseline + roadmap M6 line) is
-applied by the Docs node. **Next stage = M7** (Extensions & platforms: LAPS/BitLocker); M7–M9 are
-staged scripts (`.fabro/workflows/production/...`), not launched — M7 starts only after this M6
-gate-closure lands (AGENTS.md §1).
+reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`); **M7 gate is CLOSED** on commit
+`131d41d8625f36d216c305192470c8d3f90aec35` (326 tests / 0 new warnings vs 27). **M8** is integrated &
+independently reviewed on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6` (330 tests / 0 new
+warnings vs 27); the formal M8 gate-closure commit is pending until created. The M8
+integrated tree passed this run's cargo gate on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6`:
+`cargo fmt --all -- --check` exit 0; `cargo check --workspace --locked --features ldap` 0 errors,
+23 `^warning:` identities (0 new vs the accepted 27 baseline, each present in the preserved M4
+`cargo-gate-baseline.txt`); `cargo test --workspace --locked --features ldap` = **330 passed / 0 failed**
+(2 lab-gated skipped — never counted as passed). The independent Review of the integrated tree is
+done (not implementer sign-off); formal gate closure is recorded as **pending until its Git commit
+is created** (the `m8: gate closure; ...` subject is absent from HEAD ancestry). The docs update
+(progress.md M8 DONE with the reviewed checkpoint hash + feature-matrix M8 rows done-demo /
+partial-lab-gated + roadmap M8 line + this handoff next-stage pointer) is applied by the Docs node.
+**Next stage = M9** (Pilot & replacement: pilot observation -> delegated ops in pilot OUs -> wider
+rollout); M9 is staged (`.fabro/workflows/production/...`), not launched — M9 starts only after the
+M8 gate-closure commit lands (AGENTS.md §1).
 
 ## Completed & verified stages
 - **M3** — commit `723e0b4` (stage2) + `5ae6bb4` (consolidated stage1-exit fix) + `d55ceeb` (docs).
@@ -25,12 +33,19 @@ gate-closure lands (AGENTS.md §1).
   model + FSMO transfer write path; RODC pre-create/PRP/prefill/decommission model + write path;
   in-forest cross-domain move model + write path; metadata-cleanup platform mechanism; demo-path
   wiring). 235 tests green, 0 new warnings vs 27, fmt clean, independent Review done.
+- **M7** — committed `131d41d8625f36d216c305192470c8d3f90aec35` (LAPS tab + BitLocker recovery-password viewer + EXT inventory + component-failure isolation; 326 tests / 0 new warnings vs 27); fmt clean; arch boundary passes (`infra` no longer depends on `ui`); independent Review done.
+- **M8** — integrated & independently reviewed on checkpoint `4eee956541b010f8e84a7f4fa236ffa2f1cdefc6` (release-candidate scaffolding: matrix/load/a11y/i18n/corporate-config/clean-machine/safety-invariants + packaging markers; 330 tests / 0 new warnings vs 27); fmt clean; layer boundary respected. The formal M8 gate-closure commit is pending until created (not implementer sign-off).
 
 ## Incomplete tasks / stranded changes
 - **M5 gate closure — DONE.** The 0-new-warnings gate closed at 24 vs 27 baseline (0 new); 186
   tests passed / 0 failed; independent Review of the integrated tree done.
-- **M6 gate closure — DONE (this docs update).** The 0-new-warnings gate closed at 24 vs 27
-  baseline (0 new); 235 tests passed / 0 failed; independent Review of the integrated tree done.
+- **M6 gate closure — DONE.** The 0-new-warnings gate closed at 24 vs 27 baseline (0 new); 235 tests
+  passed / 0 failed; independent Review of the integrated tree done.
+- **M7 gate closure — DONE** on commit `131d41d` (326 tests / 0 new warnings vs 27; arch boundary passes).
+- **M8 gate closure — PENDING (this docs update).** The integrated M8 tree passed the cargo gate
+  (330 passed / 0 failed; 0 new warning identities vs 27; fmt clean) and the independent Review of the
+  integrated tree is done, but the formal `m8: gate closure; ...` commit has not yet been created on HEAD
+  ancestry — closure is recorded as pending until that Git commit lands.
   The stranded-changes inventory below is preserved as history of the pre-closure state.
   A partial, **unverified** warning-fix attempt (fold dead `cfg(test)` imports, drop the
   dead `AttributeValue` import in `src/ui/properties/mod.rs`, wire `delegation`/
@@ -42,7 +57,7 @@ gate-closure lands (AGENTS.md §1).
 - **Owed independent Review** of M5 (Review agent died on ECONNREFUSED).
 - **Docs update** — `docs/development/progress.md` (M5 DONE) + `docs/product/feature-matrix.md`
   (M5 rows) vs the M4 baseline.
-- **M6–M9** staged, not launched (gated on M5 commit landing + gate close; the §11
+- **M9** staged, not launched (gated on the M8 gate-closure commit landing; the §11
   live-overlap block is lifted).
 
 ## Commit ids & backup branches
@@ -128,14 +143,15 @@ cargo fmt --all -- --check                                 # exit 0
 - Dynamic Workflow runs: `vetka-m3-stage1` (completed), `vetka-m3-stage2` (completed),
   `vetka-m4` (completed), `vetka-m5` (running → **stopped this session** via
   `workflow_control stop`; resume with `resumeFromRunId wf_0mx36bm6c0000_d9d647f9`).
-  M6–M9 scripts staged on disk, not launched.
+  M9 script staged on disk, not launched (gated on the M8 gate-closure commit landing).
 
 ## Exact next task
-M6 gate closure is complete (this docs update on checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`).
-The next stage is **M7** (Extensions & platforms: LAPS tab + BitLocker Recovery Password Viewer):
+M8 gate closure is recorded as **pending** (this docs update lands on the reviewed checkpoint
+`4eee956541b010f8e84a7f4fa236ffa2f1cdefc6`); the M8 integrated tree passed this run's cargo gate.
+The next stage is **M9** (Pilot & replacement: pilot observation -> delegated ops in pilot OUs -> wider rollout):
 `workflow`-launch the M7 production node (`.fabro/workflows/production/...`, real call, §11
-lifted) and continue M7→M8→M9, each gated on the prior milestone's gate-closure commit landing
-(AGENTS.md §1). M8 may start only because the M7 gate is now closed (cargo gate: fmt clean, 0 errors, 0 new warnings vs 25 baseline, 279 tests green; arch boundary passes).
+lifted) and continue M9→M10, each gated on the prior milestone's gate-closure commit landing
+(AGENTS.md §1). M9 may start only after the M8 gate-closure commit lands (the M8 integrated tree already passes this run's cargo gate: fmt clean, 0 errors, 0 new warning identities vs the 27 baseline, 330 tests green; layer boundary passes).
 Historical note (superseded): the pre-closure "consolidated M5 warning-fix cycle" described
 in earlier handoffs is done — do not re-run it; do NOT resume the abandoned
 `wip/m5-warning-fix-unverified` branch.

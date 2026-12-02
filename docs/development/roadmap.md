@@ -130,7 +130,7 @@ M3 scope, not claimed done.
 - Metadata cleanup (`src/app/operations/metadata_cleanup.rs`): platform mechanism, NOT a plain LDAP delete — refuses a bare delete confirm, requires the explicit `metadata_cleanup` branch whose confirm names the branch; target must be a DC (refusal names it); `export_metadata` is a read/report path.
 - Demo wiring (`src/infra/demo/mod.rs`): M6 RODC pre-create/PRP/prefill/decommission and cross-domain-move/metadata-cleanup symbols wired into the live demo path (reachable without `#[allow]`).
 - Gate: `cargo fmt --all -- --check` clean; `cargo check --workspace --locked --features ldap` warnings=24 vs 27 baseline (0 new); `cargo test --workspace --locked --features ldap` = 235 passed / 0 failed (2 skipped, lab-gated); 0 errors. Independent Review of the integrated tree done.
-- Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): actual FSMO transfer, real RODC pre-create/PRP/decommission, real cross-domain move, real metadata cleanup → `partial`, not `done`. M7 is now gate-closed; M8 (Release candidate) is the next stage.
+- Real-DC parts stay `VETKA_LDAP_URL`-lab-gated (no lab DC): actual FSMO transfer, real RODC pre-create/PRP/decommission, real cross-domain move, real metadata cleanup → `partial`, not `done`. M7 is now gate-closed; M8 is integrated & reviewed (formal closure commit pending); M9 (Pilot & replacement) is the next stage.
 
 ## M7 — Extensions & platforms: DONE (gate PASSED on committed tree 131d41d; 326 tests / 0 new warnings vs 27)
 - LAPS tab (read/copy/expiry/expire-now; encrypted variant rights).
@@ -141,13 +141,13 @@ M3 scope, not claimed done.
   gap with owner.
 - Component failure does not break the window.
 
-## M8 — Release candidate (4-6 wk): DONE (gate PASSED on committed tree 497069a; 328 tests / 0 new warnings vs 27)
+## M8 — Release candidate (4-6 wk): DONE (integrated & independently reviewed on checkpoint 4eee956541b010f8e84a7f4fa236ffa2f1cdefc6; 330 tests / 0 new warnings vs 27; formal gate-closure commit pending until created)
 - Full version/role matrix, load, accessibility, localization, corporate config.
 - Signed Windows package + RPM, install/update/rollback, offline packages.
 - Clean-machine reference comparison; no data loss / no secret disclosure /
   no false-successful write / no blocking divergence.
 
-## M9 — Pilot & replacement (2-4 wk): DONE (gate PASSED on committed tree 497069a; 328 tests / 0 new warnings vs 27). M9 closes the M3->M9 Definition of Done.
+## M9 — Pilot & replacement (2-4 wk): next stage (scaffolding committed inside the M8 closure tree; M9 gate-closure commit not yet on HEAD ancestry, so not claimed closed). Closes the M3->M9 Definition of Done once its gate lands.
 - Observation → delegated ops in pilot OUs → wider rollout.
 - Every RSAT fallback is logged with reason; ≥10 working days in pilot.
 - All approved daily tasks done in Vetka; zero open mandatory ADUC walkthroughs
@@ -200,7 +200,7 @@ Demo-path qualified where no lab DC exists; real-DC/Kerberos/TLS parts stay
 ---
 
 ## Dependency graph (critical path)
-M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed 131d41d) → M8 (gate-closed 497069a) → M9 (gate-closed 497069a) → M10 (provider & auth hardening, formed post-M9).
+M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed 131d41d) → M8 (integrated & reviewed on checkpoint 4eee956541b010f8e84a7f4fa236ffa2f1cdefc6; formal gate-closure commit pending) → M9 (next stage; gate-closure commit not yet on HEAD ancestry) → M10 (provider & auth hardening, formed post-M9).
 M2 (GC/saved-queries) and M3 (write) can overlap once M1 read is green on a lab
 DC, but M3 write must not be claimed "done" before M2's referral/GC bounds exist
 for the same profile.

@@ -45,6 +45,7 @@ slint::slint! {
 }
 
 pub mod actions;
+pub(crate) mod auth;
 pub(crate) mod bulk_delete;
 pub mod find;
 pub mod wizards;

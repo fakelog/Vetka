@@ -196,11 +196,27 @@ Demo-path qualified where no lab DC exists; real-DC/Kerberos/TLS parts stay
   fine-grained password policies (AGENTS.md §4).
 - M10 exit: cargo fmt clean; cargo check 0 new warning identities vs 27; cargo
   test 0 failures (lab-gated skip); demo-qualified rows above wired + asserted.
+- M10 status on this checkout: OWED-WITH-EVIDENCE (not gate-closed). The cargo
+  gate evidence recorded on the M10 working tree (A/B/C demo-hardening carried
+  UNCOMMITTED) is green — `cargo fmt --all -- --check` exit 0; `cargo check
+  --workspace --locked --features ldap` 0 errors, 23 warning identities vs the 27
+  baseline (0 new identities vs `.fabro/workflows/production/scripts/cargo-gate-baseline.txt`);
+  `cargo test --workspace --locked --features ldap` = 356 passed / 0 failed
+  (2 lab-gated skips, distinct, never counted as passed). The m9: gate-closure
+  commit `85818c2` is on HEAD ancestry so the M9->M10 dependency is satisfied on
+  the commit chain. BUT no independent M10 review APPROVED verdict is recorded
+  (the only verdict file is M9's `APPROVED`), the C-scope a11y/packaging
+  demo-path reachability wiring is Integrate-owned demo-constructor work, and
+  the pipeline m10 node + capture-baseline m10 recognition are still owed.
+  Therefore the M10 docs sections are written owed-with-evidence, NOT DONE, and
+  the Close stage must NOT commit an `m10:` gate-closure subject. Real-DC /
+  Kerberos / TLS / discovery / referral rows honestly `partial`/`missing`
+  (no lab DC), never `done`.
 
 ---
 
 ## Dependency graph (critical path)
-M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed 131d41d) → M8 (gate-closed at `0f3b79a`) → M9 (DONE — independent review APPROVED; gate-closure commit `aa0118c` landed on HEAD) → M10 (provider & auth hardening, formed post-M9; next stage).
+M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 (gate-closed 131d41d) → M8 (gate-closed at `0f3b79a`) → M9 (DONE — independent review APPROVED; gate-closure commit `aa0118c` landed on HEAD; `85818c2` is the HEAD `m9:` closure) → M10 (provider & auth hardening, formed post-M9; active stage — docs written owed-with-evidence: cargo gate recorded green 356/0 / fmt clean / 0 new warning identities vs 27 on the A+B+C demo-hardened working tree, but no independent M10 APPROVED review verdict is recorded and the C-scope a11y/packaging demo-path wiring is Integrate-owned; gate-closure commit NOT created; real-DC parts lab-gated `partial`/`missing`).
 M2 (GC/saved-queries) and M3 (write) can overlap once M1 read is green on a lab
 DC, but M3 write must not be claimed "done" before M2's referral/GC bounds exist
 for the same profile.

@@ -16,7 +16,7 @@ warnings vs 27). M8 closed in commit `0f3b79a`. The M8 integrated tree passed th
 and wider rollout passed the Cargo gate (335 passed, 0 failed, 2 lab-gated skips, 0 new warning
 identities vs 27). The formal `m9:` gate-closure commit `aa0118c` has landed on HEAD ancestry
 (subject `m9: gate closure; 335 tests green, 0 new warnings vs 27; review clean; docs updated`).
-M9 is closed. M10 remains the next stage.
+M9 is closed. M10 docs updated as OWED-WITH-EVIDENCE (not DONE): the recorded cargo gate on the M10 demo-hardened working tree is green (356 passed / 0 failed, fmt clean, 0 new warning identities vs the 27 baseline; the `m9:` gate-closure commit `85818c2` is on HEAD ancestry so the M9->M10 dependency holds), but NO independent M10 APPROVED review verdict is recorded (the only verdict file is M9's `APPROVED` in `.git/vetka-recovery/milestone-review.md`), the C-scope a11y/packaging demo-path reachability wiring is Integrate-owned demo-constructor work, and the pipeline m10 node + capture-baseline m10 recognition are still owed — so NO `m10:` gate-closure commit is created. Next = M11 planning. M11 is out-of-scope SEPARATE products, tracked here but NEVER started: GPO editor, DNS, sites & replication, forest trusts, Entra ID, MECM console, AD Recycle Bin / fine-grained password policies (AGENTS.md §4).
 
 ## Completed & verified stages
 - **M3** — commit `723e0b4` (stage2) + `5ae6bb4` (consolidated stage1-exit fix) + `d55ceeb` (docs).
@@ -144,8 +144,18 @@ cargo fmt --all -- --check                                 # exit 0
   M9 runs from `master` after the M8 closure commit.
 
 ## Exact next task
-Complete the formal `m9:` gate-closure commit on HEAD ancestry (subject
-`m9: pilot observation + delegated ops in pilot OUs + wider rollout; RSAT-fallback logging with reason; 10-working-day pilot clock; signed T24; all-approved-daily-tasks-in-Vetka; zero-open-mandatory-ADUC-walkthroughs; 335 tests green, 0 new warnings vs 27`), then start M10 (real provider & auth hardening, formed post-M9).
+M10 is the active forward milestone. The formal `m9:` gate-closure commit `85818c2`
+(subject `m9: gate closure; 335 tests green, 0 new warnings vs 27; review clean; docs updated`)
+has landed on HEAD ancestry, so the M9->M10 dependency is satisfied on the commit chain.
+M10 source (A/B/C demo-hardening) is carried UNCOMMITTED on this checkout — the pipeline
+m10 node + capture-baseline m10 recognition are still owed and NO `m10:` gate-closure
+commit is created (the M10 docs are written owed-with-evidence: recorded cargo gate green
+356/0, fmt clean, 0 new warning identities vs 27, but no independent M10 APPROVED review
+verdict is recorded and the C-scope a11y/packaging demo-path wiring is Integrate-owned).
+Real-DC/Kerberos/TLS/discovery/referral rows stay `VETKA_LDAP_URL`-lab-gated `partial`/`missing`
+(no lab DC), never `done`. Next = M11 planning. M11 is out-of-scope SEPARATE products —
+tracked, NEVER started: GPO editor, DNS, sites & replication, forest trusts, Entra ID,
+MECM console, AD Recycle Bin / fine-grained password policies (AGENTS.md §4).
 Historical note (superseded): the pre-closure "consolidated M5 warning-fix cycle" described
 in earlier handoffs is done — do not re-run it; do NOT resume the abandoned
 `wip/m5-warning-fix-unverified` branch.

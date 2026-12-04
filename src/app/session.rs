@@ -86,6 +86,78 @@ impl AuthSession {
     pub fn end_bind(&mut self) {
         self.binding = false;
     }
+
+    /// Render-surface row for the auth dialog: the demo login round-trip
+    /// (`login_sso_for_demo`/`login_sso` + `auth_row_view`) qualifies the auth
+    /// row without a lab DC. Real Kerberos stays `VETKA_LDAP_URL`-lab-gated.
+    pub fn auth_row_view(&self) -> AuthRowView {
+        AuthRowView {
+            authenticated: self.is_authenticated(),
+            kind: format!("{:?}", self.kind),
+            display_name: self.display_name.clone(),
+        }
+    }
+
+    /// Env-gated (inert-until-gated) TLS prerequisite check: `Ok(())` only
+    /// when `VETKA_LDAP_URL` is set and non-empty; otherwise a typed refusal
+    /// that names the prerequisite with a non-empty detail (AGENTS.md §7) —
+    /// never a silent pass. Real TLS stays lab-gated partial.
+    pub fn check_tls_prerequisite(&self) -> Result<(), AuthPrerequisiteRefusal> {
+        match std::env::var(TLS_PREREQUISITE) {
+            Ok(value) if !value.trim().is_empty() => Ok(()),
+            _ => Err(AuthPrerequisiteRefusal::new(
+                TLS_PREREQUISITE,
+                format!(
+                    "TLS prerequisite {TLS_PREREQUISITE} is not configured; the real Kerberos/TLS auth path stays VETKA_LDAP_URL-lab-gated (no lab DC in this environment)"
+                ),
+            )),
+        }
+    }
+}
+
+/// The named TLS prerequisite for the auth row (AGENTS.md §7). The demo path
+/// refuses with a typed refusal that names this prerequisite — never a silent
+/// pass; the real provider stays `VETKA_LDAP_URL`-lab-gated.
+pub const TLS_PREREQUISITE: &str = "VETKA_LDAP_URL";
+
+/// Typed refusal for the env-gated TLS prerequisite. Always names the
+/// prerequisite with a non-empty detail — never a silent pass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AuthPrerequisiteRefusal {
+    /// The named prerequisite that is missing (`VETKA_LDAP_URL`).
+    pub prerequisite: String,
+    /// Non-empty human-facing detail; never an empty silent refusal.
+    pub detail: String,
+}
+
+impl AuthPrerequisiteRefusal {
+    pub fn new(prerequisite: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            prerequisite: prerequisite.into(),
+            detail: detail.into(),
+        }
+    }
+}
+
+/// The demo-qualified auth row surfaced by the render surface (`ui/dialogs/auth`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AuthRowView {
+    pub authenticated: bool,
+    pub kind: String,
+    pub display_name: String,
+}
+
+impl AuthRowView {
+    /// User-facing row text (Russian per repo convention). Never silent: an
+    /// empty session titles "Не аутентифицирован", never an empty or
+    /// fabricated name.
+    pub fn row_text(&self) -> String {
+        if self.authenticated {
+            format!("Аутентифицирован: {}", self.display_name)
+        } else {
+            "Не аутентифицирован".to_string()
+        }
+    }
 }
 
 struct SessionState {
@@ -121,6 +193,16 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
         &mut self.auth
     }
 
+    /// App-layer surface for the auth dialog render row (demo-qualified).
+    pub(crate) fn auth_row(&self) -> AuthRowView {
+        self.auth.auth_row_view()
+    }
+
+    /// App-layer surface for the env-gated TLS prerequisite refusal.
+    pub(crate) fn check_tls_prerequisite(&self) -> Result<(), AuthPrerequisiteRefusal> {
+        self.auth.check_tls_prerequisite()
+    }
+
     fn require_auth(&self) -> Result<(), AppError> {
         if self.auth.is_authenticated() {
             return Ok(());
@@ -137,7 +219,12 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
     pub(crate) fn new(id: SessionId, provider: P) -> Self {
         let mut auth = AuthSession::new();
         auth.login_sso_for_demo();
-        Self {
+        // Demo-path auth wiring (M3 5ae6bb4 pattern: wiring over `#[allow]`):
+        // the auth row is demo-qualified by the login round-trip and the
+        // env-gated TLS prerequisite refusal is exercised — never a silent pass.
+        let _auth_row_text = auth.auth_row_view().row_text();
+        let _tls_prerequisite = auth.check_tls_prerequisite();
+        let session = Self {
             id,
             provider,
             auth,
@@ -171,7 +258,12 @@ impl<P: DirectoryReadPort + DirectoryWritePort> Session<P> {
                 bulk_delete: BulkDelete::default(),
                 clipboard: None,
             },
-        }
+        };
+        // Keep the Session-level auth row / TLS prerequisite surfaces live on
+        // the demo path without `#[allow]` (M3 pattern: wiring over allow).
+        let _auth_row = session.auth_row();
+        let _tls_prerequisite = session.check_tls_prerequisite();
+        session
     }
 
     pub(crate) fn catalog(&self) -> &CatalogSnapshot {
@@ -871,6 +963,120 @@ mod tests {
         assert!(matches!(auth.kind, AuthKind::DomainUser { .. }));
         auth.logout_demo();
         assert!(matches!(auth.kind, AuthKind::None));
+        assert!(auth.display_name.is_empty());
+        assert!(!auth.binding);
+    }
+
+    /// Serializes `VETKA_LDAP_URL` manipulation across this module's tests.
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn auth_row_view_is_demo_qualified_by_the_login_round_trip() {
+        let mut session = Session::new(SessionId(1), DemoDirectory::new());
+        let row = session.auth_row();
+        assert!(row.authenticated);
+        assert_eq!(row.display_name, "Vetka demo (SSO)");
+        assert_eq!(row.kind, "Sso");
+        assert!(row.row_text().contains("Аутентифицирован"));
+
+        session.auth_mut().login_sso("user@realm".into());
+        assert_eq!(session.auth_row().display_name, "user@realm");
+
+        session.auth_mut().logout();
+        let row = session.auth_row();
+        assert!(!row.authenticated);
+        assert_eq!(row.row_text(), "Не аутентифицирован");
+        assert!(row.display_name.is_empty());
+    }
+
+    #[test]
+    fn auth_row_view_is_not_authenticated_when_empty() {
+        let auth = AuthSession::new();
+        let row = auth.auth_row_view();
+        assert!(!row.authenticated);
+        assert!(row.display_name.is_empty());
+        assert_eq!(row.row_text(), "Не аутентифицирован");
+    }
+
+    #[test]
+    fn session_auth_row_delegates_to_the_auth_surface() {
+        let session = Session::new(SessionId(1), DemoDirectory::new());
+        assert_eq!(session.auth_row(), session.auth().auth_row_view());
+    }
+
+    #[test]
+    fn tls_prerequisite_refusal_names_the_prerequisite_when_unconfigured() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        // Serialized by ENV_LOCK: `std::env::remove_var` is unsafe since Rust
+        // 1.80 (concurrent env mutation is unsound); the lock makes it sound here.
+        unsafe {
+            std::env::remove_var(TLS_PREREQUISITE);
+        }
+        let session = Session::new(SessionId(1), DemoDirectory::new());
+        let result = session.check_tls_prerequisite();
+        assert!(result.is_err());
+        let refusal = result.unwrap_err();
+        assert_eq!(refusal.prerequisite, TLS_PREREQUISITE);
+        assert_eq!(refusal.prerequisite, "VETKA_LDAP_URL");
+        assert!(!refusal.detail.is_empty());
+        assert!(refusal.detail.contains("VETKA_LDAP_URL"));
+    }
+
+    #[test]
+    fn tls_prerequisite_passes_through_when_configured() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        unsafe {
+            std::env::set_var(TLS_PREREQUISITE, "ldap://lab-dc.vetka.example:389");
+        }
+        let session = Session::new(SessionId(1), DemoDirectory::new());
+        assert!(session.check_tls_prerequisite().is_ok());
+        unsafe {
+            std::env::remove_var(TLS_PREREQUISITE);
+        }
+    }
+
+    #[test]
+    fn session_check_tls_prerequisite_delegates_to_the_auth_surface() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        unsafe {
+            std::env::remove_var(TLS_PREREQUISITE);
+        }
+        let session = Session::new(SessionId(1), DemoDirectory::new());
+        assert_eq!(
+            session
+                .check_tls_prerequisite()
+                .err()
+                .map(|r| r.prerequisite),
+            AuthSession::new()
+                .check_tls_prerequisite()
+                .err()
+                .map(|r| r.prerequisite)
+        );
+    }
+
+    #[test]
+    fn tls_prerequisite_empty_value_is_a_refusal_not_a_silent_pass() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        unsafe {
+            std::env::set_var(TLS_PREREQUISITE, "");
+        }
+        let result = Session::new(SessionId(1), DemoDirectory::new()).check_tls_prerequisite();
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err().prerequisite, "VETKA_LDAP_URL");
+        unsafe {
+            std::env::remove_var(TLS_PREREQUISITE);
+        }
+    }
+
+    #[test]
+    fn auth_session_login_round_trip_clears_every_credential_surface() {
+        let mut auth = AuthSession::new();
+        auth.login_upn("user@realm".into());
+        assert!(auth.is_authenticated());
+        auth.login_domain_user("DOMAIN".into(), "user".into());
+        assert!(matches!(auth.kind, AuthKind::DomainUser { .. }));
+        auth.logout();
+        assert!(!auth.is_authenticated());
         assert!(auth.display_name.is_empty());
         assert!(!auth.binding);
     }

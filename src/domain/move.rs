@@ -276,3 +276,146 @@ mod tests {
         assert!(err.contains("Подтверждение не задано"), "{err}");
     }
 }
+
+/// The kind of referral a directory returns.
+///
+/// Surfaced, never dropped: every referral the directory hands back is named
+/// (`CrossDomain` / `Continuation` / `GlobalCatalog`) so the caller can show
+/// it instead of discarding it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReferralKind {
+    /// A cross-domain referral to a naming context in another domain.
+    CrossDomain,
+    /// A continuation reference to another DC in the same domain.
+    Continuation,
+    /// A global-catalog referral to a GC server.
+    GlobalCatalog,
+}
+
+impl ReferralKind {
+    /// Canonical id used by the referral surface (e.g. `cross_domain`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CrossDomain => "cross_domain",
+            Self::Continuation => "continuation",
+            Self::GlobalCatalog => "global_catalog",
+        }
+    }
+
+    /// Human-readable referral kind the confirm text must match.
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::CrossDomain => "Междоменное перенаправление",
+            Self::Continuation => "Продолжение внутри домена",
+            Self::GlobalCatalog => "Перенаправление к глобальному каталогу",
+        }
+    }
+
+    /// Every referral kind the surface offers — all of them named.
+    pub fn all() -> Vec<Self> {
+        vec![Self::CrossDomain, Self::Continuation, Self::GlobalCatalog]
+    }
+
+    /// How many referral kinds the surface carries (always 3).
+    pub fn count() -> usize {
+        Self::all().len()
+    }
+
+    /// Accepts the canonical id (`cross_domain`) or the display name,
+    /// case-insensitive, trimmed. Unknown names return `None` (surfaced as
+    /// "no such referral", never silently matched).
+    pub fn parse(name: &str) -> Option<Self> {
+        let name = name.trim().to_lowercase();
+        Self::all().into_iter().find(|kind| {
+            name == kind.as_str().to_lowercase() || name == kind.display_name().to_lowercase()
+        })
+    }
+}
+
+/// How many referral kinds the surface carries.
+///
+/// The count is a named constant (`3`): a dropped variant would change it,
+/// so the demo constructor can assert `referral_kind_count() == 3`.
+pub fn referral_kind_count() -> usize {
+    ReferralKind::count()
+}
+
+/// A surfaced referral: the kind plus the target name, never dropped.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Referral {
+    /// The kind of referral (named, never dropped).
+    pub kind: ReferralKind,
+    /// The target the referral points at (e.g. `DC2.vetka.example`).
+    pub name: String,
+}
+
+/// Surface a referral instead of dropping it.
+///
+/// Trims the target name; an empty name is still surfaced (visible, not
+/// discarded) so the caller can report a nameless referral honestly.
+pub fn surface_referral(kind: ReferralKind, name: &str) -> Referral {
+    Referral {
+        kind,
+        name: name.trim().to_string(),
+    }
+}
+
+#[cfg(test)]
+mod referral_tests {
+    use super::*;
+
+    #[test]
+    fn referral_kind_count_is_three() {
+        assert_eq!(referral_kind_count(), 3);
+        assert_eq!(ReferralKind::count(), 3);
+    }
+
+    #[test]
+    fn referral_kinds_are_all_surfaced_not_dropped() {
+        let kinds: Vec<ReferralKind> = ReferralKind::all().into_iter().collect();
+        assert_eq!(kinds.len(), 3);
+        assert!(kinds.contains(&ReferralKind::CrossDomain));
+        assert!(kinds.contains(&ReferralKind::Continuation));
+        assert!(kinds.contains(&ReferralKind::GlobalCatalog));
+    }
+
+    #[test]
+    fn referral_kind_parse_accepts_canonical_ids_and_display_names() {
+        assert_eq!(
+            ReferralKind::parse("cross_domain"),
+            Some(ReferralKind::CrossDomain)
+        );
+        assert_eq!(
+            ReferralKind::parse("  Междоменное перенаправление  "),
+            Some(ReferralKind::CrossDomain)
+        );
+        assert_eq!(
+            ReferralKind::parse("continuation"),
+            Some(ReferralKind::Continuation)
+        );
+        assert_eq!(
+            ReferralKind::parse("global_catalog"),
+            Some(ReferralKind::GlobalCatalog)
+        );
+        assert_eq!(ReferralKind::parse("no_such_referral"), None);
+        assert_eq!(ReferralKind::parse(""), None);
+    }
+
+    #[test]
+    fn surface_referral_keeps_kind_and_name() {
+        let referral = surface_referral(ReferralKind::CrossDomain, "DC2.vetka.example");
+        assert_eq!(referral.kind, ReferralKind::CrossDomain);
+        assert_eq!(referral.name, "DC2.vetka.example");
+        assert_eq!(referral.kind.as_str(), "cross_domain");
+        assert_eq!(referral.kind.display_name(), "Междоменное перенаправление");
+    }
+
+    #[test]
+    fn surface_referral_trims_name_and_surfaces_empty_name() {
+        let referral = surface_referral(ReferralKind::Continuation, "  DC2.vetka.example  ");
+        assert_eq!(referral.name, "DC2.vetka.example");
+        let nameless = surface_referral(ReferralKind::GlobalCatalog, "");
+        assert_eq!(nameless.name, "");
+        assert_eq!(nameless.kind, ReferralKind::GlobalCatalog);
+    }
+}

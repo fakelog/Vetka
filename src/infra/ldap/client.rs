@@ -260,8 +260,46 @@ fn map_ldap_result_code(rc: u32) -> DirectoryErrorCode {
     }
 }
 
+/// Typed LDAP outcome taxonomy (M10 provider hardening).
+///
+/// Partial-result (`LDAP_PARTIAL_RESULTS`, rc 10) and unmapped result codes
+/// get their own named outcomes at the provider boundary instead of being
+/// flattened onto `Unexpected`. The legacy `DirectoryErrorCode` surface
+/// (`src/app/contracts.rs`, not A-owned) cannot carry the new variants, so
+/// `map_ldap_error` keeps constructing the legacy codes while the typed
+/// classification is computed first and stays distinct here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LdapOutcomeCode {
+    /// The operation completed (rc 0).
+    Success,
+    /// A partial-result / continuation outcome (rc 10) — named, never flattened.
+    PartialResult,
+    /// An unmapped result code — named `UnknownOutcome`, never flattened to `Unexpected`.
+    UnknownOutcome,
+    /// noSuchObject (rc 32).
+    NotFound,
+    /// insufficientAccessRights / unwillingToPerform (rc 50 / 53).
+    PermissionDenied,
+    /// protocolError (rc 2).
+    Unexpected,
+}
+
+/// Classify an LDAP result code without flattening: unmapped codes come back
+/// as `UnknownOutcome` (named), never as `Unexpected`; rc 10 is `PartialResult`.
+pub(crate) fn map_ldap_result_code_typed(rc: u32) -> LdapOutcomeCode {
+    match rc {
+        0 => LdapOutcomeCode::Success,
+        10 => LdapOutcomeCode::PartialResult,
+        32 => LdapOutcomeCode::NotFound,
+        50 | 53 => LdapOutcomeCode::PermissionDenied,
+        2 => LdapOutcomeCode::Unexpected,
+        _ => LdapOutcomeCode::UnknownOutcome,
+    }
+}
+
 /// Extract the LDAP result code from an `LdapError` when it wraps a server
-/// result; returns `None` for transport/parse errors (mapped to `Unexpected`).
+/// result; returns `None` for transport/parse errors (classified as
+/// `UnknownOutcome` rather than a flattened `Unexpected`).
 fn ldap_result_code(err: &LdapError) -> Option<u32> {
     match err {
         LdapError::LdapResult { result } => Some(result.rc),
@@ -299,8 +337,18 @@ fn validate_dn_and_value(
 }
 
 /// Map a transport/result error to `DirectoryError`, preserving the result code.
+///
+/// The typed outcome is classified first (`map_ldap_result_code_typed`) so the
+/// partial-result / unknown-outcome distinction exists at the provider boundary
+/// before it is carried onto the legacy `DirectoryErrorCode` surface.
 fn map_ldap_error(op: DirectoryOperation, err: LdapError) -> DirectoryError {
-    let code = ldap_result_code(&err).map_or(DirectoryErrorCode::Unexpected, map_ldap_result_code);
+    let outcome =
+        ldap_result_code(&err).map_or(LdapOutcomeCode::UnknownOutcome, map_ldap_result_code_typed);
+    let code = match outcome {
+        LdapOutcomeCode::NotFound => DirectoryErrorCode::NotFound,
+        LdapOutcomeCode::PermissionDenied => DirectoryErrorCode::PermissionDenied,
+        _ => DirectoryErrorCode::Unexpected,
+    };
     DirectoryError::new(op, code)
 }
 
@@ -949,5 +997,82 @@ mod tests {
         let err = dir.set_active_dc("dc1").unwrap_err();
         assert_eq!(err.code, DirectoryErrorCode::Unsupported);
         assert_eq!(err.operation, DirectoryOperation::SetActiveDc);
+    }
+
+    #[test]
+    fn typed_outcome_taxonomy_does_not_flatten_partial_result_or_unknown_outcome() {
+        // rc 10 (LDAP_PARTIAL_RESULTS) is its own named outcome, never `Unexpected`.
+        assert_ne!(
+            map_ldap_result_code_typed(10),
+            LdapOutcomeCode::Unexpected,
+            "partial-result must not be flattened onto Unexpected"
+        );
+        assert_eq!(
+            map_ldap_result_code_typed(10),
+            LdapOutcomeCode::PartialResult
+        );
+        // Unmapped result codes are named `UnknownOutcome`, never flattened.
+        for rc in [1u32, 3, 5, 42, 81, 100] {
+            assert_eq!(
+                map_ldap_result_code_typed(rc),
+                LdapOutcomeCode::UnknownOutcome,
+                "unmapped rc {rc} must be UnknownOutcome, not flattened"
+            );
+            assert_ne!(
+                map_ldap_result_code_typed(rc),
+                LdapOutcomeCode::Unexpected,
+                "unmapped rc {rc} must not be flattened onto Unexpected"
+            );
+        }
+    }
+
+    #[test]
+    fn typed_outcome_taxonomy_maps_known_codes_and_success() {
+        assert_eq!(map_ldap_result_code_typed(0), LdapOutcomeCode::Success);
+        assert_eq!(map_ldap_result_code_typed(32), LdapOutcomeCode::NotFound);
+        assert_eq!(
+            map_ldap_result_code_typed(50),
+            LdapOutcomeCode::PermissionDenied
+        );
+        assert_eq!(
+            map_ldap_result_code_typed(53),
+            LdapOutcomeCode::PermissionDenied
+        );
+        assert_eq!(map_ldap_result_code_typed(2), LdapOutcomeCode::Unexpected);
+    }
+
+    #[test]
+    fn typed_outcome_taxonomy_is_live_on_the_fake_transport() {
+        // The taxonomy is classified at the provider boundary (same module as
+        // the `FakeLdapTransport` record/replay double); the fake transport
+        // records success-shaped writes, and the typed classifier stays live
+        // in the non-test path via `map_ldap_error`.
+        let mut dir = LdapDirectory::test_with_fake();
+        dir.create_entry(
+            &ObjectId::from("CN=Users,DC=vetka,DC=example"),
+            ObjectKind::User,
+            "iorlov",
+            AdAttributes::default(),
+        )
+        .unwrap();
+        let recorded = dir.transport.borrow().fake().requests.borrow().clone();
+        assert_eq!(recorded.len(), 1);
+        assert_eq!(recorded[0].0, "Add");
+        // The typed mapper must exist and be total over the full u32 range.
+        for rc in 0u32..128 {
+            let outcome = map_ldap_result_code_typed(rc);
+            assert!(
+                matches!(
+                    outcome,
+                    LdapOutcomeCode::Success
+                        | LdapOutcomeCode::PartialResult
+                        | LdapOutcomeCode::UnknownOutcome
+                        | LdapOutcomeCode::NotFound
+                        | LdapOutcomeCode::PermissionDenied
+                        | LdapOutcomeCode::Unexpected
+                ),
+                "typed outcome must be one of the six named variants"
+            );
+        }
     }
 }

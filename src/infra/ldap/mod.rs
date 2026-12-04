@@ -111,4 +111,54 @@ mod tests {
             root.name
         );
     }
+
+    /// Flagged isolated-lab DC e2e harness (M10 hardening): runs ONLY when the
+    /// `VETKA_LDAP_E2E` flag is set together with `VETKA_LDAP_URL` and
+    /// `VETKA_LDAP_BIND`. Without the flag (or without a lab DC) the harness
+    /// skips — never fails — so the workspace stays green in environments
+    /// without a DC (CI, this dev box). Never point at a corporate domain.
+    fn isolated_lab_dsn() -> Option<(String, String)> {
+        if std::env::var("VETKA_LDAP_E2E").is_err() {
+            return None;
+        }
+        let url = std::env::var("VETKA_LDAP_URL").ok()?;
+        let bind = std::env::var("VETKA_LDAP_BIND").ok()?;
+        if url.is_empty() || bind.is_empty() {
+            return None;
+        }
+        Some((url, bind))
+    }
+
+    /// Skip-not-fail evidence: with no `VETKA_LDAP_E2E` flag the flagged
+    /// harness resolves to `None` (skip) instead of an error.
+    #[test]
+    fn flagged_lab_e2e_harness_skips_without_the_flag() {
+        assert!(
+            isolated_lab_dsn().is_none(),
+            "without VETKA_LDAP_E2E the harness must skip (None), not fail"
+        );
+    }
+
+    /// Flagged e2e against a real lab DC: only runs when `VETKA_LDAP_E2E` is
+    /// set with `VETKA_LDAP_URL`/`VETKA_LDAP_BIND`. Real chase stays
+    /// lab-gated (partial, never done without a lab DC).
+    #[cfg(feature = "ldap")]
+    #[test]
+    fn ldap_flagged_e2e_harness_open_and_rootdse() {
+        use crate::app::ports::DirectoryReadPort;
+        let Some((url, bind)) = isolated_lab_dsn() else {
+            eprintln!(
+                "skipping ldap_flagged_e2e_harness_open_and_rootdse: VETKA_LDAP_E2E/VETKA_LDAP_URL/VETKA_LDAP_BIND not set"
+            );
+            return;
+        };
+        let dir = LdapDirectory::open(&url, &bind, url.starts_with("ldaps://"))
+            .expect("open must succeed against the lab DC");
+        let root = dir.root().expect("root must return RootDSE-shaped entry");
+        assert!(
+            root.name.contains("RootDSE") || root.name.is_empty(),
+            "root entry name should be RootDSE-shaped, got: {}",
+            root.name
+        );
+    }
 }

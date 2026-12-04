@@ -565,6 +565,28 @@ impl DemoDirectory {
             name: "search_edit",
         };
         assert_eq!(crate::app::accessibility::a11y_control_count(), a11y_count);
+        // M10 C-owned live demo-path wiring: a11y renderer focus order +
+        // packaging signature-marker reachability (M3 5ae6bb4 pattern: wiring
+        // over allow). The assertions below keep the M8 scaffolding live in
+        // the demo constructor without `#[allow]`. Only the app-layer a11y
+        // surface is referenced here so `infra` does NOT pull `ui` (inward
+        // boundary: infra must not depend on ui). The `ui::accessibility`
+        // facade stays reachable via `src/ui/mod.rs`, not via this path.
+        assert_eq!(
+            crate::app::accessibility::catalog_focus_order()
+                .first()
+                .copied(),
+            Some("search_edit")
+        );
+        assert_eq!(
+            crate::app::accessibility::a11y_control_count(),
+            crate::app::accessibility::catalog_focus_order().len()
+                + crate::app::accessibility::properties_focus_order().len()
+        );
+        assert!(!crate::app::packaging::windows::windows_package_signature_marker().is_empty());
+        assert!(!crate::app::packaging::rpm::rpm_signature_marker().is_empty());
+        assert!(!crate::app::packaging::install::install_marker().is_empty());
+        assert!(!crate::app::packaging::offline::offline_marker().is_empty());
 
         let catalog = crate::app::i18n::LocalizationCatalog::builtin();
         assert!(
@@ -627,6 +649,53 @@ impl DemoDirectory {
         let walkthroughs = crate::app::walkthroughs::WalkthroughRegistry::mandatory();
         let _zero = walkthroughs.zero_open_for_profile("operator");
         assert_eq!(walkthroughs.mandatory_count(), 6);
+        // Wire the M10 discovery surface (catalog DC list + site attribute
+        // read) into the live demo path so the `domain/domain.rs` discovery
+        // symbols stay reachable without `#[allow]` (M3 5ae6bb4 pattern:
+        // wiring over allow). A owns `domain/domain.rs`; `infra/demo/mod.rs`
+        // is the shared live demo path. The DC list is surfaced (never
+        // dropped) and the site attribute read is asserted.
+        let discovery = crate::domain::domain::discover_controllers(
+            &dir.domain_info.domain_controllers,
+            "BranchSite",
+        );
+        assert!(
+            !discovery.is_empty(),
+            "demo discovery must surface a non-empty catalog DC list"
+        );
+        assert_eq!(discovery.controller_count(), 2);
+        let dc_fqdns: Vec<&str> = discovery
+            .controllers
+            .iter()
+            .map(|c| c.fqdn.as_str())
+            .collect();
+        assert_eq!(dc_fqdns, vec!["DC1.vetka.example", "DC2.vetka.example"]);
+        assert_eq!(discovery.site_attribute(), "BranchSite");
+        // Wire the M10 referral surface (surfaced, never dropped) into the
+        // live demo path so the `domain/move.rs` referral symbols stay
+        // reachable without `#[allow]` (M3 5ae6bb4 pattern: wiring over
+        // allow). A owns `domain/move.rs`; `infra/demo/mod.rs` is the shared
+        // live demo path. `referral_kind_count() == 3` pins the three named
+        // variants (a dropped variant would change the count).
+        let referral = crate::domain::r#move::surface_referral(
+            crate::domain::r#move::ReferralKind::CrossDomain,
+            "DC2.vetka.example",
+        );
+        assert_eq!(
+            referral.kind,
+            crate::domain::r#move::ReferralKind::CrossDomain
+        );
+        assert_eq!(referral.name, "DC2.vetka.example");
+        assert_eq!(crate::domain::r#move::referral_kind_count(), 3);
+        let referral_kinds: Vec<crate::domain::r#move::ReferralKind> =
+            crate::domain::r#move::ReferralKind::all();
+        assert_eq!(referral_kinds.len(), 3);
+        assert!(referral_kinds.contains(&crate::domain::r#move::ReferralKind::Continuation));
+        assert!(referral_kinds.contains(&crate::domain::r#move::ReferralKind::GlobalCatalog));
+        assert_eq!(
+            crate::domain::r#move::ReferralKind::parse("cross_domain"),
+            Some(crate::domain::r#move::ReferralKind::CrossDomain)
+        );
         dir
     }
 

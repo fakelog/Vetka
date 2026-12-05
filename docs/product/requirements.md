@@ -97,7 +97,7 @@ the same roles ADUC serves, with the same per-role rights boundaries.
   tests are the verifiable proxy, and the lab gap is recorded as a blocker).
 - App launches and a real LDAP/AD session connects (or a recorded blocker
   explains why not in this environment).
-- Every applicable REF-02 row is "проверено" for the claimed profile — not
+- Every applicable REF-02 row is "verified" for the claimed profile — not
   "percent of screens".
 - No data loss, no secret disclosure, no false-successful write, no blocking
   divergence vs the reference build.

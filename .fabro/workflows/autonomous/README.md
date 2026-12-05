@@ -54,9 +54,9 @@ to the `discovery`, `implement_a/b/c`, `integrate`, `cargo_repair`,
 ## Running it
 
 ```bash
-cd /home/fakelog/Проекты/Vetka
+# Run from the Vetka repository root
 fabro run .fabro/workflows/autonomous/workflow.toml \
-    --goal '<произвольная цель>' \
+    --goal '<goal>' \
     --environment vetka-local --provider litellm
 ```
 

@@ -67,7 +67,7 @@ M9 is closed. M10 docs updated as OWED-WITH-EVIDENCE (not DONE): the recorded ca
 - Branch `wip/m5-warning-fix-unverified` — the abandoned partial warning-fix attempt
   (unverified, do not ship).
 - No other git worktrees exist for Vetka (`git worktree list` shows only the main
-  `/home/fakelog/Проекты/Vetka` on master). No uncommitted changes remain on disk
+  Vetka checkout on `master`). No uncommitted changes remain on disk
   (non-doc/non-script dirty count = 0).
 
 ## Known defects

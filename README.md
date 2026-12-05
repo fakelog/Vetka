@@ -1,28 +1,30 @@
 # Vetka
 
-Vetka — настольное приложение на Rust и Slint, которое разрабатывается как замена оснастке «Пользователи и компьютеры Active Directory» (ADUC).
+Vetka is a desktop application for administering Active Directory. It is built with Rust and Slint and aims to replace the Windows Active Directory Users and Computers (ADUC) console for everyday directory administration.
 
-## Сборка и запуск
+## Try the offline demo
 
-Установите Rust 1.100 или новее с Cargo. Vetka использует Rust Edition 2024 и Slint 1.19.0 с бэкендом Winit и программным рендерингом.
-
-Если в `Cargo.lock` ещё указана версия Slint 1.14.1, обновите файл из корня проекта в среде с доступом к crates.io.
-
-```sh
-cargo update -p slint -p slint-build
-```
-
-Для сборки и запуска выполните следующие команды из корня проекта.
+Install Rust 1.100 or later with Cargo, then build and launch Vetka from the repository root.
 
 ```sh
 cargo build --locked
 cargo run --locked
-cargo test --locked --workspace
 ```
 
-Имя пакета и исполняемого файла — `vetka`.
+Vetka uses Rust edition 2024 and Slint 1.19.0 with Winit and software rendering. The `vetka` executable starts with a built-in demo directory, so you can explore the catalog and administrative workflows without a domain controller.
 
-## Документация
+## Tests
 
-- [Техническое задание](docs/Vetka-ADUC-Spec.md)
-- [Дорожная карта](docs/Vetka-ADUC-Roadmap.md)
+```sh
+cargo test --locked --workspace
+cargo test --workspace --locked --features ldap
+```
+
+Live LDAP tests require an isolated lab domain controller. External pilot acceptance and real-domain-controller validation are still pending.
+
+## Documentation
+
+- [Product specification](docs/Vetka-ADUC-Spec.md)
+- [Product roadmap](docs/Vetka-ADUC-Roadmap.md)
+- [Feature matrix](docs/product/feature-matrix.md)
+- [Directory UI design coverage](docs/Vetka-design-coverage.md)

@@ -288,7 +288,7 @@ Expected: FAIL (DirectoryError not defined)
 ### Task 15: Toolbar Find button + aria-pressed + tooltip
 
 **Files:**
-- Modify: `src/ui/toolbar.rs` (Find button, aria-pressed on tree-button, tooltip for disabled 'Создать')
+- Modify: `src/ui/toolbar.rs` (Find button, aria-pressed on tree-button, tooltip for disabled 'Create')
 - Test: `tests/toolbar_find_button_test.rs`
 
 **Interfaces:**
@@ -304,7 +304,7 @@ Expected: FAIL (DirectoryError not defined)
 ### Task 16: Visual focus indicators everywhere
 
 **Files:**
-- Modify: `design.slint` (focus ring on UiMenuItem, toolbar 'Ещё' trigger, context menu items)
+- Modify: `design.slint` (focus ring on UiMenuItem, toolbar 'More' trigger, context menu items)
 - Test: `tests/visible_focus_test.rs`
 
 **Interfaces:**

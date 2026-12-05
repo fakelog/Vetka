@@ -111,7 +111,7 @@ M3 scope, not claimed done.
   `cfg(test)` demo-path stub (write then read-back equality) + `VETKA_LDAP_URL`-gated isolated-lab
   test (skips without a DC).
 - Exit: `cargo fmt --all -- --check` clean; `cargo test --workspace --locked --features ldap` =
-  **117 passed / 0 failed**; 0 new warnings vs the M3 baseline of 27.
+**117 passed / 0 failed**; 0 new warnings vs the M3 baseline of 27.
 
 ## M5 — ACL, delegation, effective permissions (6-10 wk) — **DONE** (committed a23ee8d, reviewed checkpoint `a23ee8d6698d41124af7ce425e7bd5bc76d77c54`; gate PASSED)
 - Owner/DACL/SACL editor + inheritance enable/disable/convert/propagate, object/attribute ACEs, property sets, validated writes, control access rights (`src/domain/security.rs`, `src/ui/properties/security.rs`, `src/app/operations/access.rs`); demo-provider qualified, real-DC SD write `VETKA_LDAP_URL`-gated → `partial-lab-gated`.
@@ -123,7 +123,7 @@ M3 scope, not claimed done.
 
 ## M6 — Domain, DC, RODC, FSMO (5-9 wk) — **DONE** (reviewed checkpoint `a10486de4f28e826e6c37bf15d1da072e44c9dc9`; gate PASSED on the integrated tree; M6 diff carried uncommitted, docs-only landing)
 - Domain/DFL/FFL page model + FSMO taxonomy (`src/domain/domain.rs`): three domain roles (RID/PDC/Infrastructure) transfer with a confirm naming the target role; forest roles (Schema/Domain-Naming) surfaced with an explicit "not in this milestone" marker — never silently dropped; every refusal names the role (pure model, tested).
-- Domain-properties page model (`src/ui/properties/domain.rs`): `domain_role_owners`/`role_count`/`forest_role_rows`/`known_levels` render surface; the two forest rows marked "не в этом выпуске (M7+)".
+- Domain-properties page model (`src/ui/properties/domain.rs`): `domain_role_owners`/`role_count`/`forest_role_rows`/`known_levels` render surface; the two forest rows marked "not in this release (M7+)".
 - FSMO transfer write path (`src/app/operations/fsmo.rs`): validation-first, role-naming refusals; provider `transfer_fsmo_role` semantics carried (NotFound for an unknown DC, not flattened to Unsupported); all five roles surfaced named.
 - RODC model (`src/domain/rodc.rs`) + write/read path (`src/app/operations/rodc.rs`): pre-create validation (non-empty account/site/delegated admin, no DC-name collision, read-only only), PRP allow/deny resolution (deny wins; cached/authenticated lists surfaced), pre-fill cache validation, decommission wizard branches (remove-account/export-cached/handle-affected — never a plain delete). Demo tests green.
 - Cross-domain move model (`src/domain/move.rs`) + write path (`src/app/operations/cross_domain_move.rs`): move type surfaced (cross_domain/intra_domain, never dropped); caller rights (delete-source/create-target) must be confirmed; cross-domain move requires the RID master of BOTH domains named; intra-domain reparent carries provider `move_entry` NotFound semantics.

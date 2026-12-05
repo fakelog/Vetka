@@ -2,307 +2,307 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. Complete the two foundation stages in order, then execute the feature lanes in parallel. Steps use checkbox syntax.
 
-**Цель.** Перевести консоль Vetka на типизированные сценарии, обновить рабочие экраны и сохранить маршрут ПКМ → «Свойства» → отдельное окно.
+**Goal.** Transfer the Vetka console to typed scripts, update the working screens and save the RMB route → “Properties” → a separate window.
 
-**Архитектура.** Модульный монолит с одним владельцем сеанса, исходящими портами и проекциями для Slint. Переходный мост обслуживает существующие точки входа и предоставляет обеим сторонам один экземпляр демопровайдера на сеанс.
+**Architecture.** Modular monolith with one session owner, outgoing ports and projections for Slint. The transition bridge serves existing entry points and provides both parties with one demo provider instance per session.
 
-**Стек.** Rust 1.100, Edition 2024, Slint и slint-build 1.19.0, Winit, software renderer, accessibility.
+**Stack.** Rust 1.100, Edition 2024, Slint and slint-build 1.19.0, Winit, software renderer, accessibility.
 
-**Спецификация.** [2026-11-27-directory-ux-design.md](../specs/2026-11-27-directory-ux-design.md)
+**Specification.** [2026-11-27-directory-ux-design.md](../specs/2026-11-27-directory-ux-design.md)
 
-## Общие ограничения
+## General restrictions
 
-- Сохранить публичные callbacks Slint, публичные Rust-экспорты и семантику существующих операций, кроме утверждённых изменений интерфейса и обязательного подтверждения массового удаления.
-- Слои и направление импортов определены в спецификации. Подключение сети, фонового production-I/O, постоянного хранилища, исправление массового переноса и идентификации массовых окон свойств не входят в этот план.
-- Этапы 1 и 2 не меняют файлы экранов. Первым переносом, затрагивающим экран, будет задача этапа 3 после прохождения обоих гейтов.
-- В обновляемых UI-файлах цвет, отступы, типографика и размеры берутся из фундамента. Текстовые пары ≥ 4,5:1, значимые границы и индикаторы фокуса ≥ 3:1, шаг отступов 4 px. Метрики, значения палитры и тексты по утверждённой спецификации.
-- Основное окно проверяется на 1240×780, 900×600 и 700×490, диалоги на их минимумах. Проверка 125% и 150% выполняется на доступных платформах с поддержкой масштабирования. Проверка визуальной иерархии выполняется разработчиком по макетам.
-- Для атомарного коммита брать только файлы задачи. При отсутствии git-метаданных сохранить изменения в рабочей папке и явно указать, что фиксация коммитом недоступна.
-- Фильтры команд Cargo ниже относятся к именам новых тестов. Красная проверка — регрессия или отсутствующий контракт, зелёная — ожидаемые тесты найдены и прошли. Ошибка получения зависимости или запуск с нулём тестов не считается результатом.
+- Preserve public Slint callbacks, public Rust exports and semantics of existing operations, except for approved interface changes and mandatory mass deletion confirmation.
+- The layers and direction of imports are defined in the specification. Connecting network, background production-I/O, persistent storage, fixing bulk transfer and identifying bulk property windows are not included in this plan.
+- Steps 1 and 2 do not change the screen files. The first transfer affecting the screen will be the stage 3 task after passing both gates.
+- In updated UI files, color, padding, typography and dimensions are taken from the foundation. Text pairs ≥ 4.5:1, significant borders and focus indicators ≥ 3:1, padding 4 px. Metrics, palette values ​​and texts according to the approved specification.
+- The main window is checked at 1240x780, 900x600 and 700x490, dialogs at their minimums. 125% and 150% verification is performed on available platforms that support scaling. The visual hierarchy is checked by the developer using the layouts.
+- For an atomic commit, take only task files. If there is no git metadata, save the changes in the working folder and explicitly indicate that committing is not available.
+- The Cargo command filters below refer to the names of the new tests. Red check - regression or missing contract, green - the expected tests were found and passed. An error in obtaining a dependency or running with zero tests is not considered a result.
 
-## Приоритеты ревью
+## Review priorities
 
-| Риск | Проверка |
+| Risk | Check |
 | --- | --- |
-| Фоновый ответ предыдущего сеанса или запроса перезаписывает список | 1.3 — `session_completion_rejects_stale` |
-| Старая форма пишет в отдельный демокаталог или обновляет только старое представление | 1.5 — `bridge_refreshes_both_paths_once` |
-| После изменения выделения подтверждение удаляет другие объекты, повторно запускается или удаляет поддерево | 3.O1 — `bulk_delete_uses_pinned_ids_once`, `bulk_delete_preserves_guards`; 3.I — реальные входы |
-| После сужения окна активный фильтр скрыт и выдача выглядит пустым контейнером | 3.C2 — `catalog_filter_visible_at_min_size` |
-| Окно свойств закрывается при отказе записи или теряет черновик при обновлении каталога | 3.P1 — `properties_failed_save_preserves_draft` |
+| Background response from previous session or request overwrites list | 1.3 — `session_completion_rejects_stale` |
+| Old form writes to a separate demo directory or updates only the old view | 1.5 — `bridge_refreshes_both_paths_once` |
+| After changing the allocation, the confirmation deletes other objects, reruns, or deletes the subtree | 3.O1 - `bulk_delete_uses_pinned_ids_once`, `bulk_delete_preserves_guards`; 3.I - real inputs |
+| After narrowing the window, the active filter is hidden and the output appears as an empty container | 3.C2 — `catalog_filter_visible_at_min_size` |
+| Properties window closes when write fails or loses draft when updating catalog | 3.P1 — `properties_failed_save_preserves_draft` |
 
-## Владение файлами
+## File Ownership
 
-| Владелец | Файлы и ответственность |
+| Owner | Files and responsibility |
 | --- | --- |
-| Интегратор | `src/lib.rs`, `src/bootstrap.rs`, `src/domain/**`, `src/directory/mod.rs`, `src/infra/**`, `src/app/{mod,contracts,ports,session,routing}.rs`, `src/ui/mod.rs`, `src/ui/directory.rs`, `src/ui/window_manager.rs`, общий `src/ui/bindings/mod.rs` и `tests/full_ui_e2e_test.rs`. Один владелец переносит или удаляет legacy-привязки после подключения фич |
-| UI-фундамент | `ui/components/{design,primitives,window_frame,content_state}.slint`, `tests/ui_foundation_test.rs`, `tests/fixtures/ui_foundation.slint` |
-| C — оболочка и каталог | `src/app/catalog/**`, `src/ui/bindings/catalog.rs`, `ui/main_window.slint`, `ui/views/**`, `ui/components/{directory_sidebar,menu_bar,toolbar,context_menu,workspace_controls,workspace_table,shell_action,session_map}.slint`. При необходимости новые компоненты каталога в `ui/components/catalog/**` |
-| P — свойства | `src/app/properties/**`, `src/ui/bindings/properties.rs`, `src/ui/properties/**`, `ui/properties/**` |
-| S — поиск и выбор | `src/app/search/**`, `src/ui/bindings/search.rs`, `src/ui/dialogs/find.rs`, `ui/dialogs/{find_window,object_picker_dialog}.slint` |
-| O — операции | `src/app/operations/**`, `src/ui/bindings/operations.rs`, `src/ui/dialogs/{actions,wizards}.rs`, остальные `ui/dialogs/*.slint`, включая новый `bulk_delete_dialog.slint` |
+| Integrator | `src/lib.rs`, `src/bootstrap.rs`, `src/domain/**`, `src/directory/mod.rs`, `src/infra/**`, `src/app/{mod,contracts,ports,session,routing}.rs`, `src/ui/mod.rs`, `src/ui/directory.rs`, `src/ui/window_manager.rs`, general `src/ui/bindings/mod.rs` and `tests/full_ui_e2e_test.rs`. One owner transfers or deletes legacy bindings after connecting features |
+| UI foundation | `ui/components/{design,primitives,window_frame,content_state}.slint`, `tests/ui_foundation_test.rs`, `tests/fixtures/ui_foundation.slint` |
+| C - shell and directory | `src/app/catalog/**`, `src/ui/bindings/catalog.rs`, `ui/main_window.slint`, `ui/views/**`, `ui/components/{directory_sidebar,menu_bar,toolbar,context_menu,workspace_controls,workspace_table,shell_action,session_map}.slint`. If necessary, new catalog components in `ui/components/catalog/**` |
+| P - properties | `src/app/properties/**`, `src/ui/bindings/properties.rs`, `src/ui/properties/**`, `ui/properties/**` |
+| S - search and selection | `src/app/search/**`, `src/ui/bindings/search.rs`, `src/ui/dialogs/find.rs`, `ui/dialogs/{find_window,object_picker_dialog}.slint` |
+| O - operations | `src/app/operations/**`, `src/ui/bindings/operations.rs`, `src/ui/dialogs/{actions,wizards}.rs`, other `ui/dialogs/*.slint`, including the new `bulk_delete_dialog.slint` |
 
-Интегратор владеет общим экспортом `src/ui/dialogs/mod.rs`, регистрацией адаптеров и изменениями межфичевых контрактов. Адаптеры используют зарегистрированные команды и цели, без прямого создания окон соседней фичи. На этапе 3 параллельны дорожки C/P/S/O; внутри дорожки задачи выполняются в указанном порядке. Дорожки используют согласованные сигнатуры и независимые фикстуры. Интеграция следует после локального ревью каждой дорожки.
+The integrator owns the general `src/ui/dialogs/mod.rs` export, adapter registration and inter-feature contract changes. Adapters use registered commands and targets, without directly creating windows of neighboring features. In stage 3, the C/P/S/O tracks are parallel; Within a track, tasks are executed in the order specified. Lanes use consistent signatures and independent fixtures. Integration follows a local review of each track.
 
-## Этап 1 — архитектурный каркас
+## Stage 1 - architectural frame
 
-### 1.1. Отделить домен и демопровайдера от публичного фасада
+### 1.1. Separate the domain and demo provider from the public façade
 
-**Файлы.** Создать `src/domain/{mod,attributes,security,query}.rs`, `src/infra/{mod,demo/mod}.rs`. Изменить `src/{lib.rs,directory/mod.rs}`. Перенести содержимое соответствующих файлов из `src/directory/`.
+**Files.** Create `src/domain/{mod,attributes,security,query}.rs`, `src/infra/{mod,demo/mod}.rs`. Change `src/{lib.rs,directory/mod.rs}`. Transfer the contents of the corresponding files from `src/directory/`.
 
-**Контракт.** `domain::{ObjectId, ObjectKind, Entry, AdAttributes, DomainInfo}` — единые типы. `vetka::directory::{DirectoryReader, DirectoryEditor, DemoDirectory, Entry, ObjectId, ObjectKind}` сохраняет прежние сигнатуры и идентичность типов.
+**Contract.** `domain::{ObjectId, ObjectKind, Entry, AdAttributes, DomainInfo}` - single types. `vetka::directory::{DirectoryReader, DirectoryEditor, DemoDirectory, Entry, ObjectId, ObjectKind}` retains the same type signatures and identity.
 
-- [ ] Проверка `domain_legacy_facade_round_trip` в `tests/directory_engine_test.rs`: присвоение доменного типа в совместимый тип через доступный тестовый вход и существующее создание/поиск демообъекта возвращают тот же ID. Если доменный модуль закрыт для интеграционных тестов, проверку идентичности поместить в unit-тест `src/domain/mod.rs`, а сценарии оставить в существующем тесте.
-- [ ] `cargo test --locked -p vetka domain_legacy_facade_round_trip` до правки фиксирует отсутствие нового маршрута.
-- [ ] Перенести типы, LDAP-вычисление и чистые правила; оставить данные и мутации демо в инфраструктуре. Публичные методы локализации в фасаде сохранить для старых вызывающих, новый UI локализует типы сам.
-- [ ] `cargo test --locked -p vetka domain_legacy_facade_round_trip` и `cargo test --locked --test directory_engine_test` проходят.
-- [ ] Коммит `refactor: separate directory domain and demo adapter`.
+- [ ] Validation of `domain_legacy_facade_round_trip` in `tests/directory_engine_test.rs`: assignment of domain type to compatible type via available test input and existing demo object creation/lookup returns the same ID. If the domain module is closed for integration tests, place the identity check in the `src/domain/mod.rs` unit test, and leave the scripts in the existing test.
+- [ ] `cargo test --locked -p vetka domain_legacy_facade_round_trip` before editing records the absence of a new route.
+- [ ] Transfer types, LDAP calculation and pure rules; leave the demo data and mutations in the infrastructure. Public localization methods in the facade are saved for old callers; the new UI localizes types itself.
+- [ ] `cargo test --locked -p vetka domain_legacy_facade_round_trip` and `cargo test --locked --test directory_engine_test` pass.
+- [ ] Commit `refactor: separate directory domain and demo adapter`.
 
-### 1.2. Типизировать исходящие порты и состояния
+### 1.2. Type outgoing ports and states
 
-**Файлы.** Создать `src/app/{mod,contracts,ports}.rs`; изменить `src/lib.rs`, `src/infra/demo/mod.rs`.
+**Files.** Create `src/app/{mod,contracts,ports}.rs`; change `src/lib.rs`, `src/infra/demo/mod.rs`.
 
-**Контракт.** `DirectoryReadPort::{children(&self, ContainerId) -> Result<Vec<Entry>, DirectoryError>, lookup(&self, ObjectId) -> Result<Option<Entry>, DirectoryError>, find(&self, SearchSpec) -> Result<Vec<Entry>, DirectoryError>}`; `DirectoryWritePort::{update(&mut self, ObjectId, EntryPatch) -> Result<(), DirectoryError>, delete(&mut self, ObjectId, DeleteMode) -> Result<(), DirectoryError>}`. Доменные идентификаторы и перечисления доступны через прикладной контракт. Остальные используемые чтения и записи добавлять типизированными методами в том же порте, сверяя сигнатуры с публичными `DirectoryReader` и `DirectoryEditor` и сохраняя их фасад. `DeleteMode::{ObjectOnly, ExplicitSubtree}`. В `EntryPatch` отсутствие значения означает «без изменения», явное пустое значение очищает поле. `LoadState<T>`, `EmptyReason`, `SubmitState`, `DirectoryError`, `AppError`, `Recovery`, `SessionId` и `RequestId` по спецификации.
+**Contract.** `DirectoryReadPort::{children(&self, ContainerId) -> Result<Vec<Entry>, DirectoryError>, lookup(&self, ObjectId) -> Result<Option<Entry>, DirectoryError>, find(&self, SearchSpec) -> Result<Vec<Entry>, DirectoryError>}`; `DirectoryWritePort::{update(&mut self, ObjectId, EntryPatch) -> Result<(), DirectoryError>, delete(&mut self, ObjectId, DeleteMode) -> Result<(), DirectoryError>}`. Domain IDs and enumerations are available through the application contract. The remaining reads and writes used are added using typed methods in the same port, checking signatures with public `DirectoryReader` and `DirectoryEditor` and preserving their façade. `DeleteMode::{ObjectOnly, ExplicitSubtree}`. In `EntryPatch`, no value means "no change", an explicit empty value clears the field. `LoadState<T>`, `EmptyReason`, `SubmitState`, `DirectoryError`, `AppError`, `Recovery`, `SessionId` and `RequestId` specification.
 
-- [ ] Тесты `ports_outcomes_`: `Ok(vec![])` для пустого контейнера, `Ok(None)` для отсутствующего объекта, `Err(ProtectedObject)` для защищённого удаления. Явно пустое описание очищается; отсутствующий patch оставляет прежнее. Совместимый API сохраняет старое сообщение об ошибке защиты.
-- [ ] `cargo test --locked -p vetka --lib ports_outcomes_` фиксирует отсутствующие типы или несоответствие.
-- [ ] Реализовать порты через общие демооперации. Ошибки классифицировать в месте возникновения. Сохранить алгоритм поиска, правила защиты и поведение публичного фасада.
-- [ ] `cargo test --locked -p vetka --lib ports_outcomes_` и `cargo test --locked --test directory_engine_test` проходят.
-- [ ] Коммит `feat: define typed directory ports and results`.
+- [ ] Tests `ports_outcomes_`: `Ok(vec![])` for empty container, `Ok(None)` for missing object, `Err(ProtectedObject)` for protected deletion. An obviously empty description is cleared; a missing patch leaves the same. The compatible API retains the old security error message.
+- [ ] `cargo test --locked -p vetka --lib ports_outcomes_` captures missing types or mismatch.
+- [ ] Implement ports through general demo operations. Errors are classified where they occur. Save the search algorithm, security rules, and public façade behavior.
+- [ ] `cargo test --locked -p vetka --lib ports_outcomes_` and `cargo test --locked --test directory_engine_test` pass.
+- [ ] Commit `feat: define typed directory ports and results`.
 
-### 1.3. Ввести владельца сеанса и тестовый сквозной маршрут
+### 1.3. Enter the session owner and test end-to-end route
 
-**Файлы.** Создать `src/app/session.rs`, `src/infra/execution.rs`; изменить `src/app/{mod,contracts}.rs`, `src/infra/mod.rs`.
+**Files.** Create `src/app/session.rs`, `src/infra/execution.rs`; change `src/app/{mod,contracts}.rs`, `src/infra/mod.rs`.
 
-**Контракт.** `SessionState` единолично меняет прикладное состояние. `Session::dispatch(&mut self, command: AppCommand) -> AppUpdate`, `Session::complete(&mut self, completion: Completion) -> AppUpdate`. `AppUpdate` содержит только изменившиеся проекции и разовые эффекты. `AppCommand` маршрутизирует команды фич. `Completion` несёт идентификаторы сеанса и запроса и типизированный результат. Быстрое демо выполняет запрос синхронно через порт. Для тестового маршрута начать с `CatalogCommand::Refresh` и `PropertiesCommand::Apply { window, changes }`.
+**Contract.** `SessionState` single-handedly changes the application state. `Session::dispatch(&mut self, command: AppCommand) -> AppUpdate`, `Session::complete(&mut self, completion: Completion) -> AppUpdate`. `AppUpdate` contains only changed projections and one-time effects. `AppCommand` routes feature commands. `Completion` carries session and request identifiers and a typed result. A quick demo executes the request synchronously across a port. For a test route, start with `CatalogCommand::Refresh` and `PropertiesCommand::Apply { window, changes }`.
 
-- [ ] Тесты `session_`: `session_completion_rejects_stale` подаёт результаты старого запроса в том же сеансе и старого сеанса и проверяет, что новый снимок не изменился. `session_applies_description_through_demo_port` читает объект, сохраняет описание и проверяет новую проекцию без потери фильтра. Добавить отказ записи через подставной порт.
-- [ ] `cargo test --locked -p vetka --lib session_` фиксирует отсутствие рабочего маршрута.
-- [ ] Реализовать переходы, диспетчеризацию, фильтрацию устаревших результатов и публикацию изменений. Вызов редактора выполняется один раз на принятую команду. Фонового клиента в рабочее приложение не подключать.
-- [ ] `cargo test --locked -p vetka --lib session_` проходит.
-- [ ] Коммит `feat: coordinate directory state and updates in one session`.
+- [ ] Tests `session_`: `session_completion_rejects_stale` feeds the results of the old query in the same session and the old session and checks that the new snapshot is unchanged. `session_applies_description_through_demo_port` reads the object, saves the description and checks the new projection without losing the filter. Add write failure via dummy port.
+- [ ] `cargo test --locked -p vetka --lib session_` records the absence of a working route.
+- [ ] Implement transitions, dispatching, filtering out-of-date results, and publishing changes. The editor is called once per received command. Do not connect the background client to the working application.
+- [ ] `cargo test --locked -p vetka --lib session_` passes.
+- [ ] Commit `feat: coordinate directory state and updates in one session`.
 
-### 1.4. Зафиксировать контракт окна и возврата результата
+### 1.4. Fix the window contract and return the result
 
-**Файлы.** Создать `src/app/routing.rs`; изменить `src/app/{mod,contracts,session}.rs`.
+**Files.** Create `src/app/routing.rs`; change `src/app/{mod,contracts,session}.rs`.
 
-**Контракт.** `WindowRequest { origin: WindowId, target: WindowTarget }`, `WindowResult::{ObjectsSelected { origin: WindowId, ids: Vec<ObjectId> }, Cancelled { origin: WindowId }}`. Сеанс сопоставляет запрос и результат с `SessionId` и `RequestId`. `WindowTarget` различает одиночные/массовые свойства, операции по объекту, окно поиска и выбор объектов. Для подтверждений операций цель позволяет передать идентификатор запроса; набор объектов принадлежит `app/operations`.
+**Contract.** `WindowRequest { origin: WindowId, target: WindowTarget }`, `WindowResult::{ObjectsSelected { origin: WindowId, ids: Vec<ObjectId> }, Cancelled { origin: WindowId }}`. The session matches the request and result with `SessionId` and `RequestId`. `WindowTarget` distinguishes between single/mass properties, object operations, search box and object selection. For transaction confirmations, the target allows the request ID to be passed; the set of objects belongs to `app/operations`.
 
-- [ ] Тесты `window_route_`: открыть свойства из поиска с ID выбранной записи; вернуть выбор объектов именно инициатору; отмена не меняет поля; повторы, закрытый инициатор и другой сеанс игнорируются.
-- [ ] `cargo test --locked -p vetka --lib window_route_` показывает отсутствие маршрута.
-- [ ] Реализовать маршрутизацию в сеансе. Разовые эффекты открытия/закрытия возвращаются через `AppUpdate`. Цели не содержат дескрипторы Slint.
-- [ ] `cargo test --locked -p vetka --lib window_route_` проходит.
-- [ ] Коммит `feat: route window requests and results by session`.
+- [ ] Tests `window_route_`: open properties from the search with the ID of the selected record; return the selection of objects to the initiator; canceling does not change the fields; replays, closed originator, and other session are ignored.
+- [ ] `cargo test --locked -p vetka --lib window_route_` indicates no route.
+- [ ] Implement session routing. One-time open/close effects are returned via `AppUpdate`. Targets do not contain Slint descriptors.
+- [ ] `cargo test --locked -p vetka --lib window_route_` passes.
+- [ ] Commit `feat: route window requests and results by session`.
 
-### 1.5. Собрать переходный мост и закрыть гейт 1
+### 1.5. Assemble the transition bridge and close gate 1
 
-**Файлы.** Создать `src/bootstrap.rs`, `src/infra/demo/compat.rs`, `tests/architecture_boundaries_test.rs`; изменить `src/{lib,main}.rs`, `src/ui/{mod,directory}.rs`, `src/app/{mod,contracts,session,routing}.rs`. Экраны Slint остаются прежними.
+**Files.** Create `src/bootstrap.rs`, `src/infra/demo/compat.rs`, `tests/architecture_boundaries_test.rs`; change `src/{lib,main}.rs`, `src/ui/{mod,directory}.rs`, `src/app/{mod,contracts,session,routing}.rs`. Slint screens remain the same.
 
-**Контракт.** Точка сборки владеет созданием одного демопровайдера на сеанс. Compat-адаптер сохраняет старые вызовы и делит экземпляр с портами. После успешной записи одна инвалидация после освобождения заимствования обновляет обе стороны. `vetka::ui::run()` остаётся совместимой точкой входа.
+**Contract.** The assembly point owns the creation of one demo provider per session. The Compat adapter retains old calls and shares an instance with ports. After a successful write, one invalidation after releasing the borrowing updates both sides. `vetka::ui::run()` remains a compatible entry point.
 
-- [ ] Добавить `bridge_refreshes_both_paths_once`: проверить старую запись → новый снимок и новую запись → старое обновление, один вызов провайдера и одно уведомление на изменение. После смены сеанса убедиться, что прежний адаптер не обновляет новый каталог. В `architecture_boundaries_test` проверить запреты импортов из спеки, с явным перечнем временных legacy-вызовов.
-- [ ] Запустить `cargo test --locked -p vetka bridge_` и `cargo test --locked --test architecture_boundaries_test`. До подключения моста тесты фиксируют отсутствие пути.
-- [ ] Связать фасад, порты и сеанс. Доставлять уведомления после записи и после освобождения заимствования. До этапа 3 зафиксировать формы `CatalogCommand`, `PropertiesCommand`, `SearchCommand`, `OperationsCommand` и снимков, перечисленные в задачах дорожек, а также регистрацию их обработчиков в диспетчере. На первом этапе покрыть исполняемым тестом только сквозной маршрут 1.3 и протокол окон 1.4. Остальные точки входа работают через текущий мост, пока их не подключит дорожка. Изменения общих типов после гейта согласует интегратор.
-- [ ] Повторить обе проверки, затем выполнить процедуру гейта 1 ниже.
-- [ ] Коммит `refactor: wire one directory provider per session` и зафиксировать результаты гейта 1 для той же ревизии.
+- [ ] Add `bridge_refreshes_both_paths_once`: check old entry → new snapshot and new entry → old update, one provider call and one change notification. After changing the session, make sure that the old adapter does not update the new directory. In `architecture_boundaries_test`, check prohibitions on imports from the spec, with an explicit list of temporary legacy calls.
+- [ ] Run `cargo test --locked -p vetka bridge_` and `cargo test --locked --test architecture_boundaries_test`. Before connecting the bridge, tests detect the absence of a path.
+- [ ] Link facade, ports and session. Deliver notifications after recording and after borrowing is released. Before stage 3, register the forms `CatalogCommand`, `PropertiesCommand`, `SearchCommand`, `OperationsCommand` and snapshots listed in the track tasks, as well as registering their handlers in the dispatcher. At the first stage, cover only end-to-end route 1.3 and window protocol 1.4 with executable test. The remaining entry points work through the current bridge until a track connects them. Changes to general types after the gate are agreed upon by the integrator.
+- [ ] Repeat both tests, then perform Gate 1 procedure below.
+- [ ] Commit `refactor: wire one directory provider per session` and commit the results of gate 1 for the same revision.
 
-## Этап 2 — токены и базовые UI-примитивы
+## Stage 2 - tokens and basic UI primitives
 
-### 2.1. Свести тему в один источник
+### 2.1. Combine the topic into one source
 
-**Файлы.** Изменить `ui/components/design.slint`; создать `tests/ui_foundation_test.rs`, `tests/fixtures/ui_foundation.slint`.
+**Files.** Edit `ui/components/design.slint`; create `tests/ui_foundation_test.rs`, `tests/fixtures/ui_foundation.slint`.
 
-**Контракт.** Сохранить `Theme`, `Glyph`, `StatusBadge` для старых вызовов. Экспортировать семантические цвета, четыре типографических роли и метрики `space-1`…`space-6`, `space-8`, `space-10` для 4/8/12/16/20/24/32/40 px. Темой определяются роли всех компонентов и брейкпоинты 880/1080 px и 560 px доступной ширины списка.
+**Contract.** Save `Theme`, `Glyph`, `StatusBadge` for old calls. Export semantic colors, four typographic roles and metrics `space-1`...`space-6`, `space-8`, `space-10` for 4/8/12/16/20/24/32/40 px. The theme defines the roles of all components and the 880/1080 px and 560 px breakpoints of the available list width.
 
-- [ ] Тесты `theme_`: сверить шкалы из спецификации, вычислить контраст фактических экспортируемых пар через фикстуру. Проверить text ≥ 4,5 для всех назначенных фонов, границы/фокус ≥ 3,0. Зафиксировать состояния selected, disabled и pressed.
-- [ ] `cargo test --locked --test ui_foundation_test theme_` до правки фиксирует недостающие токены.
-- [ ] Добавить токены рубрик «Дизайн-токены и базовые компоненты» и «Компоновка и ресайз». Подвязать старые имена темы к значениям, сохранив действующие экспортируемые свойства и внешний вид текущих экранов до переезда.
-- [ ] `cargo test --locked --test ui_foundation_test theme_` проходит.
-- [ ] Коммит `feat: define semantic Slint theme tokens`.
+- [ ] Tests `theme_`: check scales from the specification, calculate the contrast of actual exported pairs through the fixture. Check text ≥ 4.5 for all assigned backgrounds, borders/focus ≥ 3.0. Fix the selected, disabled and pressed states.
+- [ ] `cargo test --locked --test ui_foundation_test theme_` fixes the missing tokens before editing.
+- [ ] Add tokens from the categories “Design tokens and basic components” and “Layout and resize”. Link the old theme names to the values, preserving the existing exported properties and the appearance of the current screens before the move.
+- [ ] `cargo test --locked --test ui_foundation_test theme_` passes.
+- [ ] Commit `feat: define semantic Slint theme tokens`.
 
-### 2.2. Реализовать примитивы ввода и действий
+### 2.2. Implement input and action primitives
 
-**Файлы.** Создать `ui/components/primitives.slint`; дополнить обе фикстуры этапа 2.
+**Files.** Create `ui/components/primitives.slint`; complete both fixtures of stage 2.
 
-**Контракт.** `UiButton { label, variant, enabled, activated() }`, `UiField { label, value, error-text, edited(string), accepted() }`, `UiFilter { current, options, changed(int) }`. `UiButton` поддерживает основные, вторичные, опасные и иконные действия. Пользовательская активация для мыши, клавиатуры и accessibility выдаёт один callback; обновление проекции поля его не вызывает.
+**Contract.** `UiButton { label, variant, enabled, activated() }`, `UiField { label, value, error-text, edited(string), accepted() }`, `UiFilter { current, options, changed(int) }`. `UiButton` supports primary, secondary, dangerous and icon actions. Custom activation for mouse, keyboard and accessibility issues one callback; updating the field projection does not cause it.
 
-- [ ] Тесты `controls_`: disabled блокирует активацию, каждая поддерживаемая активация вызывает команду один раз; запись в `value` адаптером не имитирует пользовательский ввод. Фикстура компилирует все варианты.
-- [ ] `cargo test --locked --test ui_foundation_test controls_` показывает отсутствие примитивов.
-- [ ] Реализовать примитивы Slint с видимым фокусом, доступными именами и состояниями из темы. Стандартные виджеты применять там, где они позволяют соблюсти роли и метрики.
-- [ ] `cargo test --locked --test ui_foundation_test controls_` проходит; визуально проверить hover/pressed/focus/disabled, когда доступен запуск фикстуры.
-- [ ] Коммит `feat: add accessible tokenized Slint controls`.
+- [ ] Tests `controls_`: disabled blocks activation, each supported activation calls the command once; writing to `value` by the adapter does not simulate user input. The fixture compiles all options.
+- [ ] `cargo test --locked --test ui_foundation_test controls_` shows the absence of primitives.
+- [ ] Implement Slint primitives with visible focus, accessible names and states from the theme. Use standard widgets where they allow you to comply with roles and metrics.
+- [ ] `cargo test --locked --test ui_foundation_test controls_` passes; visually check hover/pressed/focus/disabled when fixture launch is available.
+- [ ] Commit `feat: add accessible tokenized Slint controls`.
 
-### 2.3. Реализовать композицию окна, списка и состояний
+### 2.3. Implement the composition of window, list and states
 
-**Файлы.** Создать `ui/components/{window_frame,content_state}.slint`; дополнить `ui/components/primitives.slint` и фикстуры этапа 2.
+**Files.** Create `ui/components/{window_frame,content_state}.slint`; add `ui/components/primitives.slint` and stage 2 fittings.
 
-**Контракт.** `WindowFrame` принимает заголовок и слоты тела и действий; `ContentState { state, title, detail, action-label, action() }`. `UiRow`, `UiColumnHeader` и `UiMenuItem` получают текст, выбранность/направление, enabled и callback активации. Адаптер кодирует прикладное состояние в Slint-перечисление. Idle, Loading, Empty, Error и Ready различаются; готовые данные принадлежат экрану.
+**Contract.** `WindowFrame` accepts header and body and action slots; `ContentState { state, title, detail, action-label, action() }`. `UiRow`, `UiColumnHeader` and `UiMenuItem` receive text, selection/direction, enabled and callback activations. The adapter encodes the application state into a Slint enumeration. Idle, Loading, Empty, Error and Ready are different; the finished data belongs to the screen.
 
-- [ ] Тесты `composition_`: с минимальными размерами тело прокручивается, кнопки доступны; Empty и Error выводят заданный текст и действие; Loading не вызывает повторную отправку; выбранность строки и сортировка получают доступные метки.
-- [ ] `cargo test --locked --test ui_foundation_test composition_` фиксирует отсутствие композиционных элементов.
-- [ ] Реализовать компоненты через лейауты, `ScrollView`, доступные действия и токены. Экраны не импортируют их до гейта 2.
-- [ ] Повторить `cargo test --locked --test ui_foundation_test`, затем выполнить процедуру гейта 2.
-- [ ] Коммит `feat: add reusable Slint window and content states` и зафиксировать результаты гейта 2 для той же ревизии.
+- [ ] Tests `composition_`: with minimal dimensions the body scrolls, buttons are accessible; Empty and Error display the given text and action; Loading does not cause a resend; row selection and sorting get available labels.
+- [ ] `cargo test --locked --test ui_foundation_test composition_` records the absence of compositional elements.
+- [ ] Implement components through layouts, `ScrollView`, available actions and tokens. Screens don't import them until gate 2.
+- [ ] Repeat `cargo test --locked --test ui_foundation_test`, then perform Gate 2 procedure.
+- [ ] Commit `feat: add reusable Slint window and content states` and commit the results of gate 2 for the same revision.
 
-## Этап 3 — параллельный перенос фич
+## Stage 3 - parallel feature transfer
 
-### 3.C1. Перенести контекст каталога, выделение и команды
+### 3.C1. Transfer Directory Context, Selection and Commands
 
-**Файлы.** Создать `src/app/catalog/{mod,state}.rs`, `src/ui/bindings/catalog.rs`; координатор подключает их в экспортах.
+**Files.** Create `src/app/catalog/{mod,state}.rs`, `src/ui/bindings/catalog.rs`; the coordinator connects them in exports.
 
-**Контракт.** `CatalogCommand` включает `Browse(ObjectId)`, `Select { id, mode: SelectionMode }`, `ClearSelection`, `Search(String)`, `Filter(KindFilter)`, `Sort(SortKey)`, `Refresh` и `RequestDeleteSelection`. `CatalogSnapshot` предоставляет контейнер, путь, дерево, строки, выбранные ID, запрос, фильтр, сортировку и `LoadState`. Удаление запрашивается у прикладной маршрутизации. Фича C не реализует подтверждение или провайдерскую запись.
+**Contract.** `CatalogCommand` includes `Browse(ObjectId)`, `Select { id, mode: SelectionMode }`, `ClearSelection`, `Search(String)`, `Filter(KindFilter)`, `Sort(SortKey)`, `Refresh` and `RequestDeleteSelection`. `CatalogSnapshot` provides Container, Path, Tree, Rows, Selected ID, Query, Filter, Sort and `LoadState`. The deletion is requested from application routing. Feature C does not implement confirmation or provider record.
 
-- [ ] Тесты `catalog_state_`: Ctrl/Shift сохраняют действующую семантику; переход контейнера и очистка запроса работают как раньше; ноль строк различает контейнер, запрос и активный фильтр; выбор не публикует команду открытия свойств.
-- [ ] `cargo test --locked -p vetka --lib catalog_state_` фиксирует отсутствие новой проекции.
-- [ ] Перенести дерево, сортировку, настройки вида, выбор, поиск и счётчики из `Browser` в состояние каталога. Сохранить тот же scope поиска и сортировочные ключи. Адаптер публикует готовые строки в `ListView`.
-- [ ] Повторить `cargo test --locked -p vetka --lib catalog_state_`.
-- [ ] Коммит `refactor: move catalog state behind typed commands`.
+- [ ] Tests `catalog_state_`: Ctrl/Shift retain the current semantics; container transition and request cleanup work as before; zero lines differentiates between container, query, and active filter; select does not publish the properties open command.
+- [ ] `cargo test --locked -p vetka --lib catalog_state_` records the absence of a new projection.
+- [ ] Transfer tree, sorting, view settings, selection, search and counters from `Browser` to catalog state. Keep the same search scope and sorting keys. The adapter publishes ready strings to `ListView`.
+- [ ] Repeat `cargo test --locked -p vetka --lib catalog_state_`.
+- [ ] Commit `refactor: move catalog state behind typed commands`.
 
-### 3.C2. Обновить старт, рабочую область, меню и дерево
+### 3.C2. Refresh start, workspace, menu and tree
 
-**Файлы.** `ui/main_window.slint`, `ui/views/{auth_view,home_view,directory_workspace}.slint`, компоненты дорожки C, `src/ui/bindings/catalog.rs`.
+**Files.** `ui/main_window.slint`, `ui/views/{auth_view,home_view,directory_workspace}.slint`, track C components, `src/ui/bindings/catalog.rs`.
 
-**Контракт.** Команды 3.C1 и маршрутизация 1.4. Существующие `open-properties(key)` и `delete-selected()` — входы адаптера. Фильтр, поиск и контекстная команда доступны при любом `toolbar-visible`.
+**Contract.** Commands 3.C1 and routing 1.4. The existing `open-properties(key)` and `delete-selected()` are adapter inputs. Filter, search and context command are available on any `toolbar-visible`.
 
-- [ ] Тесты `catalog_filter_visible_at_min_size` и `catalog_view_`: фильтр виден и сбрасывается при 700×490, высота списка одинакова при смене выделения, ПКМ использует ID строки, Alt+Enter вызывает то же действие, сортировка по описанию доступна при скрытой колонке. Фикстура отображает длинный DN и 10 000 строк.
-- [ ] `cargo test --locked -p vetka --lib catalog_` фиксирует расхождения. Runtime-проверка раскладки и клавиатуры проводится на собранном приложении в 3.I.
-- [ ] Собрать широкую и узкую раскладки по спецификации. Удалить нижние карточки и дубли. Перенести счётчики в «Вид», команды в меню. Реализовать доступное контекстное меню у указателя, компактное дерево, один статус, явные Empty/Loading/Error. F2, F5, Ctrl+F, Escape и обычная навигация остаются.
-- [ ] Повторить `cargo test --locked -p vetka --lib catalog_`, проверить 1240×780, 900×600, 700×490.
-- [ ] Коммит `feat: redesign the directory workspace around the list`.
+- [ ] Tests `catalog_filter_visible_at_min_size` and `catalog_view_`: the filter is visible and resets at 700x490, the height of the list is the same when changing the selection, RMB uses the row ID, Alt+Enter causes the same action, sorting by description is available when the column is hidden. The fixture displays a long DN and 10,000 rows.
+- [ ] `cargo test --locked -p vetka --lib catalog_` records discrepancies. Runtime checking of the layout and keyboard is carried out on the assembled application in 3.I.
+- [ ] Assemble wide and narrow layouts according to specifications. Remove bottom cards and duplicates. Move counters to “View”, commands to menu. Implement an accessible context menu for the pointer, a compact tree, one status, explicit Empty/Loading/Error. F2, F5, Ctrl+F, Escape and normal navigation remain.
+- [ ] Repeat `cargo test --locked -p vetka --lib catalog_`, check 1240x780, 900x600, 700x490.
+- [ ] Commit `feat: redesign the directory workspace around the list`.
 
-### 3.P1. Перевести свойства и черновики на прикладное состояние
+### 3.P1. Transfer properties and drafts to application state
 
-**Файлы.** Создать `src/app/properties/{mod,draft}.rs`, `src/ui/bindings/properties.rs`; изменить `src/ui/properties/**`.
+**Files.** Create `src/app/properties/{mod,draft}.rs`, `src/ui/bindings/properties.rs`; change `src/ui/properties/**`.
 
-**Контракт.** `PropertiesCommand::{Edit { window, changes }, Apply { window, changes }, Accept { window, changes }, Cancel { window }}`, `PropertiesSnapshot` содержит цель, поля, dirty и `SubmitState`. Успешный `Accept` закрывает окно. `Apply` обновляет проекцию и оставляет окно. Ошибка сохраняет черновик. Массовые флаги остаются совместимыми.
+**Contract.** `PropertiesCommand::{Edit { window, changes }, Apply { window, changes }, Accept { window, changes }, Cancel { window }}`, `PropertiesSnapshot` contains target, fields, dirty and `SubmitState`. A successful `Accept` closes the window. `Apply` updates the projection and leaves the window. The error saves the draft. Bulk flags remain compatible.
 
-- [ ] Тесты `properties_`: `properties_failed_save_preserves_draft` подаёт отказ записи после изменения описания, затем обновление каталога. Сравнить черновик, dirty и открытое окно. Проверить Apply, OK, Cancel, очистку описания и обновление видимой строки.
-- [ ] `cargo test --locked -p vetka --lib properties_` фиксирует прежнюю потерю ошибки или отсутствие команды.
-- [ ] Перенести черновики и записи в `app/properties`, включая встроенные изменения членства, разрешений и атрибутов. Сохранить совместимые функции окон. Разрешение выбора объекта идёт через результат маршрута 1.4.
-- [ ] Повторить `cargo test --locked -p vetka --lib properties_`; каждый из тестов отказа и успешного сохранения должен быть найден.
-- [ ] Коммит `refactor: own property drafts and saves in the application layer`.
+- [ ] Tests `properties_`: `properties_failed_save_preserves_draft` throws a write failure after changing the description, then updating the directory. Compare draft, dirty and open window. Check Apply, OK, Cancel, clear description and update visible line.
+- [ ] `cargo test --locked -p vetka --lib properties_` records a previous loss of error or missing command.
+- [ ] Migrate drafts and entries to `app/properties`, including inline membership, permissions, and attribute changes. Preserve compatible window features. Resolution of object selection goes through the result of route 1.4.
+- [ ] Repeat `cargo test --locked -p vetka --lib properties_`; each of the failure and success tests must be found.
+- [ ] Commit `refactor: own property drafts and saves in the application layer`.
 
-### 3.P2. Обновить отдельные окна и вкладки свойств
+### 3.P2. Refresh individual windows and property tabs
 
-**Файлы.** `ui/properties/**`, `src/ui/bindings/properties.rs`.
+**Files.** `ui/properties/**`, `src/ui/bindings/properties.rs`.
 
-**Контракт.** Команды и снимки 3.P1, `WindowFrame`, примитивы из задач 2.2–2.3. Существующие `ok_clicked`, `cancel_clicked`, `apply_clicked` остаются входами адаптера.
+**Contract.** Commands and snapshots 3.P1, `WindowFrame`, primitives from tasks 2.2–2.3. The existing `ok_clicked`, `cancel_clicked`, `apply_clicked` remain adapter inputs.
 
-- [ ] Тесты `properties_layout_`: при минимальной ширине доступны все 10 вкладок для пользователя и компьютера, «Описание» есть на «Общие» для каждого одиночного окна; «Применить» соответствует dirty и состоянию записи. Фикстуры строят длинные значения, пустой список участников, ошибку и Loading.
-- [ ] `cargo test --locked -p vetka --lib properties_layout_` фиксирует расхождения.
-- [ ] Мигрировать окна пользователя, компьютера, группы, OU, ресурса и массовых свойств. Обновить общие вкладки «Объект», «Безопасность», редактор атрибутов. Закрепить кнопки, отключить повтор записи во время реальной операции, сохранить доступ к секциям и полным значениям.
-- [ ] Повторить `cargo test --locked -p vetka --lib properties_` и выполнить smoke на минимумах окон.
-- [ ] Коммит `feat: redesign standalone object property windows`.
+- [ ] Tests `properties_layout_`: with a minimum width, all 10 tabs are available for the user and computer, “Description” is on “General” for each single window; "Apply" corresponds to dirty and the state of the entry. Fixtures build long values, empty participant list, error and Loading.
+- [ ] `cargo test --locked -p vetka --lib properties_layout_` records discrepancies.
+- [ ] Migrate user, computer, group, OU, resource and mass properties windows. Update the general tabs “Object”, “Security”, attribute editor. Fix buttons, disable recording replay during real operation, maintain access to sections and full values.
+- [ ] Repeat `cargo test --locked -p vetka --lib properties_` and smoke at the window minimums.
+- [ ] Commit `feat: redesign standalone object property windows`.
 
-### 3.S1. Перенести поиск и разрешение объектов за порт
+### 3.S1. Transfer the search and resolution of objects to a port
 
-**Файлы.** Создать `src/app/search/{mod,resolve}.rs`, `src/ui/bindings/search.rs`; изменить `src/ui/dialogs/find.rs`.
+**Files.** Create `src/app/search/{mod,resolve}.rs`, `src/ui/bindings/search.rs`; change `src/ui/dialogs/find.rs`.
 
-**Контракт.** `SearchCommand::{Run(SearchSpec), Clear, ResolveNames { origin: WindowId, input: String }, AcceptResolved { origin: WindowId }}`. `FindSnapshot` включает критерии, результаты и состояние; разрешение имени возвращает статус на строку. Команды из выдачи используют маршрут 1.4.
+**Contract.** `SearchCommand::{Run(SearchSpec), Clear, ResolveNames { origin: WindowId, input: String }, AcceptResolved { origin: WindowId }}`. `FindSnapshot` includes criteria, results and status; name resolution returns the status to the string. The commands from the output use route 1.4.
 
-- [ ] Тесты `search_scenario_`: до первого поиска Idle, пустая успешная выдача Empty, отказ Failed; обычный и LDAP-поиск дают прежние ответы на одном наборе; частичный выбор возвращает элементы по текущим правилам и только инициатору.
-- [ ] `cargo test --locked -p vetka --lib search_scenario_` фиксирует отсутствие новой схемы.
-- [ ] Перенести чтение каталога, выбор scope, проверку имён и проекции в `app/search`. Обратные вызовы совместимой точки входа оставлять как оболочку.
-- [ ] Повторить `cargo test --locked -p vetka --lib search_scenario_`.
-- [ ] Коммит `refactor: route search and object selection through typed ports`.
+- [ ] Tests `search_scenario_`: before the first search Idle, empty successful output Empty, failure Failed; regular and LDAP search give the same answers in the same set; partial selection returns elements according to the current rules and only to the initiator.
+- [ ] `cargo test --locked -p vetka --lib search_scenario_` records the absence of a new circuit.
+- [ ] Transfer directory reading, scope selection, name checking and projections to `app/search`. Leave compatible entry point callbacks as wrappers.
+- [ ] Repeat `cargo test --locked -p vetka --lib search_scenario_`.
+- [ ] Commit `refactor: route search and object selection through typed ports`.
 
-### 3.S2. Обновить окна поиска и выбора
+### 3.S2. Refresh search and selection windows
 
-**Файлы.** `ui/dialogs/{find_window,object_picker_dialog}.slint`, `src/ui/bindings/search.rs`.
+**Files.** `ui/dialogs/{find_window,object_picker_dialog}.slint`, `src/ui/bindings/search.rs`.
 
-**Контракт.** Снимки 3.S1 и UI-фундамент. Сохраняются обычный и LDAP-режимы и прежние входные callbacks.
+**Contract.** Pictures 3.S1 and UI foundation. The normal and LDAP modes and the previous input callbacks are preserved.
 
-- [ ] Тесты `search_layout_`: на минимальной ширине доступны «Найти», «Проверить имена» и отмена; ошибка сохраняет LDAP-ввод; частично разрешённые имена имеют разные статусы, доступные без цвета.
-- [ ] `cargo test --locked -p vetka --lib search_layout_` фиксирует расхождения.
-- [ ] Вписать формы и выдачу в `WindowFrame` и `ContentState`. Длинный ввод доступен полностью, большие результаты проверяются с `ListView`, окно различает Idle и выполненный поиск без совпадений.
-- [ ] Повторить `cargo test --locked -p vetka --lib search_`.
-- [ ] Коммит `feat: redesign criteria search and the object picker`.
+- [ ] Tests `search_layout_`: “Find”, “Check names” and cancel are available at the minimum width; error saves LDAP input; Partially resolved names have different statuses, available without color.
+- [ ] `cargo test --locked -p vetka --lib search_layout_` records discrepancies.
+- [ ] Enter forms and issue into `WindowFrame` and `ContentState`. Long input is fully accessible, large results are checked with `ListView`, the window distinguishes between Idle and completed searches without matches.
+- [ ] Repeat `cargo test --locked -p vetka --lib search_`.
+- [ ] Commit `feat: redesign criteria search and the object picker`.
 
-### 3.O1. Добавить защищённый сценарий подтверждения массового удаления
+### 3.O1. Add secure mass deletion confirmation script
 
-**Файлы.** Создать `src/app/operations/{mod,bulk_delete}.rs`, `src/ui/bindings/operations.rs`, `ui/dialogs/bulk_delete_dialog.slint`; интегратор экспортирует окно в `src/ui/dialogs/mod.rs` и связывает callback в задаче 3.I.
+**Files.** Create `src/app/operations/{mod,bulk_delete}.rs`, `src/ui/bindings/operations.rs`, `ui/dialogs/bulk_delete_dialog.slint`; the integrator exports the window to `src/ui/dialogs/mod.rs` and binds the callback in task 3.I.
 
-**Контракт.** `OperationsCommand::{RequestBulkDelete { origin: WindowId, ids: Vec<ObjectId> }, ConfirmBulkDelete { request: RequestId }, CancelBulkDelete { request: RequestId }}`. Сеанс хранит `PendingBulkDelete { request, session, ids }`. Диалог получает снимок количества и целей. Подтверждение потребляет запрос один раз и вызывает порт `delete(id, DeleteMode::ObjectOnly)` для каждого ID по существующей семантике. Сохраняется сводный результат массовой операции.
+**Contract.** `OperationsCommand::{RequestBulkDelete { origin: WindowId, ids: Vec<ObjectId> }, ConfirmBulkDelete { request: RequestId }, CancelBulkDelete { request: RequestId }}`. The session stores `PendingBulkDelete { request, session, ids }`. The dialogue receives a snapshot of quantities and goals. The acknowledgment consumes the request once and calls port `delete(id, DeleteMode::ObjectOnly)` for each ID according to the existing semantics. The summary result of the mass operation is saved.
 
-- [ ] Тесты `bulk_delete_` на подставном порте: запрос и отмена — 0 вызовов; `bulk_delete_uses_pinned_ids_once` меняет выделение после запроса и дважды посылает подтверждение, проверяя только исходные ID по одному разу; `bulk_delete_preserves_guards` проверяет отказ защищённому объекту, отсутствие рекурсии, пустой набор и старый сеанс. Несколько одинаковых ID дают одну цель. Диалог проверяется на начальный фокус отмены.
-- [ ] `cargo test --locked -p vetka --lib bulk_delete_` фиксирует отсутствие безопасного маршрута.
-- [ ] Реализовать single-use подтверждение в `app/operations`, адаптер отдельного окна и закрытие как отмену. Глобальный Delete, меню и контекстные действия проходят через этот сценарий после интеграции. Строка с одиночной целью по-прежнему использует одиночное подтверждение. Прежний прямой массовый вызов удаляется из маршрута при интеграции.
-- [ ] Повторить `cargo test --locked -p vetka --lib bulk_delete_`; сверить сигналы диалога с UI-фундаментом.
-- [ ] Коммит `feat: require explicit confirmation for bulk deletion`.
+- [ ] Tests `bulk_delete_` on a dummy port: request and cancellation - 0 calls; `bulk_delete_uses_pinned_ids_once` changes the allocation after the request and sends an acknowledgment twice, checking only the original IDs once; `bulk_delete_preserves_guards` checks for protected object failure, no recursion, empty set, and old session. Several identical IDs give one target. The dialog is checked for initial cancel focus.
+- [ ] `cargo test --locked -p vetka --lib bulk_delete_` indicates the absence of a safe route.
+- [ ] Implement single-use confirmation in `app/operations`, separate window adapter and close as cancel. Global Delete, menu and context actions go through this script after integration. A line with a single target still uses a single acknowledgment. The previous direct mass call is removed from the route during integration.
+- [ ] Repeat `cargo test --locked -p vetka --lib bulk_delete_`; check the dialogue signals with the UI foundation.
+- [ ] Commit `feat: require explicit confirmation for bulk deletion`.
 
-### 3.O2. Перенести создание объектов и мастер пользователя
+### 3.O2. Transfer object creation and user wizard
 
-**Файлы.** `src/app/operations/{mod,wizards}.rs`, `src/ui/bindings/operations.rs`, `src/ui/dialogs/wizards.rs`, `ui/dialogs/{new_user_wizard,new_group_dialog,new_computer_dialog,new_ou_dialog}.slint`.
+**Files.** `src/app/operations/{mod,wizards}.rs`, `src/ui/bindings/operations.rs`, `src/ui/dialogs/wizards.rs`, `ui/dialogs/{new_user_wizard,new_group_dialog,new_computer_dialog,new_ou_dialog}.slint`.
 
-**Контракт.** `OperationsCommand::{OpenCreate { parent: ObjectId, kind: ObjectKind }, NextCreate { window: WindowId }, SubmitCreate { window: WindowId }}`. Черновик формы и переход назад привязаны к окну. Проекция содержит контейнер и шаг. Команда передаёт пароль только при сохранении.
+**Contract.** `OperationsCommand::{OpenCreate { parent: ObjectId, kind: ObjectKind }, NextCreate { window: WindowId }, SubmitCreate { window: WindowId }}`. The form draft and move back are tied to the window. A projection contains a container and a step. The command transmits the password only when saving.
 
-- [ ] Тесты `operations_create_`: три шага пользователя с паролем и итогом, создание группы/компьютера/OU, ошибка последнего шага сохраняет открытое окно и введённые несекретные поля.
-- [ ] `cargo test --locked -p vetka --lib operations_create_` фиксирует отсутствие прикладного маршрута.
-- [ ] Перенести сценарии создания, сохранив проверки и правила провайдера. Подключить общий каркас к мастеру и коротким формам, включая Empty/Loading/Error.
-- [ ] Повторить `cargo test --locked -p vetka --lib operations_create_` и существующие E2E создания.
-- [ ] Коммит `feat: migrate object creation workflows`.
+- [ ] Tests `operations_create_`: three user steps with a password and a result, creating a group/computer/OU, an error in the last step saves the open window and entered non-secret fields.
+- [ ] `cargo test --locked -p vetka --lib operations_create_` records the absence of an application route.
+- [ ] Migrate creation scripts, preserving provider checks and rules. Connect the general framework to the master and short forms, including Empty/Loading/Error.
+- [ ] Repeat `cargo test --locked -p vetka --lib operations_create_` and existing E2E creations.
+- [ ] Commit `feat: migrate object creation workflows`.
 
-### 3.O3. Перенести операции над объектом
+### 3.O3. Transfer operations on an object
 
-**Файлы.** `src/app/operations/{mod,objects}.rs`, `src/ui/bindings/operations.rs`, `src/ui/dialogs/actions.rs`, `ui/dialogs/{rename,move,reset_password,delete_confirm}_dialog.slint`.
+**Files.** `src/app/operations/{mod,objects}.rs`, `src/ui/bindings/operations.rs`, `src/ui/dialogs/actions.rs`, `ui/dialogs/{rename,move,reset_password,delete_confirm}_dialog.slint`.
 
-**Контракт.** `OperationsCommand::{OpenObjectAction { id: ObjectId, action: ObjectAction }, SubmitObjectAction { window: WindowId }}`. `ObjectAction` различает переименование, перенос, сброс пароля и удаление; команды буфера и включения/отключения передают типизированные цели через маршрутизацию. Одиночное удаление передаёт рекурсию из существующего явного подтверждения.
+**Contract.** `OperationsCommand::{OpenObjectAction { id: ObjectId, action: ObjectAction }, SubmitObjectAction { window: WindowId }}`. `ObjectAction` distinguishes between rename, transfer, password reset and deletion; Buffer and enable/disable commands pass typed targets through routing. A single delete passes recursion from an existing explicit acknowledgment.
 
-- [ ] Тесты `operations_object_`: переименование, перенос, сброс пароля, защищённое удаление, удаление пустого контейнера и явное удаление поддерева. Проверить ошибки назначения и существующую семантику включения/отключения и буфера объектов.
-- [ ] `cargo test --locked -p vetka --lib operations_object_` фиксирует отсутствие прикладного маршрута.
-- [ ] Вынести сценарии в `app/operations/objects.rs` и применить общий каркас к четырём формам. Сохранить публичные обёртки контроллеров. Массовый перенос работает по ранее согласованным ограничениям.
-- [ ] Повторить `cargo test --locked -p vetka --lib operations_object_` и существующие тесты одиночного удаления и сброса пароля.
-- [ ] Коммит `feat: migrate typed object action workflows`.
+- [ ] `operations_object_` tests: rename, move, password reset, secure delete, empty container delete and explicit subtree delete. Check assignment errors and existing enable/disable and object buffer semantics.
+- [ ] `cargo test --locked -p vetka --lib operations_object_` records the absence of an application route.
+- [ ] Move the workflows into `app/operations/objects.rs` and use the shared structure in all four forms. Preserve the public controller wrappers. Bulk moves follow the previously agreed constraints.
+- [ ] Repeat `cargo test --locked -p vetka --lib operations_object_` and existing single delete and password reset tests.
+- [ ] Commit `feat: migrate typed object action workflows`.
 
-### 3.O4. Перенести администрирование домена
+### 3.O4. Transfer domain administration
 
-**Файлы.** `src/app/operations/{mod,domain}.rs`, `src/ui/bindings/operations.rs`, оставшиеся доменные секции `src/ui/dialogs/{actions,wizards}.rs`, `ui/dialogs/{fsmo_dialog,raise_dfl_dialog,delegation_wizard}.slint`.
+**Files.** `src/app/operations/{mod,domain}.rs`, `src/ui/bindings/operations.rs`, remaining domain sections `src/ui/dialogs/{actions,wizards}.rs`, `ui/dialogs/{fsmo_dialog,raise_dfl_dialog,delegation_wizard}.slint`.
 
-**Контракт.** `OperationsCommand::{OpenDomainAction { container: ObjectId, action: DomainAction }, SubmitDomainAction { window: WindowId }}`. `DomainAction` различает FSMO, уровень домена и делегирование. Выбор делегатов использует маршрут 1.4. Снимок содержит текущий шаг, настройку и статус операции.
+**Contract.** `OperationsCommand::{OpenDomainAction { container: ObjectId, action: DomainAction }, SubmitDomainAction { window: WindowId }}`. `DomainAction` distinguishes between FSMO, domain level and delegation. Selecting delegates uses route 1.4. The snapshot contains the current step, setting and status of the operation.
 
-- [ ] Тесты `operations_domain_`: успешный перенос роли, ошибочный контроллер домена, повышение уровня и выбор нескольких делегатов с возвратом в исходный мастер. Проверить пустую цель и ошибку сохранения.
-- [ ] `cargo test --locked -p vetka --lib operations_domain_` фиксирует отсутствие прикладного маршрута.
-- [ ] Перенести три сценария и применить общий каркас. Сохранить существующие проверки и правила провайдера. Заглушки подключения сохраняют прежнее поведение.
-- [ ] Повторить `cargo test --locked -p vetka --lib operations_domain_` и `cargo test --locked --test full_ui_e2e_test`.
-- [ ] Коммит `feat: migrate domain administration workflows`.
+- [ ] `operations_domain_` tests: successful role transfer, failed domain controller, promotion and multiple delegate selection with return to original master. Check for empty target and save error.
+- [ ] `cargo test --locked -p vetka --lib operations_domain_` records the absence of an application route.
+- [ ] Transfer the three scenarios and apply the general framework. Preserve existing provider checks and rules. Connection stubs retain the same behavior.
+- [ ] Repeat `cargo test --locked -p vetka --lib operations_domain_` and `cargo test --locked --test full_ui_e2e_test`.
+- [ ] Commit `feat: migrate domain administration workflows`.
 
-### 3.I. Подключить дорожки, убрать обходы и закрыть гейт 3
+### 3.I. Connect tracks, remove bypasses and close gate 3
 
-**Файлы.** `src/bootstrap.rs`, `src/ui/{mod,directory,window_manager}.rs`, `src/ui/bindings/mod.rs`, `src/ui/dialogs/mod.rs`, `tests/{full_ui_e2e_test,architecture_boundaries_test}.rs`. Исправления в файлах фич вносит владелец соответствующей дорожки.
+**Files.** `src/bootstrap.rs`, `src/ui/{mod,directory,window_manager}.rs`, `src/ui/bindings/mod.rs`, `src/ui/dialogs/mod.rs`, `tests/{full_ui_e2e_test,architecture_boundaries_test}.rs`. Corrections in feature files are made by the owner of the corresponding track.
 
-**Контракт.** Точка сборки регистрирует адаптеры, сеанс публикует снимки, `WindowManager` управляет видимым окном. Старые публичные маршруты снаружи ведут через те же прикладные команды. На новый UI исключения legacy-пути больше не распространяются.
+**Contract.** The assembly point registers adapters, the session publishes snapshots, `WindowManager` controls the visible window. The old public routes outside lead through the same application commands. Legacy path exceptions no longer apply to the new UI.
 
-- [ ] Добавить `test_e2e_catalog_properties_window_routes` и `test_e2e_bulk_delete_routes_require_confirmation`. Пройти ПКМ/Alt+Enter и поиск → свойства для поддерживаемых типов, повторный вызов окна, редактирование/отмену, выбор с возвратом. Для меню, контекстных действий, верхней панели если она вызывает удаление и клавиши Delete проверить 0 записей до подтверждения, отмену, затем удаление только снимка целей.
-- [ ] Запустить `cargo test --locked --test full_ui_e2e_test` и проверку границ. Старый маршрут с прямым вызовом удаления должен провалить новую сквозную проверку.
-- [ ] Подключить дорожки. Удалить или изолировать дубли из `Browser` и старых контроллеров. Проверить поиском `delete-selected`, `delete_selected` и `open-delete` все активные маршруты, включая `workspace_table.slint`, где обработчик строки может перехватывать Delete раньше `home_view.slint`. При множественном выделении клавиша ведёт к массовому подтверждению из обоих обработчиков. Убрать из обновлённых Slint-файлов локальные литералы оформления и прямые импорты провайдера из UI.
-- [ ] Повторить сквозные и архитектурные тесты. В живом приложении пройти матрицу размеров и состояний, фокус, клавиатурные маршруты, обновление после сохранения, ПКМ и поднятие существующего окна. Проверить подтверждение защищённого объекта и отсутствие записи при закрытии окна. Выполнить процедуру гейта 3.
-- [ ] Коммит `feat: integrate and verify the directory UX migration` и зафиксировать результаты гейта 3 для той же ревизии.
+- [ ] Add `test_e2e_catalog_properties_window_routes` and `test_e2e_bulk_delete_routes_require_confirmation`. Go through RMB/Alt+Enter and search → properties for supported types, call the window again, edit/cancel, select with return. For menus, contextual actions, top bar if it causes deletion and Delete key, check 0 entries before confirming, cancel, then delete only snapshot of targets.
+- [ ] Run `cargo test --locked --test full_ui_e2e_test` and bounds check. The old route with a direct delete call should fail the new end-to-end test.
+- [ ] Connect tracks. Remove or isolate duplicates from `Browser` and old controllers. Search for `delete-selected`, `delete_selected` and `open-delete` for all active routes, including `workspace_table.slint`, where the line handler can intercept Delete before `home_view.slint`. With multiple selection, the key leads to a mass confirmation from both handlers. Remove local design literals and direct provider imports from the UI from the updated Slint files.
+- [ ] Repeat end-to-end and architectural tests. In a live application, go through the matrix of sizes and states, focus, keyboard routes, updating after saving, RMB and raising an existing window. Check confirmation of the protected object and the absence of a record when closing the window. Perform gate procedure 3.
+- [ ] Commit `feat: integrate and verify the directory UX migration` and commit the results of gate 3 for the same revision.
 
-## Процедура гейтов после этапов 1, 2 и 3
+## Gate procedure after stages 1, 2 and 3
 
-Выполнять обе команды из корня проекта на одной проверяемой ревизии:
+Execute both commands from the project root on the same revision being checked:
 
 ```sh
 cargo build --locked
 cargo test --locked --workspace
 ```
 
-| Гейт | Что подтверждается дополнительно |
+| Gate | What is further confirmed |
 | --- | --- |
-| 1 | Архитектурные ограничения, мост, маршрутизация, чтение/запись от команды до снимка. Файлы экранов без изменений |
-| 2 | Компиляция Slint-фикстуры, контраст, состояния и доступность базовых примитивов. Файлы экранов без изменений |
-| 3 | Сквозные маршруты и отсутствие прямых вызовов каталога из нового UI. Матрица состояний, размеров и управления окнами, включая подтверждение массового удаления |
+| 1 | Architectural constraints, bridging, routing, read/write from command to snapshot. Screen files unchanged |
+| 2 | Compilation of Slint fixtures, contrast, states and availability of basic primitives. Screen files unchanged |
+| 3 | Pass-through routes and no direct directory calls from the new UI. Matrix of states, sizes and window management, including mass deletion confirmation |
 
-Если зависимости доступны в песочнице, исполнитель запускает команды сам. Если Slint 1.19.0 отсутствует в кэше и доступ к реестру заблокирован, исполнитель сообщает номер гейта, точную ревизию или соответствующий набор правок и ошибку получения зависимости. Пользователь запускает обе команды локально и сообщает результаты. До получения двух успешных результатов статус гейта — «ожидает локальной проверки». При падении исправить причину на том же этапе и повторить обе команды для исправленной ревизии. На третьем гейте визуальные проверки проводятся там, где доступно запущенное приложение.
+If dependencies are available in the sandbox, the executor runs the commands itself. If Slint 1.19.0 is not in the cache and access to the registry is blocked, the executor reports the gate number, the exact revision or corresponding set of changes, and a dependency fetch error. The user runs both commands locally and reports the results. Until two successful results are received, the gate status is “awaiting local verification.” If there is a crash, fix the cause at the same stage and repeat both commands for the corrected revision. At the third gate, visual checks are carried out where the running application is available.
 
-## Соответствие спецификации задачам
+## Specification compliance with tasks
 
-| Пункт спецификации | Задачи |
+| Specification item | Tasks |
 | --- | --- |
-| Слои, состояние, контракты, ошибки, совместимость | 1.1–1.5, 3.I |
-| Токены, контраст, общие состояния и набор контролов | 2.1–2.3, 3.I |
-| Старт, каталог, пресеты размера, дерево, фильтр, меню | 3.C1, 3.C2, 3.I |
-| ПКМ → свойства, отдельное окно, описание, вкладки | 1.4, 3.C2, 3.P1, 3.P2, 3.I |
-| Поиск, результат в инициировавшее окно | 1.4, 3.S1, 3.S2, 3.I |
-| Создание, операции с объектами и доменом | 3.O2–3.O4, 3.I |
-| Подтверждение массового удаления | 3.O1, 3.I |
-| Матрица Empty/Loading/Error, читаемость и масштаб | 2.3, все визуальные задачи этапа 3, 3.I |
+| Layers, state, contracts, errors, compatibility | 1.1–1.5, 3.I |
+| Tokens, contrast, general states and a set of controls | 2.1–2.3, 3.I |
+| Start, catalog, size presets, tree, filter, menu | 3.C1, 3.C2, 3.I |
+| RMB → properties, separate window, description, tabs | 1.4, 3.C2, 3.P1, 3.P2, 3.I |
+| Search, result in the initiated window | 1.4, 3.S1, 3.S2, 3.I |
+| Creation, operations with objects and domain | 3.O2–3.O4, 3.I |
+| Mass deletion confirmation | 3.O1, 3.I |
+| Matrix Empty/Loading/Error, readability and scale | 2.3, all visual tasks of stage 3, 3.I |

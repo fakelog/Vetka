@@ -45,7 +45,7 @@ M0 was the first verified stage. The current milestone is **M9**.
   (`src/app/operations/bulk.rs` landed, `BulkProperties`/`Pending`/`Properties`
   exercised through the demo provider).
 - Dangerous-action confirmation naming the target (FSMO/RODC/Reset/bulk):
-  **target named** in confirm path; generic confirm wiring remains.
+**target named** in confirm path; generic confirm wiring remains.
 - GC/advanced-filter rows: GC row demo-qualified (3 state tests green); filter editor `escape_filter_value`/`validate_ldap_filter` landed in stage 1, A owns `search/mod.rs` wiring.
 - Network/auth/ACL rows: honestly `partial`/`missing` (no real DC, no Kerberos,
   no ACL editor).
@@ -82,7 +82,7 @@ M0 was the first verified stage. The current milestone is **M9**.
   create/rename/move/delete/password/member ops; `test_with_fake()` constructor (no net).
   `cargo test -p vetka --features ldap --lib infra::ldap` = **10 passed / 0 failed**.
   Real isolated-lab e2e stays `VETKA_LDAP_URL`-gated (skip, not fail). Status:
-  **partial — compile + shape-tested, NOT done until a lab DC proves the real path**.
+**partial — compile + shape-tested, NOT done until a lab DC proves the real path**.
 - **A (filter editor, `domain/query.rs`)**: escape_filter_value/validate_ldap_filter
   landed in stage 1; A owns `search/mod.rs` wiring (unused `provider` warning cleaned).
   Row "Advanced LDAP filter editor" → `done` in feature-matrix (stage-2 landing).
@@ -98,7 +98,7 @@ M0 was the first verified stage. The current milestone is **M9**.
   `test_set_enabled_flips_disabled_flag_on_demo_provider` (false→disabled, true→enabled),
   `test_rename_changes_name_in_directory` (new name in lookup),
   `test_move_changes_parent` (parent id changes),
-  `test_delete_confirm_dialog_shows_target_name` (warning contains "Иван Орлов", unprotected
+  `test_delete_confirm_dialog_shows_target_name` (warning contains "Ivan Orlov", unprotected
   target deletes on confirm). `ui::dialogs::tests` = 17 passed / 0 failed.
   Rows "Group membership add/remove", "Enable/disable account", "Rename / move object" → `done` in feature-matrix.
 - `cargo fmt --all -- --check` clean (0 diffs).
@@ -137,7 +137,7 @@ M0 was the first verified stage. The current milestone is **M9**.
   marker — listed, never silently dropped; every refusal names the role (pure model, tested).
 - Domain-properties page model (`src/ui/properties/domain.rs`): `domain_role_owners`/`role_count`/
   `forest_role_rows`/`known_levels` render surface; the two forest rows are marked
-  "не в этом выпуске (M7+)" (surfaced, not dropped).
+  "not in this release (M7+)" (surfaced, not dropped).
 - FSMO transfer write path (`src/app/operations/fsmo.rs`): `submit_fsmo_transfer_err` validates
   first (surfaced, role-naming), then carries the provider code so demo/provider semantics
   (NotFound for an unknown DC) are not flattened to Unsupported; `every_role`/`model_role_count`
@@ -183,7 +183,7 @@ M0 was the first verified stage. The current milestone is **M9**.
 - M7 provided the dependency checkpoint for M8.
 
 ## M8 — Release candidate (matrix/load/a11y/i18n/corporate-config/clean-machine/safety-invariants + packaging markers): DONE (gate closed in `0f3b79a`)
-- Version/role matrix (src/app/matrix.rs: RoleMatrix at_version, role_count, all_supported, supported_roles), load harness (src/app/load.rs: run_load/LoadScenario/ColdCatalogOpen, failed rows surfaced not dropped, load_scenario_names), accessibility (src/app/accessibility.rs: FocusModel focus_next/prev/toggle + catalog/properties focus orders + a11y_control_count), localization (src/app/i18n.rs: LocalizationCatalog builtin/lookup, Locale Ru/En, locale_count, code), corporate config (src/app/corporate_config.rs: CorporateConfig set/get/entry_count/keys, ConfigValidation::Valid). All wired into the live demo constructor (infra/demo/mod.rs asserts matrix role_count==Role::all().len()/all_supported, load failed==0, focus_next==search_edit, a11y_control_count==catalog+properties orders, catalog lookup laps.title Ru is_some, locale_count==2, corporate_config set==Valid). 
+- Version/role matrix (src/app/matrix.rs: RoleMatrix at_version, role_count, all_supported, supported_roles), load harness (src/app/load.rs: run_load/LoadScenario/ColdCatalogOpen, failed rows surfaced not dropped, load_scenario_names), accessibility (src/app/accessibility.rs: FocusModel focus_next/prev/toggle + catalog/properties focus orders + a11y_control_count), localization (src/app/i18n.rs: LocalizationCatalog builtin/lookup, Locale Ru/En, locale_count, code), corporate config (src/app/corporate_config.rs: CorporateConfig set/get/entry_count/keys, ConfigValidation::Valid). All wired into the live demo constructor (infra/demo/mod.rs asserts matrix role_count==Role::all().len()/all_supported, load failed==0, focus_next==search_edit, a11y_control_count==catalog+properties orders, catalog lookup laps.title Ru is_some, locale_count==2, corporate_config set==Valid).
 - Clean-machine reference comparison (src/app/clean_machine.rs: CleanReference compare -> clean/names_divergences/rows_diverges_observed_not_expected) + four safety invariants (src/app/safety_invariants.rs: SafetyInvariant::all, enforce_safety_invariant, InvariantEnforcement::Holds) — each refusal names the invariant, never silent; demo-wired (each invariant enforced == Holds in the constructor).
 - Packaging markers (src/app/packaging/{mod,windows,rpm,install,offline}.rs): demo-path signature-marker stubs (no real key), declared in src/app/mod.rs, dead-code-allowed scaffolding (M3 5ae6bb4 pattern); to be demo-path reachability-wired + asserted at M10.
 - Cargo gate (reviewed M8 tree 4eee956): fmt clean; cargo check 0 errors warnings=23 vs 27 (0 new identities); cargo test = 330 passed / 0 failed / 2 lab-gated skips. Layer boundary respected (a11y renderer is src/ui/* not ui/properties/*). Demo-qualified parts (matrix/load/a11y/i18n/corporate-config/clean-machine/safety-invariants demo-wired) are `done-demo`; real signed packages, real install/rollback on a live system and real clean-machine reference stay lab-gated -> `partial`, not `done`. The integrated tree passed independent review. Formal closure is recorded in `0f3b79a`.

@@ -1,93 +1,93 @@
-# Vetka — дорожная карта замены ADUC
+# Vetka - ADUC replacement roadmap
 
-Редакция 1.1 от 20.11.2026 · План от существующего каркаса Rust/Slint до промышленной эксплуатации · Основание — [Техническое задание Vetka](Vetka-ADUC-Spec.md).
+Revision 1.1 from 11/20/2026 · Plan from the existing Rust/Slint frame to industrial operation · Foundation - [Vetka technical specifications](Vetka-ADUC-Spec.md).
 
-## Что будет готово и когда
+## What will be ready and when
 
-**Первый результат для проверки** — оператор проходит сценарии консоли на демонстрационном каталоге. Интеграция с AD начинается после проверки полного интерфейса выбранного профиля. **Первый результат для службы поддержки** — найти пользователя, разблокировать его, сбросить пароль в своей OU и увидеть корректный отказ вне неё. **Готовность заменить ADUC** наступает после проверки всех команд профиля, включая права, контроллеры и используемые организацией расширения.
+**First demo checkpoint.** Operators run through the console workflows using the offline directory. AD integration begins after the full interface for the selected profile has been reviewed. **First help desk checkpoint.** An operator can find and unlock a user, reset a password within the delegated OU, and verify that the same action is refused outside that OU. **ADUC replacement readiness.** Verify every command in the selected profile, including permission checks, domain controller behavior, and the organization’s extensions.
 
-| Контрольная точка | Минимум для выдачи пользователям | Допустимое применение |
+| Checkpoint | Minimum for issuing to users | Acceptable use |
 |---|---|---|
-| Интерфейс на демонстрационных данных, до M1 | Все применимые команды, карточки и мастера эталона доступны для проверки в автономном сеансе. | Оценка интерфейса оператором. |
-| Чтение, после M2 | Домен и DC видны, дерево и поиск отражают реальные права, GC работает в двух доменах. | Лаборатория, затем наблюдение в пилотной OU под учётной записью с чтением. |
-| Пилот help desk, после M3 | Создание/поиск, пароль и разблокировка, прямые членства, корректная частичная ошибка, журнал. | Ограниченная группа операторов и согласованные OU. Участники имеют рабочий путь возврата к RSAT. |
-| Кандидат на рабочее место администратора, после M4–M8 | Закрыты специализированные страницы, ACL, доменные команды, условные компоненты и матрица среды. | Пилот на реальных заданиях. Ведомость показывает, какие профили готовы к финальной приёмке. |
-| Промышленный выпуск, после M9 | Подписанный пакет, протокол и отсутствие незакрытых применимых сценариев для заявленной платформы/комплекта. | Поэтапная замена ADUC в подразделениях, чей профиль принят. |
+| Interface on demo data, up to M1 | All applicable commands, cards, and benchmark masters are available for review in an offline session. | Evaluation of the interface by the operator. |
+| Read, after M2 | Domain and DC are visible, tree and search reflect real rights, GC works in two domains. | Laboratory, then observation in the pilot OU under a reading account. |
+| Pilot help desk, after M3 | Create/search, password and unlock, direct memberships, correct partial error, log. | Limited operator group and consistent OUs. Participants have a working path back to RSAT. |
+| Candidate for the administrator’s workplace, after M4–M8 | Specialized pages, ACLs, domain commands, conditional components, and environment matrix are closed. | Pilot on real missions. The sheet shows which profiles are ready for final acceptance. |
+| Industrial release, after M9 | Signed package, protocol, and no open applicable scripts for the stated platform/suite. | Phased replacement of ADUC in departments whose profile has been adopted. |
 
-### Основание оценки
+### Basis of assessment
 
-Оценки ниже — календарные недели на этап при доступном стенде. Предполагаются два разработчика (Rust/протоколы и Slint/платформы), инженер испытаний на полную ставку, администратор AD с регулярным доступом к стенду и специалист по поставке на релизных этапах. Начало отсчитывается от предоставления стенда и эталонной станции. Это предварительный диапазон, без замеров производительности команды. Срок корпоративных расширений сверх первого типового комплекта уточняется после их инвентаризации.
+The estimates below are calendar weeks per stage with an available stand. Assuming two developers (Rust/protocols and Slint/platforms), a full-time test engineer, an AD administrator with regular access to the bench, and a delivery specialist at the release stages. The beginning is counted from the provision of the stand and reference station. This is a preliminary range, without measuring team performance. The term of corporate extensions beyond the first standard set is specified after their inventory.
 
-Для исходного плана M0–M9 до выделения отдельной фазы интерфейса было заложено **42–71 неделя**. Прежняя оценка пилота help desk — **через 15–23 недели** от старта (M0–M3). Оценки пересматриваются после инвентаризации экранов и замера скорости реализации. Реальный календарь допускает перекрытие M4–M7 только при свободных исполнителях и изолированных стендах. Отдельную дату полного паритета на Fedora назначают после проверки системных зависимостей. Ни один из этапов пока не заявлен пройденным.
+The original M0–M9 plan allocated **42–71 weeks** before the UI became a separate phase. The help desk pilot was originally estimated at **15–23 weeks** from kickoff (M0–M3). Update these estimates after inventorying the screens and measuring implementation speed. M4–M7 can overlap only when staff and isolated test environments are available. Set a separate date for full Fedora parity after checking system dependencies. At the time of this estimate, no stage had been declared complete.
 
-## Этапы, зависимости и критерии выхода
+## Stages, dependencies and exit criteria
 
-| Этап и оценка | Зависимость / ведущий | Что реализовать или подготовить | Чем закрывается этап |
+| Stage and assessment | Dependency/Leader | What to implement or prepare | How the stage closes |
 |---|---|---|---|
-| **M0. Эталон и стенд · 2–3 нед.** | Старт / администратор AD и QA | Зафиксировать версии Windows/RSAT, Fedora, DC, DFL/FFL, локаль, RU/EN, параметры политик и реальные расширения. Развернуть восстанавливаемый лес, второй домен, роли и фикстуры. Обойти UI чистого RSAT и корпоративной станции по REF-02. Выделить повседневные сценарии пилота. | Доступны паспорт профилей, заполненная ведомость «действие → результат → тест», контрольные объекты, способ воспроизвести состояние. Неизвестные расширения занесены в перечень с владельцами. T01. |
-| **Интерфейс на демоданных** | Старт с существующим ТЗ, проверка полноты по REF-02 из M0 / UI и QA | Реализовать последовательность экранов ниже. Наполнять единый каталог в памяти, подключать к нему формы, команды и состояния. | Из главного окна воспроизводится каждая применимая строка UI в ведомости. Проверены роли и исходы операций на фикстурах. |
-| **M1. Подключение и технические риски · 4–6 нед.** | Проверенный демоинтерфейс и M0 / разработчик каталога | Реализовать сеанс, обнаружение DC, RootDSE, Windows SSO и Fedora Kerberos, ручное подключение, TLS/signing/CBT по матрице. В вынесенной из GUI задаче прочитать один реальный объект. Прототипами проверить безопасную правку отдельной части DACL, платформенную возможность Effective Access и один корпоративный компонент. | Из рабочего окна обеих целевых ОС доступны фактические домен, DC и объект. Проверены отказ по политике, выход и отсутствие секретов в диагностике. Есть решение по провайдерам и перечень блокеров по платформам. T02 и минимальные T03/T12/T17. |
-| **M2. Каталог для чтения · 4–6 нед.** | M1 / разработчики UI и каталога | Дерево, представления, пагинация, схема, карточка для чтения, Find и диалог выбора, сохранённые запросы и XML, экспорт. Разделить GC-поиск и дочитывание объекта на DC. Начать тест доступности и измерение p95. | Оператор находит нужного пользователя или ПК среди одноимённых, видит другой домен и отличает неполные данные. Импорт/экспорт проверен настоящей ADUC; задержка и отмена испытаны. T03, T09, чтение T11/T20/T21. |
-| **M3. Запись и пилот help desk · 5–8 нед.** | M2 / разработчик каталога и администратор AD | Контракт записей, журнал, привязка к DC, конфликты и неизвестный исход. Создание, основные свойства, перемещение, сброс пароля, разблокировка, компьютеры и основные группы. Изменение членства по одному значению, отчёт массовой операции и проверка защищённой OU. | Выполнены задания операторов в своей и чужой OU. Группа из 5 001 участника сохранила все чужие связи. Тестовая группа SAP получила только выбранные ПК. Пилот получает установочный пакет и перечень открытых функций. T04, базовые T05–T08, T18–T19. |
-| **M4. Остальные объекты и свойства · 4–7 нед.** | M3 / разработчик UI и QA | Завершить поля карточек пользователей, групп, компьютеров, OU, контактов, inetOrgPerson и опубликованных ресурсов. Копирование, шаблоны, специализированные вкладки, типы и синтаксисы редактора атрибутов, mixed selection. Проверить побочные действия профиля и домашней папки. | Каждое поле инвентаризации по этим классам имеет тест и результат для положительного и применимого отрицательного случая. Есть двусторонняя проверка «записать в Vetka → открыть в ADUC» и обратно. T05, T08, T10–T11, T13, часть T23. |
-| **M5. Права доступа и делегирование · 6–10 нед.** | M1 и механизм записи M3 / разработчик каталога, QA, администратор AD | Полный редактор владельца/DACL/SACL, наследование, объектные ACE, Effective Access, штатные и пользовательские шаблоны Delegation of Control. Довести защиту от удаления и флажки со связанными изменениями ACL. | Сопоставлены семантика дескрипторов и реальные действия. Неизвестные ACE сохранены; оператор без доступа к SACL безопасно меняет разрешённую DACL. T12, связанные T04/T10/T18. |
-| **M6. Домен, DC и RODC · 5–9 нед.** | M1, M3 и выделенный расходный лес / администратор AD и разработчик каталога | Владельцы/передача FSMO, DFL, подготовка RODC, PRP, предусмотренные действия вывода DC, специальные мастера, проверка междоменного перемещения и интеграций политик. | Для каждой опасной операции сохранены состояние до/после и доказательство результата вне Vetka. Недоступный держатель роли, запрет смены уровня и RODC с запрещённым кэшированием дают ожидаемый отказ. T14–T15, T23. |
-| **M7. Расширения и платформы · 6–12 нед.** | Инвентарь M0, прототип M1, карточки M2 и нужные записи M3/M5 / разработчик платформы | Довести Windows LAPS, BitLocker, системные и корпоративные расширения обязательного комплекта. Пройти контрольную задачу каждого на Windows и Fedora. Для платформенных разрывов выбрать реализацию и пересчитать объём до заявления о паритете. | По каждому расширению указаны версии, платформы и реальный испытанный сценарий. Отказ компонента не прерывает работу Vetka. Для расширений с открытым пробелом профиль E/L остаётся в разработке. T13, T16–T17. |
-| **M8. Выпускной кандидат · 4–6 нед.** | Все обязательные возможности профиля из M2–M7 / QA и инженер поставки | Полная матрица версий и ролей, нагрузка, доступность, локализация, диагностика, корпоративная конфигурация, офлайн-пакеты Windows/Fedora, обновление и возврат. Повторить сравнение с эталоном на чистых машинах. | Все применимые T01–T23 зелёные для кандидата, представлены индивидуальные тесты строк REF-02. Нет потери данных, раскрытия секретов, ложной успешной записи и блокирующих расхождений. |
-| **M9. Пилот и замена · 2–4 нед.** | M8 для конкретного профиля / владелец продукта, поддержка и администратор AD | Сначала наблюдение, затем делегированные операции в пилотных OU, затем расширение охвата. Фиксировать каждое обращение к RSAT и причину. Подготовить эксплуатацию и принятие по подразделениям. | В пилоте не менее 10 рабочих дней. Все утверждённые повседневные задания выполнены в Vetka, незакрытых обязательных обходов через ADUC — ноль. Редкие доменные действия принимаются по стендовым протоколам. Подписан T24. |
+| **M0. Standard and stand · 2–3 weeks.** | Start / AD and QA Administrator | Capture Windows/RSAT, Fedora, DC, DFL/FFL versions, locale, RU/EN, policy settings and real extensions. Expand the recoverable forest, second domain, roles, and fixtures. Bypass the UI of pure RSAT and corporate station using REF-02. Highlight daily pilot scenarios. | A profile passport, a completed “action → result → test” sheet, control objects, and a way to reproduce the state are available. Unknown extensions are listed with their owners. T01. |
+| **Interface based on demo data** | Start with existing technical specifications, check for completeness according to REF-02 from M0 / UI and QA | Implement the sequence of screens below. Fill a single directory in memory, connect forms, commands and states to it. | From the main window, each applicable UI line in the statement is played. The roles and outcomes of operations on fixtures were tested. |
+| **M1. Connection and technical risks · 4–6 weeks** | Tested demo interface and M0 / directory developer | Implement session, DC discovery, RootDSE, Windows SSO and Fedora Kerberos, manual connection, TLS/signing/CBT over fabric. In the task removed from the GUI, read one real object. Use prototypes to test secure editing of a single part of the DACL, the platform capability of Effective Access, and one enterprise component. | The actual domain, DC and object are available from the work window of both target OSes. Policy failure, exit and absence of secrets in diagnostics were checked. There is a solution for providers and a list of blockers by platform. T02 and minimum T03/T12/T17. |
+| **M2. Reading catalog · 4–6 weeks** | M1 / UI and catalog developers | Tree, views, pagination, diagram, reading card, Find and selection dialog, saved queries and XML, export. Separate GC search and object readout into DC. Start accessibility test and p95 measurement. | The operator finds the desired user or PC among those of the same name, sees another domain and distinguishes incomplete data. Import/export verified by this ADUC; delay and cancellation experienced. T03, T09, reading T11/T20/T21. |
+| **M3. Recording and pilot help desk · 5–8 weeks**  | M2 / Directory Developer and AD Administrator | Contract of records, journal, DC binding, conflicts and unknown outcome. Creation, basic properties, moving, password reset, unlocking, computers and basic groups. Change membership by one value, report bulk operation and check protected OU. | Operator tasks in own and foreign OUs have been completed. The group of 5,001 members retained all other people's connections. The SAP test group received only selected PCs. The pilot receives an installation package and a list of open functions. T04, basic T05–T08, T18–T19. |
+| **M4. Other objects and properties · 4–7 weeks.** | M3 / UI and QA developer | Complete user, group, computer, OU, contact, inetOrgPerson and published resource card fields. Copying, templates, specialized tabs, attribute editor types and syntaxes, mixed selection. Check side effects of profile and home folder. | Each inventory field under these classes has a test and result for a positive case and an applicable negative case. There is a two-way check “write in Vetka → open in ADUC” and vice versa. T05, T08, T10–T11, T13, part of T23. |
+| **M5. Access rights and delegation · 6–10 weeks**  | M1 and M3 Writer / Catalog Developer, QA, AD Administrator | Full owner/DACL/SACL editor, inheritance, object ACEs, Effective Access, native and custom Delegation of Control templates. Bring delete protection and checkboxes with associated ACL changes. | The semantics of descriptors and real actions are compared. Unknown ACEs are retained; an operator without access to a SACL safely changes an authorized DACL. T12 connected T04/T10/T18. |
+| **M6. Domain, DC and RODC · 5-9 weeks** | M1, M3 and dedicated consumable forest/AD admin and directory developer | FSMO Owners/Transfer, DFL, RODC Preparation, PRP, DC Output Assigned Actions, Special Wizards, Verify Cross-Domain Moves and Policy Integrations. | For each dangerous operation, the before/after state and proof of the result outside Vetka are saved. Unreachable role holder, level change prohibited, and RODC with cache disabled produce the expected failure. T14–T15, T23. |
+| **M7. Extensions and Platforms 6-12 weeks** | M0 inventory, M1 prototype, M2 cards and required M3/M5 records / platform developer | Make Windows LAPS, BitLocker, system and enterprise extensions mandatory. Complete everyone's challenge on Windows and Fedora. For platform gaps, select an implementation and recalculate the volume before declaring parity. | For each extension, versions, platforms and a real-life tested scenario are indicated. A component failure does not interrupt Vetka's operation. For open space extensions, the E/L profile remains in development. T13, T16–T17. |
+| **M8. Graduate Candidate · 4–6 weeks**  | All required profile capabilities from M2–M7 / QA and delivery engineer | Complete matrix of versions and roles, load, availability, localization, diagnostics, enterprise configuration, Windows/Fedora offline packages, upgrade and return. Repeat the comparison with the standard on clean machines. | All applicable T01-T23 green for candidate, individual REF-02 line tests presented. There is no data loss, secrets exposed, false success writes, or blocking discrepancies. |
+| **M9. Pilot and replacement · 2–4 weeks.** | M8 Profile Specific/Product Owner, Support and AD Administrator | First observation, then delegated operations in pilot OUs, then expansion of coverage. Record each call to RSAT and the reason. Prepare operation and acceptance by departments. | In the pilot for at least 10 working days. All approved daily tasks were completed in Vetka; there were zero unclosed mandatory workarounds through ADUC. Rare domain actions are accepted using bench protocols. Signed T24. |
 
-## Порядок реализации интерфейса
+## Interface implementation order
 
-Разработку начинаем на автономном каталоге. Для первого экрана достаточно примеров из ТЗ. Параллельно пополняем ведомость REF-02 на эталонных станциях. Это позволяет выявить вкладки и команды, зависящие от установленных расширений организации.
+We begin development on an offline directory. For the first screen there are enough examples from the technical specifications. At the same time, we are updating the REF-02 list at the reference stations. This allows you to identify tabs and commands that depend on your organization's installed extensions.
 
-| Очередь | Что должен суметь сделать оператор в демосеансе |
+| Queue | What should an operator be able to do during a demo session? |
 |---|---|
-| 1. Оболочка и просмотр | Открыть сеанс, перейти по домену и вложенным OU, найти пользователя по имени, открыть свойства, изменить описание и увидеть его при повторном открытии. Закрыть сеанс и вернуться к начальным данным. |
-| 2. Навигация и сеанс | Пройти формы подключения и смены домена, DC и пользователя. Использовать дерево, колонки таблицы, расширенный вид, историю, Find, сохранённые запросы, выбор объекта и экспорт. |
-| 3. Работа с объектами | Пройти создание, копирование, перемещение, переименование и удаление. Заполнить карточки всех классов из ТЗ, выбрать несколько объектов, проверить членство, пароль и разблокировку на учебных записях. |
-| 4. Администрирование | Пройти редактор атрибутов, права и наследование, Effective Access, мастера делегирования, команды домена, FSMO и RODC. Проверить вкладки LAPS, BitLocker и обязательных расширений на синтетических примерах. |
-| 5. Проверка полноты | Для каждой применимой строки REF-02 указать путь от главного окна. Проверить пустые выборки, загрузку, отмену, недоступную возможность, отказ в правах, конфликт и частичный результат. Повторить основные сценарии с клавиатуры, на Windows и Fedora. |
+| 1. Shell and View | Open a session, navigate to the domain and nested OUs, find the user by name, open properties, change the description and see it when opened again. Close the session and return to the initial data. |
+| 2. Navigation and session | Go through the connection forms and change the domain, DC and user. Use tree, table columns, advanced view, history, Find, saved queries, object selection and export. |
+| 3. Working with objects | Complete create, copy, move, rename and delete. Fill out the cards of all classes from the technical specifications, select several objects, check membership, password and unlocking on educational records. |
+| 4. Administration | Complete Attribute Editor, Rights and Inheritance, Effective Access, Delegation Wizard, Domain Commands, FSMO and RODC. Test the LAPS, BitLocker, and required extensions tabs using synthetic examples. |
+| 5. Completeness check | For each applicable REF-02 line, specify the path from the main window. Check for empty selections, loading, cancel, unavailable, rights denied, conflict and partial result. Repeat basic scripts from the keyboard, on Windows and Fedora. |
 
-### Граница с провайдерами
+### Provider boundary
 
-Slint отображает модели представления и передаёт действия пользователя контроллеру Rust. Контроллер преобразует записи каталога в строки и карточки. Контракты чтения и редактирования оперируют идентификаторами объектов и предметными операциями. Первый провайдер хранит состояние в памяти на время демонстрационного сеанса.
+Slint renders view models and passes user actions to the Rust controller. The controller converts directory entries into strings and cards. Reading and editing contracts operate on object identifiers and subject operations. The first provider stores the state in memory for the duration of the demo session.
 
-Добавляем отдельный контракт, когда появляется самостоятельная операция, например проверка прав или управление членством. При подключении внешних источников сеанс сообщает доступные возможности. Транспорт, аутентификация, кодирование атрибутов и особенности конкретного протокола принадлежат адаптеру. Сетевые запросы выполняются вне GUI с доставкой результата в активный сеанс. Различия возможностей показываем в соответствующей команде или карточке. Несколько протоколов могут обслуживать разные операции одного сеанса.
+We add a separate contract when a stand-alone operation appears, such as checking rights or managing membership. When connecting external sources, the session reports the available capabilities. Transport, authentication, attribute encoding, and protocol-specific features belong to the adapter. Network requests are executed outside the GUI and the result is delivered to the active session. We show the differences in capabilities in the corresponding command or card. Multiple protocols can handle different operations within a single session.
 
-### Первая интеграция после демонстрационной фазы
+### First integration after demo phase
 
-На одном тестовом DC открыть тот же путь до пользователя, прочитать RootDSE, DN, GUID и displayName и сверить с ADUC. Затем связать форму изменения описания с реальной записью, перечитать значение на том же DC и воспроизвести отказ в соседней OU. Остальные операции подключать согласно M1–M9 и их критериям приёмки.
+On one test DC, open the same path to the user, read RootDSE, DN, GUID and displayName and check with ADUC. Then associate the description change form with the real record, re-read the value on the same DC and reproduce the failure in the neighboring OU. Connect the remaining operations according to M1–M9 and their acceptance criteria.
 
-## Трассировка работ к ТЗ
+## Work tracing to technical specifications
 
-Владелец диапазона отвечает и за отрицательные случаи. Ведомость M0 детализирует соответствие до конкретной кнопки, поля, ветви и тестовой фикстуры.
+The owner of the range is also responsible for negative cases. The M0 sheet details the mapping down to a specific button, field, branch, and test fixture.
 
-| Группа требований | Этап основной реализации → приёмка | Проверяемое свидетельство |
+| Requirements group | Main implementation stage → acceptance | Verifiable certificate |
 |---|---|---|
-| REF-01–04 | M0 → M8/M9 | Паспорт сборки, две ведомости и отчёт об изменении состава. |
-| SES-01–07 | M1 → M2/M8 | Сведения сеанса, защищённые подключения, отказ, смена DC и пользователя. |
-| NAV-01–06, FND-01–06 | M2 → M8 | Снимок дерева, два домена, XML из RSAT и проверяемый результат экспорта. |
-| OBJ-01–07, USR-01–09 | M3/M4 → M6/M8 | Данные и побочные эффекты до/после, отрицательные случаи и междоменные действия. |
-| GRP-01–06, CMP-01–05 | M3/M4 → M8 | Полный список связей, параллельные изменения, реальное присоединение/сброс тестовой машины. |
-| OTH-01–05, ATT-01–05 | M4 → M8 | Классы схемы, технические и прикладные свойства, синтаксисы и бинарные данные. |
-| ACL-01–08 | M5 → M8 | Разбор дескрипторов, контрольные субъекты и фактически разрешённые действия. |
-| DOM-01–05, ROD-01–04 | M6 → M8 | Состояние владельцев ролей, PRP, уровня домена и метаданных на расходном стенде. |
-| EXT-01–06 | M0/M1/M7 → M8/M9 | Инвентарь, исполняемые сценарии каждого обязательного расширения и отдельные результаты платформ. |
-| OPS-01–07 | M1/M3/M8 → M9 | Защита записей и секретов, журналы, подписанные пакеты и эксплуатационный протокол. |
-| QLT-01–08 | M2–M8 → M9 | p95, испытания доступности, локализации, установки, документация и протокол выпуска. |
+| REF-01–04 | M0 → M8/M9 | Assembly passport, two statements and a report on composition changes. |
+| SES-01–07 | M1 → M2/M8 | Session information, secure connections, failure, change DC and user. |
+| NAV-01–06, FND-01–06 | M2 → M8 | Tree snapshot, two domains, XML from RSAT and verifiable export result. |
+| OBJ-01–07, USR-01–09 | M3/M4 → M6/M8 | Data and side effects before/after, negative cases and cross-domain actions. |
+| GRP-01–06, CMP-01–05 | M3/M4 → M8 | Complete list of connections, parallel changes, real connection/reset of the test machine. |
+| OTH-01–05, ATT-01–05 | M4 → M8 | Schema classes, technical and application properties, syntaxes and binary data. |
+| ACL-01–08 | M5 → M8 | Parsing descriptors, control subjects and actually allowed actions. |
+| DOM-01–05, ROD-01–04 | M6 → M8 | Status of role owners, PRP, domain level and metadata on the consumable stand. |
+| EXT-01–06 | M0/M1/M7 → M8/M9 | Inventory, executable scripts for each required extension, and individual platform results. |
+| OPS-01–07 | M1/M3/M8 → M9 | Protect records and secrets, logs, signed packets and operational protocol. |
+| QLT-01–08 | M2–M8 → M9 | p95, accessibility tests, localization, installation, documentation and release protocol. |
 
-## Решения, влияющие на календарь
+## Decisions affecting the calendar
 
-| Что выясняется | Когда / кто решает | Как меняется план |
+| What is being revealed | When / who decides | How the plan changes |
 |---|---|---|
-| Точная сборка RSAT, целевые версии Fedora и DC, DFL/FFL, локали и обязательные станции | M0 / владелец продукта и AD | Формируют подписываемые профили. Для каждого добавленного сочетания назначается набор повторных проверок. |
-| Платформенный путь для аутентификации, CBT, Effective Access, LAPS и расширений | Прототипы M1 / разработчик платформы и AD | Подтверждается нативная реализация либо фиксируется пробел и отдельная оценка. Зависимость от Windows-узла требует решения заказчика. |
-| Масштаб и стоимость корпоративных вкладок | M0, уточнение M7 / владельцы расширений | Для каждого обязательного пакета назначаются версия, сценарий, поддерживаемая ОС, владелец и оценка. Неизвестный пакет не считается готовым. |
-| Пределы и задержки реального каталога, навыки целевых пользователей | M2 и M3 / QA и help desk | К целевому стенду добавляется профиль реальных задержек, размеров групп и наиболее частых задач. Плановый бюджет p95 меняется только вместе с зафиксированным обоснованием. |
-| Эксплуатация внутри закрытого контура | M0, выпуск M8 / служба развёртывания | Выбираются формат Windows-пакета, сертификат подписи, способ доставки RPM, политика журналов и правила обновления. |
+| Precise RSAT build, Fedora and DC target versions, DFL/FFL, locales and mandatory stations | M0 / product owner and AD | Form signed profiles. For each added combination, a set of repeated checks is assigned. |
+| Platform path for authentication, CBT, Effective Access, LAPS and extensions | M1 Prototypes / Platform Developer and AD | The native implementation is confirmed or a gap and a separate assessment are recorded. Dependency on the Windows host requires a customer decision. |
+| Scale and cost of corporate tabs | M0, M7 clarification / extension owners | Each required package is assigned a version, script, supported OS, owner, and rating. An unknown package is not considered ready. |
+| Real directory limits and delays, target user skills | M2 and M3 / QA and help desk | A profile of real-world delays, group sizes, and most common tasks is added to the target bench. The p95 planned budget changes only with a recorded justification. |
+| Operation inside a closed loop | M0, M8 Release / Deployment Service | Selects the Windows package format, signing certificate, RPM delivery method, log policy, and update rules. |
 
-## Передача в эксплуатацию
+## Transfer into operation
 
-За каждый релиз отвечают четыре стороны. Разработчик передаёт сборку, изменения и список провайдеров. QA передаёт матрицу профилей с индивидуальными свидетельствами. Администратор AD подтверждает права, семантику изменений и результат специальных операций. Служба сопровождения принимает пакет, способ регистрации ошибок и возврат на предыдущую версию. Владелец продукта объявляет только те платформы и комплекты расширений, которые прошли свои критерии.
+There are four parties responsible for each release. The developer submits the build, changes and a list of providers. QA transmits a matrix of profiles with individual evidence. The AD administrator confirms rights, change semantics, and the result of special operations. The maintenance service accepts the package, a method for logging errors, and reverting to a previous version. The Product Owner announces only those platforms and extension bundles that pass their criteria.
 
-При остановке пилота прекращается дальнейшее распространение пакета, операторы возвращаются к штатной консоли, а неизвестные исходы записей сверяются на соответствующем DC. Возврат приложения не отменяет уже подтверждённые изменения в каталоге. Для исправления таких изменений владелец AD принимает отдельное решение по конкретным объектам.
+When the pilot stops, further propagation of the packet stops, operators return to the standard console, and unknown record outcomes are verified on the appropriate DC. Checking in an application does not undo changes to the directory that have already been committed. To correct such changes, the AD owner makes a separate decision on specific objects.

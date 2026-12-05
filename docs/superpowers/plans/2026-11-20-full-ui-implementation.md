@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust (Edition 2024), Slint 1.19.0 (Winit backend, software/cross-platform renderer), Serde.
 
-**Spec:** [`docs/superpowers/specs/2026-11-20-full-ui-design.md`](file:///home/fakelog/Проекты/Vetka/docs/superpowers/specs/2026-11-20-full-ui-design.md)
+**Spec:** [Complete Vetka UI design](../specs/2026-11-20-full-ui-design.md)
 
 ---
 
@@ -204,7 +204,7 @@ Tasks 2, 3, and 4 depend on Task 1's interfaces, but can be worked on concurrent
 - Consumes: Components from Tasks 2 & 3, `DemoDirectory` from Task 1.
 - Produces:
   - `WindowManager` tracking open native windows by object key/type.
-  - Full main window with top menu bar (*Файл, Действие, Вид, Справка*), action toolbar, container tree with Advanced Features toggle, context menus, and multi-selection table.
+  - Full main window with top menu bar (*File, Action, View, Help*), action toolbar, container tree with Advanced Features toggle, context menus, and multi-selection table.
 
 - [ ] **Step 1: Implement `WindowManager` in `src/ui/window_manager.rs`**
   - Track open windows in a hashmap keyed by object ID/dialog type.

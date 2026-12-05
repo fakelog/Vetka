@@ -1,23 +1,23 @@
-# Команды автономной разработки Vetka (проверено runtime dry-run, 2026-12-01)
+# Vetka offline development commands (tested by runtime dry-run, 2026-12-01)
 
-## Универсальный вход (глобальная цель)
+## Start a run with a goal
 
-bash .fabro/workflows/autonomous/scripts/launch.sh '<произвольная цель>'
+bash .fabro/workflows/autonomous/scripts/launch.sh '<goal>'
 
-эквивалент напрямую:
-  fabro run .fabro/workflows/autonomous/workflow.toml --goal '<цель>' \
+equivalent directly:
+  fabro run .fabro/workflows/autonomous/workflow.toml --goal '<goal>' \
       --environment vetka-local --provider litellm --no-upgrade-check
 
-dry-run (без LLM):
-  fabro run .fabro/workflows/autonomous/workflow.toml --dry-run --no-upgrade-check --goal '<цель>'
+dry-run (without LLM):
+  fabro run .fabro/workflows/autonomous/workflow.toml --dry-run --no-upgrade-check --goal '<goal>'
 
-## Возобновление прерванного запуска Fabro (любой стадии, с доказательствами)
-  python3 .fabro/workflows/production/recovery/route.py <stage> <attempt>   # классификация сбоя + snapshot
+## Resumption of an interrupted Fabro launch (any stage, with evidence)
+  python3 .fabro/workflows/production/recovery/route.py <stage> <attempt> # failure classification + snapshot
   python3 .fabro/workflows/production/recovery/resume.py --record <stage> <attempt>   # durable handoff
   fabro resume <RUN>
 
-## Классификатор вердикта рецензента (детерминированный)
-  python3 .fabro/workflows/production/scripts/classify-review.py <файл вывода review>  # APPROVED/0 | CHANGES_REQUIRED/1
+## Deterministic review verdict classifier
+  python3 .fabro/workflows/production/scripts/classify-review.py "<review output file>"  # APPROVED/0 | CHANGES_REQUIRED/1
 
-## Проверка полноты выполнения задач
-  python3 .fabro/workflows/autonomous/scripts/completion-check.py <milestone>  # 0 = карточки задач закрыты
+## Checking the completeness of tasks
+  python3 .fabro/workflows/autonomous/scripts/completion-check.py <milestone> #0 = task cards closed
